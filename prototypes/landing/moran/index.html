@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Moran Roofing – Free roofing quote</title>
+<style>
+:root{--brand:#1f3f9a;--accent:#8b4a2b;--bg:#fff;--ink:#14233a;--mute:#566379;--soft:#eef2fb;--line:#d5dcec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1626;--ink:#e8edf5;--mute:#9fadc2;--soft:#16233b;--line:#2a3b58;--brand:#7e9bf0}}
+:root[data-theme="dark"]{--bg:#0e1626;--ink:#e8edf5;--mute:#9fadc2;--soft:#16233b;--line:#2a3b58;--brand:#7e9bf0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 5vw;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font:800 26px/1 system-ui,sans-serif;color:var(--brand);letter-spacing:.5px}.logo small{display:block;font:600 12px system-ui;color:var(--accent);margin-top:3px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;padding:48px 5vw;max-width:1100px;margin:auto;align-items:start}
+h1{font:800 clamp(30px,5vw,48px)/1.1 system-ui,sans-serif;margin:0 0 16px;color:var(--brand)}
+.lead{color:var(--mute);max-width:52ch;margin:0 0 20px}
+ul.checks{list-style:none;padding:0;margin:0 0 22px;display:flex;gap:10px;flex-wrap:wrap}
+ul.checks li{background:var(--soft);border:1px solid var(--line);padding:6px 14px;border-radius:99px;font-weight:600}
+ul.checks li:before{content:"✓ ";color:var(--accent)}
+.facts{color:var(--mute);font-size:14px}
+form{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:24px}
+form h2{margin:0 0 4px;font-size:22px}form p{margin:0 0 16px;color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:11px 12px}
+button{width:100%;margin-top:18px;font:700 16px system-ui;background:var(--brand);color:#fff;border:0;border-radius:6px;padding:13px;cursor:pointer}
+:root[data-theme="dark"] button,@media (prefers-color-scheme:dark){button{color:#0e1626}}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.err{color:#b3261e;font-size:13px;min-height:1em}
+.demo{background:#fdf0d4;color:#6b4600;font-size:13px;padding:8px 5vw;text-align:center}
+.done{text-align:center;padding:12px 0}.done h2{color:var(--brand)}
+footer{border-top:1px solid var(--line);padding:20px 5vw;color:var(--mute);font-size:13px;text-align:center}
+@media(max-width:800px){.hero{grid-template-columns:1fr;gap:24px;padding:28px 5vw}}
+</style>
+</head>
+<body>
+<div class="demo">Prototype: nothing you enter here is sent or stored.</div>
+<header><div class="logo" id="logo"></div><a id="phone" style="color:var(--brand);font-weight:700;text-decoration:none"></a></header>
+<section class="hero">
+<div><h1 id="h1"></h1><p class="lead" id="sub"></p><ul class="checks" id="checks"></ul><div class="facts" id="facts"></div></div>
+<form id="f" novalidate><div id="formbody"></div></form>
+</section>
+<footer id="foot"></footer>
+<script>
+/* To reuse this page for another contractor, change only this object. */
+var CONFIG={
+ id:'moran',name:'Moran Roofing',nameTop:'MORAN',nameBottom:'ROOFING',
+ tagline:'5th Generation Roofers',trust:'Family owned and operated',license:'License #382400 (C-39 Roofing, licensed since 1979)',
+ headline:'Reliable roofing for your home and business',
+ sub:'Diamond Certified and family operated for over 100 years. Tell us about your roof and we will contact you to schedule a free estimate.',
+ services:['Re-Roofing','Roof Repair','Gutters & Downspouts','Multi-Family/HOA','Commercial Roofing','Attic Insulation','Other'],
+ serviceArea:'Livermore, Pleasanton, Dublin and the greater Bay Area',phone:'925.454.9200'
+};
+var $=function(i){return document.getElementById(i)};
+document.title=CONFIG.name+' – Free roofing quote';
+$('logo').innerHTML=CONFIG.nameTop+' '+CONFIG.nameBottom+'<small>'+CONFIG.tagline+' | '+CONFIG.trust+'</small>';
+$('phone').textContent=CONFIG.phone;$('h1').textContent=CONFIG.headline;$('sub').textContent=CONFIG.sub;
+$('checks').innerHTML=CONFIG.services.slice(0,3).map(function(s){return '<li>'+s+'</li>'}).join('');
+$('facts').textContent=CONFIG.license+' · '+CONFIG.serviceArea;
+$('foot').textContent=CONFIG.name+' · '+CONFIG.license+' · Lead page managed by Khadija Lead Generation Corp.';
+function show(){$('formbody').innerHTML='<h2>Get a free roofing quote</h2><p>It takes about a minute.</p>'+
+'<label for="n">Name</label><input id="n" autocomplete="name"><div class="err" id="en"></div>'+
+'<label for="p">Phone</label><input id="p" type="tel" autocomplete="tel"><div class="err" id="ep"></div>'+
+'<label for="a">Property address</label><input id="a" autocomplete="street-address"><div class="err" id="ea"></div>'+
+'<label for="s">What do you need?</label><select id="s">'+CONFIG.services.map(function(s){return '<option>'+s+'</option>'}).join('')+'</select>'+
+'<p style="margin-top:14px;font-size:12px"><label style="display:flex;gap:8px;font-weight:400;font-size:12px"><input type="checkbox" style="width:auto"> I agree to receive transactional text messages from Moran Roofing about my appointments and services. Message and data rates may apply. Reply STOP to opt out.</label></p><button type="submit">Request a free quote</button>'}
+$('f').addEventListener('submit',function(e){e.preventDefault();
+ var ok=true,n=$('n').value.trim(),p=$('p').value.replace(/\D/g,''),a=$('a').value.trim();
+ $('en').textContent=n?'':'Enter your name.';$('ep').textContent=p.length>=10?'':'Enter a phone number with at least 10 digits.';$('ea').textContent=a?'':'Enter the property address.';
+ if(!n||p.length<10||!a)return;
+ $('formbody').innerHTML='<div class="done" role="status"><h2>Request received</h2><p>In the live version, '+CONFIG.name+' would contact you shortly. This prototype stored nothing.</p><button type="button" onclick="show()">Start over</button></div>'});
+show();
+</script>
+</body>
+</html>

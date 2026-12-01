@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Khadija Lead Generation Corp. – Admin prototype</title>
+<style>
+:root{--bg:#f4f5f7;--surface:#fff;--ink:#14233a;--mute:#5d6b80;--line:#dde2ea;--navy:#0f2a4a;--gold:#c9962b;--ok:#1d7a3e;--okbg:#e2f3e8;--bad:#b3261e;--badbg:#fbe4e2;--warn:#8a5a00;--warnbg:#fdf0d4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1522;--surface:#142235;--ink:#e8edf5;--mute:#98a6ba;--line:#26384f;--navy:#071423;--okbg:#12311f;--badbg:#3b1815;--warnbg:#3a2c0c;--ok:#5bd68a;--bad:#ff8a80;--warn:#f0c15a}}
+:root[data-theme="dark"]{--bg:#0c1522;--surface:#142235;--ink:#e8edf5;--mute:#98a6ba;--line:#26384f;--navy:#071423;--okbg:#12311f;--badbg:#3b1815;--warnbg:#3a2c0c;--ok:#5bd68a;--bad:#ff8a80;--warn:#f0c15a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--navy);color:#fff;padding:20px 12px}
+.brand{font:700 22px/1.1 Georgia,"Times New Roman",serif;padding:0 8px 4px}.brand small{display:block;font:12px system-ui;color:var(--gold);margin-top:4px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#cdd7e6;padding:10px 12px;border-radius:6px;font:inherit;cursor:pointer;margin-top:2px}
+nav button:hover{background:rgba(255,255,255,.08)}nav button[aria-current=true]{background:var(--gold);color:#1a1200;font-weight:600}
+main{padding:24px;max-width:1100px;width:100%;overflow-x:hidden}
+h1{font:700 26px Georgia,serif;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
+.kpi b{display:block;font-size:28px;font-weight:700}.kpi span{color:var(--mute);font-size:13px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.on{background:var(--okbg);color:var(--ok)}.off{background:var(--badbg);color:var(--bad)}.hold{background:var(--warnbg);color:var(--warn)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--gold)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:13px}
+button.act,select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button.act{cursor:pointer;background:var(--navy);color:#fff;border-color:var(--navy)}button.sec{background:var(--surface);color:var(--ink);border-color:var(--line)}
+input[type=number]{width:96px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:18px;font-size:14px}
+@media(max-width:760px){.app{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;gap:4px;padding:10px}nav .brand{display:none}nav button{width:auto;white-space:nowrap}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav aria-label="Modules"><div class="brand"><svg viewBox="0 0 120 60" width="84" height="42" role="img" aria-label="Khadija logo" style="display:block;margin-bottom:6px"><path d="M6 52 L60 8 L60 22 L24 52 Z" fill="#c9962b"/><path d="M60 8 L114 52 L96 52 L60 22 Z" fill="#dbe5f5"/><g fill="#c9962b"><rect x="52" y="33" width="7" height="7"/><rect x="61" y="33" width="7" height="7"/><rect x="52" y="42" width="7" height="7"/><rect x="61" y="42" width="7" height="7"/></g></svg>Khadija<small>Lead Generation Corp.</small></div><div id="menu"></div></nav>
+<main id="view"></main>
+</div>
+<script>
+var C=[
+{id:'moran',name:'Moran Roofing',lic:'License #382400',budget:500,price:50,spent:500,paused:false,tag:'5th Generation Roofers',area:'Livermore, Pleasanton, Dublin, Bay Area',svcs:'Re-Roofing, Multi-Family / HOA, Commercial Roofing, Gutters & Downspouts, Roof Repair, Attic Insulation'},
+{id:'abrc',name:'A Better Roofing Company',lic:'LIC 1148383',budget:500,price:50,spent:200,paused:false,tag:'Building better roofs since 2000',area:'Livermore, Pleasanton, San Ramon, Danville, Alamo, Walnut Creek, Atherton, Menlo Park',svcs:'Roof Replacement, Roof Repair, Emergency Leak Response, Commercial Roofing, Inspection & Maintenance, Insurance Claims & Storm Damage'}];
+var L=[];var S=['New','Contacted','Quoted','Won','Lost'];
+var names=['Sample Lead A','Sample Lead B','Sample Lead C','Sample Lead D','Sample Lead E','Sample Lead F','Sample Lead G','Sample Lead H','Sample Lead I','Sample Lead J','Sample Lead K','Sample Lead L','Sample Lead M','Sample Lead N'];
+var cities=['Livermore','Pleasanton','Dublin','Danville','San Ramon','Walnut Creek'],svc=['Re-Roofing','Multi-Family / HOA Communities','Commercial Roofing','Gutters & Downspouts','Roof Repair','Attic Insulation'],SV={moran:svc,abrc:['Roof Replacement','Roof Repair','Emergency Roof Repair & Leak Response','Commercial Roofing','Roof Inspection & Maintenance','Insurance Claims & Storm Damage']};
+for(var i=0;i<14;i++)L.push({id:i+1,n:names[i],city:cities[i%6],svc:SV[i<10?'moran':'abrc'][i%6],c:i<10?'moran':'abrc',st:S[i%5],t:'Day '+(1+i%3)});
+var view='Dashboard',MENU=['Dashboard','Contractors','Lead Management','Budget Control','Marketing Campaigns','AI Agents','Reports & Analytics','Settings'];
+function cn(id){var c=C.filter(function(x){return x.id==id})[0];return c?c.name:'Unassigned'}
+function state(c){if(c.paused)return['hold','OFF – Paused manually'];if(c.spent+c.price>c.budget)return['off','OFF – Budget reached'];return['on','ON – Marketing active']}
+function leadsOf(c){return L.filter(function(l){return l.c==c.id}).length}
+function money(n){return '$'+n.toLocaleString()}
+function bud(c){var s=state(c),p=Math.min(100,Math.round(c.spent/c.budget*100));return '<div class="card"><div class="row"><b>'+c.name+'</b><span class="pill '+s[0]+'">'+s[1]+'</span></div><div class="bar" role="img" aria-label="'+p+'% of budget used"><i style="width:'+p+'%"></i></div><div class="row"><span>'+money(c.spent)+' of '+money(c.budget)+' used</span><span>'+leadsOf(c)+' leads</span></div></div>'}
+function simulate(){var open=C.filter(function(c){return state(c)[0]=='on'});var l={id:L.length+1,n:'Sample Lead '+(L.length+1),city:cities[L.length%6],svc:svc[L.length%6],st:'New',t:'Just now',c:'none'};
+if(open.length){open.sort(function(a,b){return a.spent/a.budget-b.spent/b.budget});open[0].spent+=open[0].price;l.c=open[0].id;l.svc=SV[open[0].id][L.length%6]}L.unshift(l);render()}
+function setSt(i,v){L.filter(function(l){return l.id==i})[0].st=v}
+function setC(id,k,v){var c=C.filter(function(x){return x.id==id})[0];c[k]=Math.max(0,Number(v)||0);render()}
+function tgl(id){var c=C.filter(function(x){return x.id==id})[0];c.paused=!c.paused;render()}
+function reset(){C[0].spent=500;C[1].spent=200;C.forEach(function(c){c.paused=false});L=L.filter(function(l){return l.id<=14});render()}
+var V={
+Dashboard:function(){var sp=0,cap=0;C.forEach(function(c){sp+=c.spent;cap+=c.budget});var un=L.filter(function(l){return l.c=='none'}).length;
+return '<h1>Dashboard</h1><p class="sub">Sample data only. Nothing here is saved or sent anywhere.</p><div class="grid"><div class="card kpi"><b>'+L.length+'</b><span>Leads received</span></div><div class="card kpi"><b>'+money(sp)+'</b><span>Billed to contractors</span></div><div class="card kpi"><b>'+money(cap-sp)+'</b><span>Budget remaining</span></div><div class="card kpi"><b>'+un+'</b><span>Leads with no open budget</span></div></div><div class="row" style="margin-bottom:12px"><h2 style="margin:0;font-size:18px">Contractor budgets</h2><span><button class="act" onclick="simulate()">Simulate incoming lead</button> <button class="act sec" onclick="reset()">Reset sample data</button></span></div><div class="grid">'+C.map(bud).join('')+'</div><p class="sub">Try it: simulate leads until A Better Roofing Company reaches $500. Marketing switches OFF by itself, then new leads go unassigned.</p>'},
+Contractors:function(){return '<h1>Contractors</h1><p class="sub">Onboarding fields are placeholders until the websites are reviewed.</p><div class="grid">'+C.map(function(c){var s=state(c);return '<div class="card"><b>'+c.name+'</b><p style="margin:6px 0;color:var(--mute)">'+c.lic+' · '+c.tag+'</p><p style="margin:6px 0">Service area: '+(c.area||'pending configuration')+'<br>Services: '+(c.svcs||'pending configuration')+'<br>Landing page: not live<br>Lead price: '+money(c.price)+'</p><span class="pill '+s[0]+'">'+s[1]+'</span></div>'}).join('')+'</div>'},
+'Lead Management':function(){return '<h1>Lead Management</h1><p class="sub">Change a status to track each lead through to a job.</p><div class="card tw"><table><tr><th>Lead</th><th>Area</th><th>Service</th><th>Assigned to</th><th>Status</th></tr>'+L.map(function(l){return '<tr><td>'+l.n+'</td><td>'+l.city+'</td><td>'+l.svc+'</td><td>'+cn(l.c)+'</td><td><select aria-label="Status for '+l.n+'" onchange="setSt('+l.id+',this.value)">'+S.map(function(s){return '<option'+(s==l.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select></td></tr>'}).join('')+'</table></div>'},
+'Budget Control':function(){return '<h1>Budget Control</h1><p class="sub">Edit a budget or price and the lead capacity updates. Prices shown are placeholders until Br Nader confirms.</p><div class="card tw"><table><tr><th>Contractor</th><th>Monthly budget</th><th>Price per lead</th><th>Lead capacity</th><th>Spent</th><th>Marketing</th></tr>'+C.map(function(c){var s=state(c),cap=c.price?Math.floor(c.budget/c.price):0;return '<tr><td>'+c.name+'</td><td><input type="number" min="0" value="'+c.budget+'" aria-label="Budget for '+c.name+'" onchange="setC(\''+c.id+'\',\'budget\',this.value)"></td><td><input type="number" min="0" value="'+c.price+'" aria-label="Price for '+c.name+'" onchange="setC(\''+c.id+'\',\'price\',this.value)"></td><td>'+cap+' leads</td><td>'+money(c.spent)+'</td><td><span class="pill '+s[0]+'">'+s[1]+'</span> <button class="act sec" onclick="tgl(\''+c.id+'\')">'+(c.paused?'Resume':'Pause')+'</button></td></tr>'}).join('')+'</table></div>'}
+};
+function later(n){return '<h1>'+n+'</h1><p class="sub">Planned for a later phase.</p><div class="card">This module is a placeholder. Day 1 focuses on contractors, lead capture, distribution and budget control, with no ad spend.</div>'}
+function render(){document.getElementById('menu').innerHTML=MENU.map(function(m){return '<button onclick="go(\''+m+'\')"'+(m==view?' aria-current="true"':'')+'>'+m+'</button>'}).join('');
+document.getElementById('view').innerHTML=(V[view]||function(){return later(view)})()}
+function go(m){view=m;render()}
+render();
+</script>
+</body>
+</html>
