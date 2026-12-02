@@ -19,3 +19,5 @@ services:
         value: "1"
       - key: TRUST_PROXY
         value: "1"
+      - key: PYTHON_VERSION
+        value: "3.13.2"
