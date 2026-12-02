@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Khadija Lead Generation Corp. – Admin prototype</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{navy:'#0f2a4a',gold:'#c9962b'},fontFamily:{serif:['Georgia','Times New Roman','serif']}}}}</script>
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}:focus-visible{outline:3px solid #c9962b;outline-offset:2px}</style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 text-[15px] leading-relaxed">
+<div class="flex flex-col md:flex-row min-h-screen">
+<nav aria-label="Modules" class="bg-navy text-white p-3 md:w-56 md:shrink-0 md:p-4">
+<div class="hidden md:block mb-4 font-serif font-bold text-2xl leading-tight"><svg viewBox="0 0 120 60" width="84" height="42" role="img" aria-label="Khadija logo" class="block mb-1.5"><path d="M6 52 L60 8 L60 22 L24 52 Z" fill="#c9962b"/><path d="M60 8 L114 52 L96 52 L60 22 Z" fill="#dbe5f5"/><g fill="#c9962b"><rect x="52" y="33" width="7" height="7"/><rect x="61" y="33" width="7" height="7"/><rect x="52" y="42" width="7" height="7"/><rect x="61" y="42" width="7" height="7"/></g></svg>Khadija<small class="block font-sans text-xs font-normal text-gold mt-1">Lead Generation Corp.</small></div>
+<div id="menu" class="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"></div>
+</nav>
+<main id="view" class="flex-1 min-w-0 p-4 md:p-6 lg:p-8 max-w-6xl"></main>
+</div>
+<script>
+var C=[
+{id:'moran',name:'Moran Roofing',lic:'License #382400',budget:500,price:50,spent:500,paused:false,tag:'5th Generation Roofers',area:'Livermore, Pleasanton, Dublin, Bay Area',svcs:'Re-Roofing, Multi-Family / HOA, Commercial Roofing, Gutters & Downspouts, Roof Repair, Attic Insulation'},
+{id:'abrc',name:'A Better Roofing Company',lic:'LIC 1148383',budget:500,price:50,spent:200,paused:false,tag:'Building better roofs since 2000',area:'Livermore, Pleasanton, San Ramon, Danville, Alamo, Walnut Creek, Atherton, Menlo Park',svcs:'Roof Replacement, Roof Repair, Emergency Leak Response, Commercial Roofing, Inspection & Maintenance, Insurance Claims & Storm Damage'}];
+var L=[],S=['New','Contacted','Quoted','Won','Lost'];
+var cities=['Livermore','Pleasanton','Dublin','Danville','San Ramon','Walnut Creek'],svc=['Re-Roofing','Multi-Family / HOA Communities','Commercial Roofing','Gutters & Downspouts','Roof Repair','Attic Insulation'],SV={moran:svc,abrc:['Roof Replacement','Roof Repair','Emergency Roof Repair & Leak Response','Commercial Roofing','Roof Inspection & Maintenance','Insurance Claims & Storm Damage']};
+for(var i=0;i<14;i++)L.push({id:i+1,n:'Sample Lead '+String.fromCharCode(65+i),city:cities[i%6],svc:SV[i<10?'moran':'abrc'][i%6],c:i<10?'moran':'abrc',st:S[i%5]});
+var view='Dashboard',MENU=['Dashboard','Contractors','Lead Management','Budget Control','Marketing Campaigns','AI Agents','Reports & Analytics','Settings'];
+/* Tailwind class strings, reused so the look stays consistent */
+var CARD='bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-4',
+MUTE='text-slate-500 dark:text-slate-400',
+INP='rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1.5',
+BTN='rounded bg-navy text-white px-3 py-1.5 hover:opacity-90 dark:bg-gold dark:text-slate-900',
+BTN2='rounded border border-slate-300 dark:border-slate-600 px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800',
+LN='border-b border-slate-200 dark:border-slate-700',
+ROW5='grid grid-cols-2 md:grid-cols-5 gap-3 p-3 items-center '+LN,
+ROW6='grid grid-cols-2 md:grid-cols-6 gap-3 p-3 items-center '+LN,
+HD5='hidden md:grid md:grid-cols-5 gap-3 p-3 text-xs font-semibold '+MUTE+' '+LN,
+HD6='hidden md:grid md:grid-cols-6 gap-3 p-3 text-xs font-semibold '+MUTE+' '+LN,
+PILL={on:'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',off:'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',hold:'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'};
+function pill(s){return '<span class="inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold '+PILL[s[0]]+'">'+s[1]+'</span>'}
+function cell(l,h,x){return '<div class="'+(x||'')+'"><span class="md:hidden block text-xs '+MUTE+'">'+l+'</span>'+h+'</div>'}
+function H(t,s){return '<h1 class="font-serif font-bold text-2xl md:text-3xl">'+t+'</h1><p class="'+MUTE+' mb-5">'+s+'</p>'}
+function cn(id){var c=C.filter(function(x){return x.id==id})[0];return c?c.name:'Unassigned'}
+function state(c){if(c.paused)return['hold','OFF – Paused manually'];if(c.spent+c.price>c.budget)return['off','OFF – Budget reached'];return['on','ON – Marketing active']}
+function leadsOf(c){return L.filter(function(l){return l.c==c.id}).length}
+function money(n){return '$'+n.toLocaleString()}
+function bud(c){var p=Math.min(100,Math.round(c.spent/c.budget*100));return '<div class="'+CARD+'"><div class="flex flex-wrap items-center justify-between gap-2"><b>'+c.name+'</b>'+pill(state(c))+'</div><div class="h-2.5 rounded bg-slate-200 dark:bg-slate-700 overflow-hidden my-2.5" role="img" aria-label="'+p+'% of budget used"><div class="h-full bg-gold" style="width:'+p+'%"></div></div><div class="flex justify-between text-sm"><span>'+money(c.spent)+' of '+money(c.budget)+' used</span><span>'+leadsOf(c)+' leads</span></div></div>'}
+function simulate(){var open=C.filter(function(c){return state(c)[0]=='on'});var l={id:L.length+1,n:'Sample Lead '+(L.length+1),city:cities[L.length%6],svc:svc[L.length%6],st:'New',c:'none'};
+if(open.length){open.sort(function(a,b){return a.spent/a.budget-b.spent/b.budget});open[0].spent+=open[0].price;l.c=open[0].id;l.svc=SV[open[0].id][L.length%6]}L.unshift(l);render()}
+function setSt(i,v){L.filter(function(l){return l.id==i})[0].st=v}
+function setC(id,k,v){var c=C.filter(function(x){return x.id==id})[0];c[k]=Math.max(0,Number(v)||0);render()}
+function tgl(id){var c=C.filter(function(x){return x.id==id})[0];c.paused=!c.paused;render()}
+function reset(){C[0].spent=500;C[1].spent=200;C.forEach(function(c){c.paused=false});L=L.filter(function(l){return l.id<=14});render()}
+function kpi(v,l){return '<div class="'+CARD+'"><b class="block text-2xl md:text-3xl">'+v+'</b><span class="text-sm '+MUTE+'">'+l+'</span></div>'}
+var V={
+Dashboard:function(){var sp=0,cap=0;C.forEach(function(c){sp+=c.spent;cap+=c.budget});var un=L.filter(function(l){return l.c=='none'}).length;
+return H('Dashboard','Sample data only. Nothing here is saved or sent anywhere.')+'<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">'+kpi(L.length,'Leads received')+kpi(money(sp),'Billed to contractors')+kpi(money(cap-sp),'Budget remaining')+kpi(un,'Leads with no open budget')+'</div><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="text-lg font-semibold">Contractor budgets</h2><div class="flex flex-wrap gap-2"><button class="'+BTN+'" onclick="simulate()">Simulate incoming lead</button><button class="'+BTN2+'" onclick="reset()">Reset sample data</button></div></div><div class="grid gap-3 sm:grid-cols-2">'+C.map(bud).join('')+'</div><p class="'+MUTE+' mt-4 text-sm">Try it: simulate leads until a contractor reaches its budget. Marketing switches OFF by itself, then new leads go unassigned.</p>'},
+Contractors:function(){return H('Contractors','Onboarding fields are placeholders until confirmed with the contractors.')+'<div class="grid gap-3 md:grid-cols-2">'+C.map(function(c){return '<div class="'+CARD+'"><b>'+c.name+'</b><p class="'+MUTE+' my-1.5">'+c.lic+' · '+c.tag+'</p><p class="my-1.5 text-sm">Service area: '+c.area+'<br>Services: '+c.svcs+'<br>Landing page: not live<br>Lead price: '+money(c.price)+'</p>'+pill(state(c))+'</div>'}).join('')+'</div>'},
+'Lead Management':function(){return H('Lead Management','Change a status to track each lead through to a job.')+'<div class="'+CARD+' !p-0 overflow-hidden"><div class="'+HD5+'"><span>Lead</span><span>Area</span><span>Service</span><span>Assigned to</span><span>Status</span></div>'+L.map(function(l){return '<div class="'+ROW5+'">'+cell('Lead','<b>'+l.n+'</b>','col-span-2 md:col-span-1')+cell('Area',l.city)+cell('Service',l.svc)+cell('Assigned to',cn(l.c),'col-span-2 md:col-span-1')+cell('Status','<select class="'+INP+' w-full" aria-label="Status for '+l.n+'" onchange="setSt('+l.id+',this.value)">'+S.map(function(s){return '<option'+(s==l.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select>','col-span-2 md:col-span-1')+'</div>'}).join('')+'</div>'},
+'Budget Control':function(){return H('Budget Control','Edit a budget or price and the lead capacity updates. Prices are placeholders until Br Nader confirms.')+'<div class="'+CARD+' !p-0 overflow-hidden"><div class="'+HD6+'"><span>Contractor</span><span>Monthly budget</span><span>Price per lead</span><span>Lead capacity</span><span>Spent</span><span>Marketing</span></div>'+C.map(function(c){var cap=c.price?Math.floor(c.budget/c.price):0;return '<div class="'+ROW6+'">'+cell('Contractor','<b>'+c.name+'</b>','col-span-2 md:col-span-1')+cell('Monthly budget','<input type="number" min="0" class="'+INP+' w-full" value="'+c.budget+'" aria-label="Budget for '+c.name+'" onchange="setC(\''+c.id+'\',\'budget\',this.value)">')+cell('Price per lead','<input type="number" min="0" class="'+INP+' w-full" value="'+c.price+'" aria-label="Price for '+c.name+'" onchange="setC(\''+c.id+'\',\'price\',this.value)">')+cell('Lead capacity',cap+' leads')+cell('Spent',money(c.spent))+cell('Marketing',pill(state(c))+' <button class="'+BTN2+' mt-1" onclick="tgl(\''+c.id+'\')">'+(c.paused?'Resume':'Pause')+'</button>','col-span-2 md:col-span-1')+'</div>'}).join('')+'</div>'}
+};
+function later(n){return H(n,'Planned for a later phase.')+'<div class="'+CARD+'">This module is a placeholder. Day 1 focuses on contractors, lead capture, distribution and budget control, with no ad spend.</div>'}
+function render(){document.getElementById('menu').innerHTML=MENU.map(function(m){return '<button class="whitespace-nowrap text-left rounded px-3 py-2 '+(m==view?'bg-gold text-slate-900 font-semibold" aria-current="true"':'text-slate-200 hover:bg-white/10"')+' onclick="go(\''+m+'\')">'+m+'</button>'}).join('');
+document.getElementById('view').innerHTML=(V[view]||function(){return later(view)})()}
+function go(m){view=m;render()}
+render();
+</script>
+</body>
+</html>
