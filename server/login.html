@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Admin sign in – Khadija</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f5f7;color:#14233a;font:16px system-ui,sans-serif}
+form{width:min(92vw,380px);background:#fff;border:1px solid #dde2ea;border-radius:10px;padding:26px}
+h1{font:700 24px Georgia,serif;margin:0 0 4px}p{margin:0 0 14px;color:#5d6b80;font-size:14px}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
+input{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9d0db;border-radius:6px;background:#fff;color:inherit}
+button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:6px;background:#0f2a4a;color:#fff;font:700 16px system-ui;cursor:pointer}
+button:disabled{opacity:.6}#err{color:#b3261e;min-height:1.3em;font-size:14px;margin-top:10px}
+:focus-visible{outline:3px solid #c9962b;outline-offset:2px}
+@media(prefers-color-scheme:dark){body{background:#0c1522;color:#e8edf5}form{background:#142235;border-color:#26384f}input{background:#0e1a2b;border-color:#26384f}button{background:#c9962b;color:#1a1200}}
+</style></head><body>
+<form id="f"><h1>Khadija admin</h1><p>Authorized staff only.</p>
+<label for="e">Email</label><input id="e" type="email" autocomplete="username" required>
+<label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
+<label for="c">6-digit authenticator code</label><input id="c" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+<button id="b">Sign in</button><div id="err" role="alert"></div></form>
+<script>
+document.getElementById('f').onsubmit=async function(ev){ev.preventDefault();var b=document.getElementById('b'),er=document.getElementById('err');b.disabled=true;er.textContent='';
+try{var r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e.value,password:p.value,code:c.value})});
+if(r.ok){location='/';return}
+var d=await r.json();er.textContent=d.error||'Sign in failed.'}catch(x){er.textContent='Network error.'}
+p.value='';c.value='';b.disabled=false}
+</script></body></html>
