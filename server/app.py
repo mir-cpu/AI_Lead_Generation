@@ -5,11 +5,12 @@ Production:  gunicorn app:app      (set DATABASE_URL, KHADIJA_SECURE_COOKIES=1, 
 import base64, getpass, hashlib, hmac, os, secrets, sqlite3, struct, sys, time
 from flask import Flask, Response, g, jsonify, redirect, request, send_file
 from werkzeug.middleware.proxy_fix import ProxyFix
+from business import init_business, register
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # postgres://... in production; a local SQLite file when DATABASE_URL is not set
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("KHADIJA_DB") or os.path.join(HERE, "auth.db")
-DASH = os.environ.get("KHADIJA_DASH", os.path.join(HERE, "..", "prototypes", "dashboard", "index.html"))
+DASH = os.environ.get("KHADIJA_DASH", os.path.join(HERE, "dashboard.html"))
 SECURE = os.environ.get("KHADIJA_SECURE_COOKIES") == "1"
 IDLE, ABSOLUTE = 30 * 60, 8 * 3600
 MAX_FAILS, LOCK_SECS = 5, 15 * 60
@@ -30,7 +31,7 @@ class DB:
             from psycopg.rows import dict_row
             self.c = psycopg.connect(url, row_factory=dict_row)
         else:
-            self.c = sqlite3.connect(url); self.c.row_factory = sqlite3.Row
+            self.c = sqlite3.connect(url); self.c.row_factory = sqlite3.Row; self.c.execute("PRAGMA foreign_keys=ON")
     def run(self, sql, args=()): return self.c.execute(sql.replace("?", "%s") if self.pg else sql, args)
     def commit(self): self.c.commit()
     def close(self): self.c.close()
@@ -54,7 +55,9 @@ def close_db(_):
     x = g.pop("db", None)
     if x: x.close()
 
-with app.app_context(): init_db(d())
+with app.app_context():
+    init_db(d())
+    init_business(d())
 
 def audit(db, email, event, ip):
     db.run("INSERT INTO audit VALUES(?,?,?,?)", (time.time(), email, event, ip)); db.commit()
@@ -115,6 +118,8 @@ SIGNOUT = """<button id="so" style="position:fixed;right:12px;bottom:12px;z-inde
 
 def current():
     return get_session(d(), request.cookies.get("sid"))
+
+register(app, d, current)
 
 @app.after_request
 def headers(r):

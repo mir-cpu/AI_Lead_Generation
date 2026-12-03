@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Khadija Lead Generation Corp. – Admin prototype</title>
+<style>
+:root{--bg:#f4f5f7;--surface:#fff;--ink:#14233a;--mute:#5d6b80;--line:#dde2ea;--navy:#0f2a4a;--gold:#c9962b;--ok:#1d7a3e;--okbg:#e2f3e8;--bad:#b3261e;--badbg:#fbe4e2;--warn:#8a5a00;--warnbg:#fdf0d4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1522;--surface:#142235;--ink:#e8edf5;--mute:#98a6ba;--line:#26384f;--navy:#071423;--okbg:#12311f;--badbg:#3b1815;--warnbg:#3a2c0c;--ok:#5bd68a;--bad:#ff8a80;--warn:#f0c15a}}
+:root[data-theme="dark"]{--bg:#0c1522;--surface:#142235;--ink:#e8edf5;--mute:#98a6ba;--line:#26384f;--navy:#071423;--okbg:#12311f;--badbg:#3b1815;--warnbg:#3a2c0c;--ok:#5bd68a;--bad:#ff8a80;--warn:#f0c15a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--navy);color:#fff;padding:20px 12px}
+.brand{font:700 22px/1.1 Georgia,"Times New Roman",serif;padding:0 8px 4px}.brand small{display:block;font:12px system-ui;color:var(--gold);margin-top:4px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#cdd7e6;padding:10px 12px;border-radius:6px;font:inherit;cursor:pointer;margin-top:2px}
+nav button:hover{background:rgba(255,255,255,.08)}nav button[aria-current=true]{background:var(--gold);color:#1a1200;font-weight:600}
+main{padding:24px;max-width:1100px;width:100%;overflow-x:hidden}
+h1{font:700 26px Georgia,serif;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
+.kpi b{display:block;font-size:28px;font-weight:700}.kpi span{color:var(--mute);font-size:13px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.on{background:var(--okbg);color:var(--ok)}.off{background:var(--badbg);color:var(--bad)}.hold{background:var(--warnbg);color:var(--warn)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--gold)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:13px}
+button.act,select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button.act{cursor:pointer;background:var(--navy);color:#fff;border-color:var(--navy)}button.sec{background:var(--surface);color:var(--ink);border-color:var(--line)}
+input[type=number]{width:96px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:18px;font-size:14px}
+@media(max-width:760px){.app{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;gap:4px;padding:10px}nav .brand{display:none}nav button{width:auto;white-space:nowrap}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav aria-label="Modules"><div class="brand"><svg viewBox="0 0 120 60" width="84" height="42" role="img" aria-label="Khadija logo" style="display:block;margin-bottom:6px"><path d="M6 52 L60 8 L60 22 L24 52 Z" fill="#c9962b"/><path d="M60 8 L114 52 L96 52 L60 22 Z" fill="#dbe5f5"/><g fill="#c9962b"><rect x="52" y="33" width="7" height="7"/><rect x="61" y="33" width="7" height="7"/><rect x="52" y="42" width="7" height="7"/><rect x="61" y="42" width="7" height="7"/></g></svg>Khadija<small>Lead Generation Corp.</small></div><div id="menu"></div></nav>
+<main id="view"></main>
+</div>
+<script>
+const view=document.getElementById('view'); let csrf='';
+const el=(tag,text,parent)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n};
+async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
+async function render(){view.replaceChildren();el('h1','Contractor dashboard',view);const message=el('p','Loading database records…',view);try{csrf=(await api('/api/me')).csrf;const data=await api('/api/dashboard');message.textContent='Live database • '+data.month+' (UTC) • '+data.lead_count+' recorded leads. Marketing execution is not connected.';const add=el('button','Add contractor',view);add.onclick=()=>edit(null);for(const c of data.contractors){const card=el('section','',view);card.className='card';el('h2',c.name,card);el('p',c.status+' • '+money(c.spent_cents)+' billed / '+money(c.monthly_budget_cents)+' budget • '+money(c.lead_price_cents)+' per lead',card);el('p',c.service_areas+' | '+c.services,card);el('button','Edit',card).onclick=()=>edit(c)}}catch(e){message.textContent=e.message}}
+function edit(c){view.replaceChildren();el('h1',c?'Edit contractor':'Add contractor',view);const form=el('form','',view);const fields=[['name','Company name'],['slug','Landing page slug'],['license','License'],['tagline','Tagline'],['service_areas','Service areas / ZIP codes'],['services','Services'],['monthly_budget_cents','Monthly budget (USD cents)'],['lead_price_cents','Lead price (USD cents)'],['status','Status']];const inputs={};for(const [k,label] of fields){const row=el('p','',form);const l=el('label',label+' ',row);const i=el(k==='status'?'select':'input','',l);inputs[k]=i;if(k==='status'){for(const st of ['paused','active','inactive'])el('option',st,i);i.value=c?.status||'paused'}else{i.value=c?.[k]??'';i.maxLength=500;if(k.endsWith('_cents')){i.type='number';i.min=k==='lead_price_cents'?1:0;i.max=100000000;i.step=1;i.required=true}else if(k==='name'||k==='slug')i.required=true}}const msg=el('p','',form);el('button','Save',form).type='submit';const cancel=el('button','Cancel',form);cancel.type='button';cancel.onclick=render;form.onsubmit=async e=>{e.preventDefault();const body={};for(const [k,i] of Object.entries(inputs))body[k]=k.endsWith('_cents')?Number(i.value):i.value;try{await api('/api/contractors'+(c?'/'+c.id:''),c?'PATCH':'POST',body);await render()}catch(e){msg.textContent=e.message}}}
+el('button','Dashboard / Contractors',document.getElementById('menu')).onclick=render;render();
+</script></body></html>

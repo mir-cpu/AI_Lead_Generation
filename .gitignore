@@ -1,4 +1,35 @@
+
+# Operating system
 .DS_Store
+Thumbs.db
+
+# Node dependencies
 node_modules/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Database backups
+*.backup
+*.dump
+*.bak
+
+# Logs
 *.log
