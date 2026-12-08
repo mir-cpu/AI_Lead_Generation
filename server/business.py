@@ -1,5 +1,6 @@
 """Business schema and authenticated contractor API (USD amounts in integer cents)."""
 import hmac, re, uuid
+from urllib.parse import urlsplit
 from flask import jsonify, request
 
 def init_business(db):
@@ -23,11 +24,141 @@ def init_business(db):
         lead_id TEXT NOT NULL UNIQUE REFERENCES leads(id), month TEXT NOT NULL,
         amount_cents INTEGER NOT NULL CHECK(amount_cents >= 0))'''):
         db.run(sql)
+    migrate_contractor_config(db)
     db.commit()
 
-FIELDS = ('name','slug','license','tagline','service_areas','services','monthly_budget_cents','lead_price_cents','status')
-DEFAULTS = dict(license='', tagline='', service_areas='', services='', status='paused')
+FIELDS = (
+    'name', 'slug', 'license', 'tagline',
+    'service_areas', 'services',
+    'monthly_budget_cents', 'lead_price_cents',
+    'status',
+    'logo_url', 'primary_color', 'secondary_color',
+    'contact_phone', 'contact_email',
+    'website_url', 'notification_emails'
+)
 
+DEFAULTS = dict(
+    license='',
+    tagline='',
+    service_areas='',
+    services='',
+    status='paused',
+    logo_url='',
+    primary_color='#0f2a4a',
+    secondary_color='#c9962b',
+    contact_phone='',
+    contact_email='',
+    website_url='',
+    notification_emails=''
+)
+def validate_config(data):
+    fields = (
+        'logo_url', 'primary_color', 'secondary_color',
+        'contact_phone', 'contact_email',
+        'website_url', 'notification_emails'
+    )
+
+    for k in fields:
+        if not isinstance(data[k], str) or len(data[k]) > 500:
+            raise ValueError('Invalid ' + k)
+        data[k] = data[k].strip()
+
+    for k in ('primary_color', 'secondary_color'):
+        if not re.fullmatch(r'#[0-9a-fA-F]{6}', data[k]):
+            raise ValueError('Invalid ' + k)
+
+    for k in ('logo_url', 'website_url'):
+        if data[k]:
+            url = urlsplit(data[k])
+            if (
+                url.scheme != 'https'
+                or not url.hostname
+                or url.username is not None
+                or url.password is not None
+                or any(c.isspace() for c in data[k])
+            ):
+                raise ValueError('Invalid ' + k)
+
+    email_pattern = r'[^@\s,]+@[^@\s,]+\.[^@\s,]+'
+
+    if data['contact_email']:
+        if not re.fullmatch(email_pattern, data['contact_email']):
+            raise ValueError('Invalid contact email')
+
+    if data['notification_emails']:
+        emails = [
+            e.strip()
+            for e in data['notification_emails'].split(',')
+        ]
+
+        if any(not re.fullmatch(email_pattern, e) for e in emails):
+            raise ValueError('Invalid notification email')
+
+        data['notification_emails'] = ', '.join(
+            dict.fromkeys(emails)
+        )
+
+    if data['contact_phone']:
+        if not re.fullmatch(
+            r'[0-9+().\-\s]{7,30}',
+            data['contact_phone']
+        ):
+            raise ValueError('Invalid contact phone')
+def validate_required_fields(data):
+    required_fields = {
+        'name': 'Company name',
+        'slug': 'Landing page slug',
+        'license': 'Contractor license',
+        'contact_email': 'Business email',
+        'contact_phone': 'Business phone',
+        'website_url': 'Company website',
+        'services': 'Roofing services',
+        'service_areas': 'ZIP codes',
+        'notification_emails': 'Notification emails',
+    }
+
+    for field, label in required_fields.items():
+        value = data.get(field)
+
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(label + ' is required')
+
+    for field, label in (
+        ('monthly_budget_cents', 'Monthly budget'),
+        ('lead_price_cents', 'Cost per lead'),
+    ):
+        if field not in data or data[field] is None:
+            raise ValueError(label + ' is required')
+
+    zip_codes = [
+        z.strip()
+        for z in data['service_areas'].split(',')
+    ]
+
+    if any(
+        not re.fullmatch(r'[0-9]{5}', z)
+        for z in zip_codes
+    ):
+        raise ValueError(
+            'Enter valid 5-digit ZIP codes separated by commas'
+        )
+
+    data['service_areas'] = ', '.join(
+        dict.fromkeys(zip_codes)
+    )
+
+    phone_digits = re.sub(
+        r'[^0-9]', '', data['contact_phone']
+    )
+
+    if not 7 <= len(phone_digits) <= 15:
+        raise ValueError('Invalid business phone number')
+
+    if not any(
+        service.strip()
+        for service in data['services'].split(',')
+    ):
+        raise ValueError('Roofing services are required')
 def validate(data):
     if set(data) != set(FIELDS): raise ValueError('Missing or unknown contractor fields')
     for k in FIELDS[:6]:
@@ -38,8 +169,39 @@ def validate(data):
         if type(data[k]) is not int or not 0 <= data[k] <= 100000000: raise ValueError('Invalid '+k)
     if not data['lead_price_cents']: raise ValueError('Lead price must be positive')
     if data['status'] not in ('active','paused','inactive'): raise ValueError('Invalid status')
+    validate_config(data)
     return data
+def migrate_contractor_config(db):
+    columns = {
+        'logo_url': '',
+        'primary_color': '#0f2a4a',
+        'secondary_color': '#c9962b',
+        'contact_phone': '',
+        'contact_email': '',
+        'website_url': '',
+        'notification_emails': '',
+    }
 
+    if db.pg:
+        rows = db.run("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = current_schema()
+            AND table_name = 'contractors'
+        """).fetchall()
+        existing = {row['column_name'] for row in rows}
+    else:
+        rows = db.run(
+            "PRAGMA table_info(contractors)"
+        ).fetchall()
+        existing = {row['name'] for row in rows}
+
+    for name, default in columns.items():
+        if name not in existing:
+            db.run(
+                f"ALTER TABLE contractors ADD COLUMN "
+                f"{name} TEXT NOT NULL DEFAULT '{default}'"
+            )
 def register(app,d,current):
     @app.before_request
     def protect_business():
@@ -67,8 +229,20 @@ def register(app,d,current):
             if not old: return jsonify(error='Not found'),404
             data={k:old[k] for k in FIELDS}; data.update(body)
         else: data={**DEFAULTS,**body}
-        try: validate(data)
-        except ValueError as e: return jsonify(error=str(e)),400
+        try:
+            validate(data)
+
+            deactivation_only = (
+                cid is not None
+                and body == {'status': 'inactive'}
+            )
+
+            if not deactivation_only:
+                validate_required_fields(data)
+
+        except ValueError as e:
+            return jsonify(error=str(e)), 400
+
         if db.run('SELECT id FROM contractors WHERE slug=? AND id<>?',(data['slug'],cid or '')).fetchone(): return jsonify(error='Slug already exists'),409
         new=cid is None; cid=cid or uuid.uuid4().hex
         try:
