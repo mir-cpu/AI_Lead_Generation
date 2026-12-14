@@ -6,7 +6,10 @@ import base64, getpass, hashlib, hmac, os, secrets, sqlite3, struct, sys, time
 from flask import Flask, Response, g, jsonify, redirect, request, send_file
 from werkzeug.middleware.proxy_fix import ProxyFix
 from business import init_business, register
-
+from landing_pages import (
+    init_landing_pages,
+    register_landing_pages
+)
 HERE = os.path.dirname(os.path.abspath(__file__))
 # postgres://... in production; a local SQLite file when DATABASE_URL is not set
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("KHADIJA_DB") or os.path.join(HERE, "auth.db")
@@ -58,6 +61,7 @@ def close_db(_):
 with app.app_context():
     init_db(d())
     init_business(d())
+    init_landing_pages(d())
 
 def audit(db, email, event, ip):
     db.run("INSERT INTO audit VALUES(?,?,?,?)", (time.time(), email, event, ip)); db.commit()
@@ -80,6 +84,8 @@ def totp_ok(secret, code, last_step):
     return None
 
 def rate_limited(db, ip, limit=10, window=300):                 # stored in the database, so it holds across gunicorn workers
+    if db.pg:
+        db.run("SELECT pg_advisory_xact_lock(hashtext(?))", (ip,))
     now = time.time()
     db.run("DELETE FROM login_attempts WHERE ts < ?", (now - window,))
     db.run("INSERT INTO login_attempts VALUES(?,?)", (ip, now))
@@ -102,16 +108,30 @@ def get_session(db, tok):
     return s
 
 def login(db, email, pw, code, ip):
-    a = db.run("SELECT * FROM admins WHERE email=?", (email.lower(),)).fetchone(); now = time.time()
+    email = email.strip().lower()
+    # Run the expensive password check before taking a write lock.
+    a = db.run("SELECT * FROM admins WHERE email=?", (email,)).fetchone()
     ok = check_pw(pw, a["pw"] if a else DUMMY)
-    if a and a["locked_until"] > now: audit(db, email, "locked_attempt", ip); return None
-    step = totp_ok(a["totp"], code, a["last_step"]) if a else None
-    if a and ok and step:
-        db.run("UPDATE admins SET fails=0, locked_until=0, last_step=? WHERE id=?", (step, a["id"]))
-        audit(db, email, "login_ok", ip); return new_session(db, a["id"])
     if a:
-        f = a["fails"] + 1; lock = now + LOCK_SECS if f >= MAX_FAILS else 0
-        db.run("UPDATE admins SET fails=?, locked_until=? WHERE id=?", (0 if lock else f, lock, a["id"]))
+        if not db.pg:
+            db.run("BEGIN IMMEDIATE")
+        row = db.run("SELECT * FROM admins WHERE id=?" + (" FOR UPDATE" if db.pg else ""),
+                     (a["id"],)).fetchone()
+        now = time.time()
+        if not row or row["pw"] != a["pw"] or row["email"] != email:
+            audit(db, email, "login_fail", ip)
+            return None
+        if row["locked_until"] > now:
+            audit(db, email, "locked_attempt", ip)
+            return None
+        step = totp_ok(row["totp"], code, row["last_step"]) if ok else None
+        if step:
+            db.run("UPDATE admins SET fails=0, locked_until=0, last_step=? WHERE id=?", (step, row["id"]))
+            db.run("INSERT INTO audit VALUES(?,?,?,?)", (now, email, "login_ok", ip))
+            return new_session(db, row["id"])
+        fails = row["fails"] + 1
+        lock = now + LOCK_SECS if fails >= MAX_FAILS else 0
+        db.run("UPDATE admins SET fails=?, locked_until=? WHERE id=?", (0 if lock else fails, lock, row["id"]))
     audit(db, email, "login_fail", ip); return None
 
 SIGNOUT = """<button id="so" style="position:fixed;right:12px;bottom:12px;z-index:50;padding:8px 14px;border-radius:6px;border:0;background:#c9962b;color:#1a1200;font:600 14px system-ui;cursor:pointer">Sign out</button><script>document.getElementById('so').onclick=async()=>{const m=await(await fetch('/api/me')).json();await fetch('/logout',{method:'POST',headers:{'X-CSRF-Token':m.csrf}});location='/login'}</script>"""
@@ -120,7 +140,7 @@ def current():
     return get_session(d(), request.cookies.get("sid"))
 
 register(app, d, current)
-
+register_landing_pages(app, d, current)
 @app.after_request
 def headers(r):
     r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
@@ -150,8 +170,11 @@ def do_login():
     db, ip = d(), request.remote_addr or "?"
     if rate_limited(db, ip): return jsonify(error="Too many attempts. Try again later."), 429
     j = request.get_json(silent=True) or {}
-    try: email, pw, code = str(j["email"]), str(j["password"]), str(j["code"])
-    except KeyError: return jsonify(error="Bad request"), 400
+    if not isinstance(j, dict) or not all(isinstance(j.get(k), str) for k in ("email","password","code")):
+        return jsonify(error="Bad request"), 400
+    email, pw, code = j["email"].strip(), j["password"], j["code"].strip()
+    if not email or len(email)>254 or not code.isascii() or not code.isdigit() or len(code)!=6:
+        return jsonify(error="Invalid credentials"), 401
     tok = login(db, email, pw, code, ip)
     if not tok: return jsonify(error="Invalid credentials"), 401
     r = jsonify(ok=True)
@@ -176,4 +199,7 @@ def create_admin(email):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "create-admin": create_admin(sys.argv[2])
-    else: app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8000)))
+    else:
+        if not DATABASE_URL.startswith("postgres"):
+            print("Local database:", os.path.abspath(DATABASE_URL))
+        app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 8000)))

@@ -1,0 +1,187 @@
+"""Manual contractor notifications and per-lead Stripe Checkout. Off by default."""
+import base64
+import hmac
+import http.client
+import json
+import os
+import re
+import time
+from urllib.parse import urlencode
+from flask import jsonify, request
+
+BASE = "https://khadija-admin.onrender.com"
+
+
+def init(db):
+    db.run("""CREATE TABLE IF NOT EXISTS contractor_actions(
+        lead_id TEXT NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL, actor TEXT NOT NULL, created DOUBLE PRECISION NOT NULL,
+        state TEXT NOT NULL, external_id TEXT UNIQUE, checkout_url TEXT,
+        PRIMARY KEY(lead_id,kind))""")
+    db.run("""CREATE TABLE IF NOT EXISTS stripe_receipts(
+        session_id TEXT PRIMARY KEY, lead_id TEXT UNIQUE NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+        amount_cents INTEGER NOT NULL, received DOUBLE PRECISION NOT NULL)""")
+
+
+def configured(db,kind):
+    if not db.pg or os.getenv("KHADIJA_"+kind.upper())!="1":
+        return False
+    keys={"sms":("TWILIO_ACCOUNT_SID","TWILIO_AUTH_TOKEN","TWILIO_FROM","KHADIJA_SMS_OPT_INS"),
+          "checkout":("STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET")}
+    return all(os.getenv(k) for k in keys[kind])
+
+
+def recipient(row):
+    # Operator must independently record the contractor's opt-in and remove revoked entries.
+    try:
+        opted=json.loads(os.getenv("KHADIJA_SMS_OPT_INS","{}"))
+        number=opted.get(row["contractor_id"])
+    except (ValueError,AttributeError):
+        return None
+    if not isinstance(number,str) or not re.fullmatch(r"\+1[0-9]{10}",number):
+        return None
+    digits=re.sub("[^0-9]","",row["contact_phone"])
+    return number if digits in (number[1:],number[2:]) else None
+
+
+def sms(to,body):
+    sid=os.environ["TWILIO_ACCOUNT_SID"]
+    if not re.fullmatch("AC[0-9a-fA-F]{32}",sid):
+        raise ValueError()
+    auth=base64.b64encode((sid+":"+os.environ["TWILIO_AUTH_TOKEN"]).encode()).decode()
+    conn=http.client.HTTPSConnection("api.twilio.com",timeout=8)
+    try:
+        conn.request("POST",f"/2010-04-01/Accounts/{sid}/Messages.json",
+                     urlencode({"To":to,"From":os.environ["TWILIO_FROM"],"Body":body}),
+                     {"Authorization":"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"})
+        res=conn.getresponse()
+        if res.status!=201:
+            raise ValueError()
+        return json.loads(res.read(8192))["sid"]
+    finally:
+        conn.close()
+
+
+def checkout(row):
+    import stripe
+    lid=row["lead_id"]
+    # The contractor gets a hosted link. Never include homeowner details.
+    session=stripe.checkout.Session.create(
+        api_key=os.environ["STRIPE_SECRET_KEY"],idempotency_key="khadija-"+lid,
+        mode="payment",payment_method_types=["card"],customer_email=row["contact_email"],
+        client_reference_id=lid,metadata={"lead_id":lid,"contractor_id":row["contractor_id"]},
+        line_items=[{"quantity":1,"price_data":{"currency":"usd","unit_amount":row["amount_cents"],
+                    "product_data":{"name":"Khadija qualified lead "+lid[:8]}}}],
+        success_url=BASE+"/checkout/return",cancel_url=BASE+"/checkout/cancel")
+    if not session.url.startswith("https://checkout.stripe.com/"):
+        raise ValueError()
+    return session.id,session.url
+
+
+def details(db,lid):
+    row=db.run("""SELECT r.*,c.contact_phone,c.contact_email,c.status AS active,c.name,
+              l.status AS stage,o.state AS draft,o.company FROM lead_reservations r
+              JOIN contractors c ON c.id=r.contractor_id JOIN leads l ON l.id=r.lead_id
+              JOIN demo_outbox o ON o.lead_id=l.id JOIN quote_permissions p ON p.lead_id=l.id
+              WHERE r.lead_id=?""",(lid,)).fetchone()
+    if not row:
+        return None,{}
+    actions={}
+    for kind in ("sms","checkout"):
+        if not configured(db,kind):
+            continue
+        old=db.run("SELECT state,checkout_url FROM contractor_actions WHERE lead_id=? AND kind=?",
+                   (lid,kind)).fetchone()
+        if old:
+            actions[kind]=dict(old)
+            continue
+        if (row["stage"]!="Qualified" or row["active"]!="active" or row["draft"]!="Draft"
+                or row["company"]!=row["name"]):
+            continue
+        if kind=="sms":
+            phone=recipient(row)
+            if phone:
+                actions[kind]=dict(to=phone,body=f"Khadija: New qualified roofing request {lid[:8]}. Check with your lead coordinator. Reply STOP to opt out.")
+        elif re.fullmatch(r"[^@\s,]+@[^@\s,]+\.[^@\s,]+",row["contact_email"]):
+            actions[kind]=dict(to=row["contact_email"],cents=row["amount_cents"])
+    return row,actions
+
+
+def register(app,d,current):
+    @app.post("/api/leads/<lid>/contractor/<kind>")
+    def act(lid,kind):
+        user=current()
+        if not user:
+            return jsonify(error="Unauthorized"),401
+        token=request.headers.get("X-CSRF-Token","")
+        if not token.isascii() or not hmac.compare_digest(token,user["csrf"]):
+            return jsonify(error="Forbidden"),403
+        db=d()
+        if kind not in ("sms","checkout") or not configured(db,kind):
+            return jsonify(error="Integration disabled."),403
+        db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
+        db.run("SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?) FOR UPDATE",(lid,))
+        row,actions=details(db,lid)
+        action=actions.get(kind)
+        if not action or action.get("state") or request.get_json(silent=True)!=action:
+            return jsonify(error="Refresh this lead and review eligibility."),409
+        db.run("""INSERT INTO contractor_actions(lead_id,kind,actor,created,state)
+                  VALUES(?,?,?,?,'Pending')""",(lid,kind,user["email"],time.time()))
+        db.commit()
+        try:
+            if kind=="sms":
+                external,url=sms(action["to"],action["body"]),None
+            else:
+                external,url=checkout(row)
+            if not external:
+                raise ValueError()
+        except Exception:
+            db.run("UPDATE contractor_actions SET state='Needs review' WHERE lead_id=? AND kind=?",(lid,kind))
+            db.commit()
+            return jsonify(error="Check the provider before retrying. No automatic retry."),502
+        state="Accepted" if kind=="sms" else "Awaiting payment"
+        db.run("""UPDATE contractor_actions SET state=?,external_id=?,checkout_url=?
+                  WHERE lead_id=? AND kind=?""",(state,external,url,lid,kind))
+        db.commit()
+        return jsonify(state=state,checkout_url=url)
+
+    @app.get("/checkout/return")
+    def checkout_return():
+        return "Thank you. Payment confirmation is handled by Stripe."
+
+    @app.get("/checkout/cancel")
+    def checkout_cancel():
+        return "Checkout closed. Contact your Khadija coordinator if you need assistance."
+
+    @app.post("/stripe/webhook")
+    def payment():
+        db=d()
+        if not configured(db,"checkout"):
+            return "",404
+        import stripe
+        request.max_content_length=262144
+        try:
+            event=stripe.Webhook.construct_event(request.get_data(),request.headers.get("Stripe-Signature",""),
+                                                os.environ["STRIPE_WEBHOOK_SECRET"])
+        except (ValueError,stripe.SignatureVerificationError,KeyError):
+            return "",400
+        if event["type"]!="checkout.session.completed":
+            return "",200
+        s=event["data"]["object"]
+        if s["payment_status"]!="paid" or s["mode"]!="payment" or s["currency"]!="usd":
+            return "",400
+        row=db.run("""SELECT r.* FROM contractor_actions a JOIN lead_reservations r ON r.lead_id=a.lead_id
+                      WHERE a.kind='checkout' AND a.external_id=? FOR UPDATE OF a""",(s["id"],)).fetchone()
+        if not row:
+            return "",409
+        if (s["amount_total"]!=row["amount_cents"] or s["client_reference_id"]!=row["lead_id"]
+                or s["metadata"]["contractor_id"]!=row["contractor_id"]
+                or bool(event["livemode"])!=os.environ["STRIPE_SECRET_KEY"].startswith(("sk_live_","rk_live_"))):
+            return "",400
+        db.run("""INSERT INTO stripe_receipts(session_id,lead_id,amount_cents,received)
+                  VALUES(?,?,?,?) ON CONFLICT(session_id) DO NOTHING""",
+               (s["id"],row["lead_id"],row["amount_cents"],time.time()))
+        db.run("UPDATE contractor_actions SET state='Paid',checkout_url=NULL WHERE external_id=?",(s["id"],))
+        db.commit()
+        return "",200
+

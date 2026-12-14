@@ -1,8 +1,656 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Khadija | Admin</title><style>
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#17231f;background:#f6f8f7}aside{background:#06382d;color:white;padding:24px 16px;position:sticky;top:0;height:100vh} .app{display:grid;grid-template-columns:245px minmax(0,1fr)}.brand{text-align:center;margin-bottom:36px;font-size:23px;font-weight:800}.brand small{display:block;font-size:12px;font-weight:400}.brand svg{display:block;margin:auto}nav button{display:block;width:100%;text-align:left;color:white;background:none;border:0;padding:13px;border-radius:9px;margin:5px 0;font:inherit;cursor:pointer}nav button[aria-current=true]{background:#116449}main{padding:32px clamp(18px,4vw,60px);max-width:1500px;width:100%;position:relative}main:before{content:'';position:absolute;right:0;top:0;width:24%;height:12px;background:linear-gradient(90deg,#e9ce8a,#a87a29,#064b35);border-radius:0 0 0 100%}h1{font-size:clamp(28px,4vw,42px);line-height:1.15;margin:12px 0}h2{margin:0 0 8px}p{margin:8px 0 20px}.muted{color:#596760}.card{background:white;border:1px solid #e1e7e3;border-radius:16px;padding:24px;box-shadow:0 5px 18px #173e2710;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}.kpis strong{display:block;font-size:28px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #07543b;background:#07543b;color:white;border-radius:9px;padding:11px 18px;font-weight:650}button.secondary{background:white;color:#07543b}button:disabled{opacity:.55;cursor:not-allowed}label{display:block;font-weight:650}input,select{display:block;width:100%;padding:11px;border:1px solid #cbd5cf;border-radius:8px;margin-top:6px;background:white;color:#17231f}input[type=color]{height:48px;padding:5px}.steps{display:flex;gap:14px;justify-content:space-between;margin:28px 0;flex-wrap:wrap}.step{flex:1;min-width:145px;padding:10px 0;border-bottom:3px solid #dce4df;font-weight:650;color:#65746c}.step.current{color:#07543b;border-color:#07543b}.step b{display:inline-grid;place-items:center;width:35px;height:35px;border-radius:50%;background:#e8eeea;margin-right:8px}.step.current b{background:#07543b;color:white}.ai{background:linear-gradient(110deg,#f0f8f0,#e0efe5);padding:24px;border-radius:14px;margin-bottom:24px}.ai .row input{flex:1;min-width:180px;margin:0}.actions{border-top:1px solid #e0e7e2;margin-top:24px;padding-top:20px}.error{color:#a12626;white-space:pre-wrap}.pill{background:#e4f2e8;color:#07543b;border-radius:20px;padding:4px 12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}td,th{text-align:left;padding:14px 8px;border-bottom:1px solid #e5eae7}th{color:#596760;font-size:13px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c9962b;outline-offset:2px} [hidden]{display:none!important}@media(max-width:800px){.app{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}.brand{margin:0 0 10px;font-size:18px}.brand svg{width:50px;height:25px}nav{display:flex;overflow:auto}nav button{width:auto;white-space:nowrap}main{padding:20px 14px}.grid{grid-template-columns:1fr}.card{padding:16px}.steps{gap:8px}.step{min-width:90px;font-size:12px}.step b{width:25px;height:25px}}
-.required-mark{color:#b3261e;margin-left:4px}.field-invalid{border-color:#b3261e!important}.required-note{font-size:14px;color:#596760}</style></head><body><div class="app"><aside><div class="brand"><svg viewBox="0 0 120 55" width="110" height="50" aria-hidden="true"><path d="M5 48 53 8 103 48 89 48 53 19 18 48ZM67 8 115 48 104 48 60 12Z" fill="#e0bb69"/></svg>KHADIJA INC.<small>AI Lead Generation Platform</small></div><nav id="nav" aria-label="Modules"></nav></aside><main id="view"></main></div><script>
-'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Campaigns','Reports','Settings'])button(name,nav,()=>render(name));
-async function render(name=moduleName){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if(!['Dashboard','Contractors','Leads'].includes(name)){msg.textContent='This module is not yet available.';return}const d=await api('/api/dashboard');if(token!==epoch)return;msg.textContent='Database records • '+d.month+' (UTC)';if(name==='Leads'){el('h2',d.lead_count+' recorded leads',view);el('p','Detailed lead management is not yet available.',view);return}const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Recorded leads',d.lead_count],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Billed','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.spent_cents,c.lead_price_cents])el('td',money(x),row);button('Edit',el('td','',row),()=>edit(c),'secondary')}if(!d.contractors.length)el('p','No contractors yet.',card)}catch(e){if(token===epoch)msg.textContent=e.message}}
+.required-mark{color:#b3261e;margin-left:4px}.field-invalid{border-color:#b3261e!important}.required-note{font-size:14px;color:#596760}main{min-width:0} .card{border:1px solid #dce7e2;box-shadow:0 4px 14px #073f3010;overflow-wrap:anywhere}
+.generation-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin:18px 0}
+.generation-options label{font-weight:600;font-size:.9rem}
+.generation-options select{display:block;width:100%;margin-top:6px}
+select,input[type=search]{max-width:100%;background:white;color:#10382f;border:1px solid #b7cac3;border-radius:8px;padding:11px}
+details{border-block:1px solid #dae7df;margin:14px 0;padding:12px 0}summary{color:#07543b;font-weight:650}
+.draft-notice{padding:14px 18px;border-left:4px solid #0f785b;background:#e1f4ec;color:#074632}
+.row{flex-wrap:wrap;gap:10px}.row>*{min-width:0}button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){.row.actions button{flex:1 0 40%}.row select{width:100%}aside{min-width:0}}
+</style></head><body><div class="app"><aside><div class="brand"><svg viewBox="0 0 120 55" width="110" height="50" aria-hidden="true"><path d="M5 48 53 8 103 48 89 48 53 19 18 48ZM67 8 115 48 104 48 60 12Z" fill="#e0bb69"/></svg>KHADIJA INC.<small>AI Lead Generation Platform</small></div><nav id="nav" aria-label="Modules"></nav></aside><main id="view"></main></div><script>
+'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports'])button(name,nav,()=>render(name));
+async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if (name === 'Landing Pages') {
+    await renderLandingPages(token, msg);
+    return;
+}if(!['Dashboard','Contractors','Leads','Reports'].includes(name)){msg.textContent='This module is not yet available.';return}const d=await api('/api/dashboard');if(token!==epoch)return;msg.textContent='Database records • '+d.month+' (UTC)';if(name==='Reports'){
+    const activity = d.activity;
+    el('h2','Lead activity',view);
+    el('p','Requests received this month, grouped by their current status.',view,'muted');
+    const metrics=el('div','',view,'kpis');
+    for(const [label,value] of [['Received',activity.received],['Awaiting review',activity.new],
+        ['Qualified',activity.qualified],['Converted',activity.converted]]){
+        const tile=el('div','',metrics,'card');
+        el('span',label,tile);el('strong',String(value),tile);
+    }
+    el('p',activity.received ? activity.conversion_pct+'% of these requests are marked converted.' :
+        'No requests received this month.',view,'muted');
+    const section = el('section','',view,'card');
+    el('h2','Monthly budget commitments',section);
+    el('p','Qualification reserves the price once per lead. Changing status does not refund a reservation. No payment is collected here.',section,'muted');
+    const table=el('table','',el('div','',section,'tablewrap'));
+    const titles=el('tr','',el('thead','',table));
+    for(const label of ['Contractor','Limit','Per lead','Reserved leads','Reserved','Paid','Remaining','Affordable leads'])
+        el('th',label,titles);
+    const body=el('tbody','',table);
+    for(const c of d.contractors){
+        const tr=el('tr','',body);
+        for(const value of [c.name,money(c.monthly_budget_cents),money(c.lead_price_cents),c.demo_count,
+            money(c.demo_used),money(c.paid_cents),money(c.demo_remaining),c.demo_capacity || 'Budget exhausted']) el('td',String(value),tr);
+    }
+    if(!d.contractors.length) el('p','Add a contractor to see monthly limits.',section);
+    el('h3','Total reserved · '+money(d.contractors.reduce((sum,c)=>sum+c.demo_used,0)),section);
+    return;
+}
+if(name==='Leads'){el('h2',d.lead_count+' recorded leads',view);
+const [leads,statuses] = await Promise.all([api('/api/leads?offset='+offset), api('/api/leads/statuses')]);
+if (token !== epoch) return;
+const pages = el('div','',view,'row');
+el('p', leads.length ? 'Requests '+(offset+1)+' to '+(offset+leads.length)+' · UTC · Filter this page' : 'No requests on this page.',pages,'muted');
+if(offset>0) button('Newer requests',pages,()=>render('Leads',offset-100),'secondary');
+if(offset+leads.length<d.lead_count) button('Older requests',pages,()=>render('Leads',offset+100),'secondary');
+const filters = el('div','',view,'row');
+const search = el('input','',filters);
+search.type = 'search';
+search.placeholder = 'Search name, contractor, ZIP or service';
+search.setAttribute('aria-label','Search recent leads');
+const filter = el('select','',filters);
+filter.setAttribute('aria-label','Filter by status');
+el('option','All statuses',filter).value = '';
+for (const value of statuses) el('option',value,filter);
+const count = el('p','',view,'muted');
+count.setAttribute('role','status');
+const items = [];
+function applyFilters() {
+    let shown = 0;
+    for (const {lead,card} of items) {
+        const match = [lead.customer_name,lead.service,lead.contractor,lead.zip].join(' ')
+            .toLowerCase().includes(search.value.trim().toLowerCase());
+        card.hidden = !match || Boolean(filter.value && lead.status !== filter.value);
+        if (!card.hidden) shown++;
+    }
+    count.textContent = shown+' of '+items.length+' recent requests shown';
+}
+search.oninput = filter.onchange = applyFilters;
+for (const lead of leads) {
+    const card = el('section','',view,'card');
+    items.push({lead,card});
+    const header = el('div','',card,'row');
+    el('p',lead.created_at.slice(0,16).replace('T',' ')+' UTC',header,'muted');
+    const badge = el('span',lead.status,header,'pill');
+    el('h2',lead.customer_name+' · '+lead.service,card);
+    el('p',[lead.contractor,lead.zip].filter(Boolean).join(' · '),card);
+    el('p',[lead.phone,lead.email].filter(Boolean).join(' · '),card);
+    if (lead.message) el('p',lead.message,card);
+    if (lead.delivery) {
+        const panel=el('details','',card);
+        const heading=el('summary','Email drafts · '+lead.delivery+(lead.hold_reason?' · '+lead.hold_reason:''),panel);
+        heading.style.cursor='pointer';
+        const contents=el('div','',panel);
+        const path='/api/leads/'+encodeURIComponent(lead.id);
+        panel.ontoggle=async()=>{
+            if(!panel.open) return;
+            contents.textContent='Loading drafts…';
+            try {
+                const info=await api(path+'/drafts');
+                contents.replaceChildren();
+                el('p',info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
+                el('p',info.state+' · '+info.updated.slice(0,16).replace('T',' ')+' UTC · '+money(info.amount_cents),contents);
+                for(const mail of info.messages){
+                    el('h3',mail.kind+' · '+(mail.to||'Recipient missing'),contents);
+                    el('strong',mail.subject,contents);
+                    const body=el('p',mail.body,contents);
+                    body.style.whiteSpace='pre-wrap';
+                    body.style.overflowWrap='anywhere';
+                    if(info.live) {
+                        const state=info.attempts[mail.kind];
+                        const result=el('p',state||'Awaiting approval',contents,'muted');
+                        result.setAttribute('role','status');
+                        if(!state && lead.status==='Qualified' && lead.reserved_cents){
+                            const send=button('Send live email to '+mail.kind,contents,async()=>{
+                                if(!confirm('Send this email now to '+mail.to+'?')) return;
+                                send.disabled=true;
+                                try{
+                                    const receipt=await api(path+'/email/'+mail.kind,'POST',{approve:mail});
+                                    result.textContent=receipt.state+' by email provider';
+                                }catch(error){result.textContent=error.message+' Reopen drafts to check status.'}
+                            });
+                        }
+                    }
+                }
+                for(const [kind,action] of Object.entries(info.actions||{})){
+                    const label=kind==='sms'?'Contractor SMS':'Stripe Checkout';
+                    el('h3',label,contents);
+                    if(action.state){
+                        el('p',action.state,contents);
+                        if(action.checkout_url){
+                            const copy=button('Copy contractor checkout link',contents,async()=>{
+                                try{await navigator.clipboard.writeText(action.checkout_url);copy.textContent='Link copied'}
+                                catch{const field=el('input','',contents);field.readOnly=true;field.value=action.checkout_url;field.select()}
+                            });
+                        }
+                        continue;
+                    }
+                    const description=kind==='sms'?action.to+' · '+action.body:
+                        money(action.cents)+' for '+action.to+' · Copy the link to share privately with the contractor.';
+                    el('p',description,contents);
+                    const send=button(kind==='sms'?'Send contractor SMS':'Create checkout link',contents,async()=>{
+                        if(!confirm(send.textContent+'? '+description))return;
+                        send.disabled=true;
+                        try{await api(path+'/contractor/'+kind,'POST',action);await panel.ontoggle()}
+                        catch(error){el('p',error.message,contents,'error')}
+                    });
+                }
+                if(info.external || info.state==='Simulated') return;
+                if(!lead.reserved_cents || lead.status!=='Qualified'){
+                    el('p','Delivery requires a qualified lead with reserved budget.',contents,'muted');
+                    return;
+                }
+                const note=el('p',info.reason,contents,'muted');
+                note.setAttribute('role','status');
+                const simulate=button(info.state==='Held'?'Retry simulation':'Simulate delivery',contents,async()=>{
+                    simulate.disabled=true;
+                    try {
+                        const result=await api(path+'/simulate','POST',{});
+                        heading.textContent='Email drafts · '+result.state+(result.reason?' · '+result.reason:'');
+                        if(token===epoch) await panel.ontoggle();
+                    } catch(error){note.textContent=error.message;simulate.disabled=false}
+                });
+            } catch(error){contents.textContent=error.message}
+        };
+    }
+    const controls = el('div','',card,'row');
+    const select = el('select','',controls);
+    select.setAttribute('aria-label','Status for '+lead.customer_name);
+    for (const value of new Set([lead.status,...statuses])) el('option',value,select);
+    for(const option of select.options) if(option.value==='Budget hold') option.disabled=true;
+    select.value = lead.status;
+    if(lead.reserved_cents) el('p',money(lead.reserved_cents)+' reserved at qualification',card,'muted');
+    const feedback = el('p','',card,'muted');
+    feedback.setAttribute('role','status');
+    const save = button('Save status',controls,async()=>{
+        if(select.value==='Qualified' && !lead.reserved_cents &&
+           !confirm('Reserve the current lead price against this contractor’s budget? If funds are insufficient, delivery will be held.')) return;
+        select.disabled = save.disabled = true;
+        feedback.textContent = 'Saving…';
+        try {
+            const result = await api('/api/leads/'+encodeURIComponent(lead.id),'PATCH',
+                                     {status:select.value,previous:lead.status});
+            badge.textContent = lead.status = result.status;
+            select.value = result.status;
+            feedback.textContent = result.reason || 'Status saved.';
+            if(['Qualified','Budget hold'].includes(result.status) && token===epoch){
+                await render('Leads',offset);
+                return;
+            }
+            applyFilters();
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            select.disabled = false;
+            save.disabled = select.value === lead.status;
+        }
+    });
+    save.disabled = true;
+    select.onchange = () => {
+        save.disabled = select.value === lead.status;
+        feedback.textContent = '';
+    };
+}
+applyFilters();
+return}const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Recorded leads',d.lead_count],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Paid','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.paid_cents,c.lead_price_cents])el('td',money(x),row);button('Edit',el('td','',row),()=>edit(c),'secondary')}if(!d.contractors.length)el('p','No contractors yet.',card)}catch(e){if(token===epoch)msg.textContent=e.message}}
+
+async function renderLandingPages(token, msg) {
+
+    const [contractors, pages] = await Promise.all([
+        api('/api/contractors'),
+        api('/api/landing-pages')
+    ]);
+
+    if (token !== epoch) return;
+
+    msg.textContent =
+        'Generate, preview and publish personalized contractor landing pages.';
+
+    // Summary cards
+
+    const kpis = el('div', '', view, 'kpis');
+
+    const metrics = [
+        ['Total landing pages', pages.length],
+        ['Published', pages.filter(p =>
+            p.status === 'published' &&
+            p.contractor_status === 'active' &&
+            p.published_version
+        ).length],
+        ['Drafts', pages.filter(p =>
+            p.status === 'draft'
+        ).length],
+        ['Available contractors', contractors.length]
+    ];
+
+    for (const [label, value] of metrics) {
+        const card = el('div', '', kpis, 'card');
+        el('span', label, card);
+        el('strong', String(value), card);
+    }
+
+    // Generation section
+
+    const generateCard = el('section', '', view, 'card');
+
+    el('h2', 'Generate Landing Page', generateCard);
+
+    el(
+        'p',
+        'Select a contractor to generate a landing page using their saved business information.',
+        generateCard,
+        'muted'
+    );
+
+    const controls = el('div', '', generateCard, 'row');
+
+    const select = el('select', '', controls);
+
+    select.style.flex = '1';
+    select.setAttribute('aria-label', 'Select contractor');
+
+    const placeholder = el(
+        'option', 'Select a contractor', select
+    );
+
+    placeholder.value = '';
+
+    for (const contractor of contractors) {
+
+        const option = el(
+            'option',
+            contractor.name + ' (' + contractor.status + ')',
+            select
+        );
+
+        option.value = contractor.id;
+    }
+
+    const options = el('div','',generateCard,'generation-options');
+    const modeLabel = el('label','Generation method',options);
+    const mode = el('select','',modeLabel);
+    el('option','Local AI · Llama 2',mode).value='local_ai';
+    el('option','Template · Instant',mode).value='template';
+    const toneLabel = el('label','Writing style',options);
+    const tone = el('select','',toneLabel);
+    for(const voice of ['Friendly','Direct','Reassuring']) el('option',voice,tone).value=voice.toLowerCase();
+    mode.onchange=()=>{tone.disabled=mode.value==='template'};
+    generateCard.append(controls);
+    el('p','Local AI uses Ollama on the server. A template is saved if AI is unavailable or fails review. Preview each draft before publishing.',generateCard,'muted');
+    const feedback = el('p', '', generateCard);
+
+    feedback.setAttribute('role', 'status');
+
+    let busy = false;
+
+    async function performAction(action, successMessage) {
+
+        if (busy) return;
+
+        busy = true;
+
+        const buttons = Array.from(
+            view.querySelectorAll('button')
+        );
+
+        const previousStates = buttons.map(b => b.disabled);
+
+        buttons.forEach(b => b.disabled = true);
+
+        feedback.className = 'muted';
+        feedback.textContent = mode.value==='local_ai' && /generat/i.test(successMessage) ? 'Preparing your draft locally… Allow up to 90 seconds.' : 'Processing…';
+
+        try {
+
+            const result = await action();
+            if(result?.generation){
+                const g=result.generation;
+                successMessage='Draft v'+result.version+' · '+(g.reason || (g.method==='local_ai'
+                    ? g.model+' · '+g.tone+' · '+g.tokens+' tokens'+(g.template_fields?.length?' · Template fields: '+g.template_fields.join(', '):'') : 'Template'))+' · Review before publishing.';
+            }
+
+            if (token !== epoch) return;
+
+            await render('Landing Pages');
+
+            if (moduleName === 'Landing Pages') {
+                const notice = el(
+                    'p',
+                    successMessage,
+                    view
+                );
+
+                notice.className='draft-notice';
+                notice.setAttribute('role', 'status');
+
+                view.prepend(notice);
+            }
+
+        } catch (error) {
+
+            if (token === epoch) {
+                feedback.className = 'error';
+                feedback.textContent = error.message;
+            }
+
+        } finally {
+
+            busy = false;
+
+            buttons.forEach((b, i) => {
+                b.disabled = previousStates[i];
+            });
+        }
+    }
+
+    const generateButton = button(
+        'Generate Landing Page',
+        controls,
+        async () => {
+
+            if (!select.value) {
+                feedback.className = 'error';
+                feedback.textContent =
+                    'Please select a contractor.';
+                return;
+            }
+
+            await performAction(
+                () => api(
+                    '/api/landing-pages/generate',
+                    'POST',
+                    { contractor_id: select.value, mode:mode.value, tone:tone.value }
+                ),
+                'Landing page generated successfully.'
+            );
+        }
+    );
+
+    generateButton.disabled = !contractors.length;
+
+    // Landing page management section
+
+    const listCard = el('section', '', view, 'card');
+
+    el('h2', 'Manage Landing Pages', listCard);
+
+    el(
+        'p',
+        'Review generated content before publishing it.',
+        listCard,
+        'muted'
+    );
+
+    if (!pages.length) {
+
+        el(
+            'p',
+            'No landing pages have been generated yet.',
+            listCard
+        );
+
+        return;
+    }
+
+    for (const page of pages) {
+
+        const item = el('article', '', listCard, 'card');
+
+        const header = el('div', '', item, 'row');
+
+        el('h2', page.name, header);
+
+        const isLive =
+            page.status === 'published' &&
+            page.contractor_status === 'active' &&
+            Boolean(page.published_version);
+
+        const status = isLive
+            ? 'Published'
+            : page.status === 'published'
+                ? 'Public access disabled'
+                : page.status === 'archived'
+                    ? 'Archived'
+                    : 'Draft';
+
+        el('span', status, header, 'pill');
+        el('p','Latest draft source · '+({local_ai:'Local AI',fallback:'Template fallback'}[page.method]||'Template'),item,'muted');
+
+        el(
+            'p',
+            'Contractor status: ' + page.contractor_status,
+            item,
+            'muted'
+        );
+
+        el(
+            'p',
+            'Latest version: ' + page.latest_version +
+            ' | Published version: ' +
+            (page.published_version || 'None'),
+            item
+        );
+
+        if (
+            page.published_version &&
+            page.latest_version > page.published_version
+        ) {
+            el(
+                'p',
+                'A newer draft is available for review.',
+                item,
+                'muted'
+            );
+        }
+
+        const publicUrl =
+            location.origin +
+            '/roofing/' +
+            encodeURIComponent(page.slug);
+
+        const urlField = el('input', '', item);
+
+        urlField.value = publicUrl;
+        urlField.readOnly = true;
+        urlField.setAttribute(
+            'aria-label', 'Public landing page URL'
+        );
+
+        // Version selection
+
+        const versionLabel = el(
+            'label', 'Select content version', item
+        );
+
+        const versionSelect = el(
+            'select', '', versionLabel
+        );
+
+        for (
+            let version = page.latest_version;
+            version >= 1;
+            version--
+        ) {
+
+            const label =
+                'Version ' + version +
+                (version === page.published_version
+                    ? ' (Published)'
+                    : '');
+
+            const option = el(
+                'option', label, versionSelect
+            );
+
+            option.value = String(version);
+        }
+
+        const actions = el(
+            'div', '', item, 'row actions'
+        );
+
+        const pageId = encodeURIComponent(page.id);
+
+        // Preview selected version
+
+        button('Preview', actions, () => {
+
+            const url =
+                '/admin/landing-pages/' +
+                pageId +
+                '/preview?version=' +
+                encodeURIComponent(versionSelect.value);
+
+            window.open(url, '_blank', 'noopener,noreferrer');
+
+        }, 'secondary');
+
+        // Publish selected version
+
+        const publishButton = button(
+            'Publish',
+            actions,
+            async () => {
+
+                const version = Number(versionSelect.value);
+
+                if (!confirm(
+                    'Publish version ' + version +
+                    ' for ' + page.name + '?'
+                )) return;
+
+                await performAction(
+                    () => api(
+                        '/api/landing-pages/' +
+                        pageId + '/publish',
+                        'POST',
+                        { version: version }
+                    ),
+                    'Landing page published successfully.'
+                );
+            }
+        );
+
+        publishButton.disabled =
+            page.contractor_status !== 'active';
+
+        // Unpublish
+
+        const unpublishButton = button(
+            'Unpublish',
+            actions,
+            async () => {
+
+                if (!confirm(
+                    'Remove public access to ' +
+                    page.name + '?'
+                )) return;
+
+                await performAction(
+                    () => api(
+                        '/api/landing-pages/' +
+                        pageId + '/unpublish',
+                        'POST',
+                        {}
+                    ),
+                    'Landing page unpublished successfully.'
+                );
+            },
+            'secondary'
+        );
+
+        unpublishButton.disabled =
+            page.status !== 'published';
+
+        // Regenerate content
+
+        const contractor = contractors.find(
+            c => c.slug === page.slug
+        );
+
+        const regenerateButton = button(
+            'Regenerate',
+            actions,
+            async () => {
+
+                if (!contractor) return;
+
+                if (!confirm(
+                    'Generate a new draft version? ' +
+                    'The published content will remain unchanged.'
+                )) return;
+
+                await performAction(
+                    () => api(
+                        '/api/landing-pages/generate',
+                        'POST',
+                        { contractor_id: contractor.id, mode:mode.value, tone:tone.value }
+                    ),
+                    'New draft version generated successfully.'
+                );
+            },
+            'secondary'
+        );
+
+        regenerateButton.disabled = !contractor;
+
+        // Open public page
+
+        const openButton = button(
+            'Open Live Page',
+            actions,
+            () => window.open(
+                publicUrl,
+                '_blank',
+                'noopener,noreferrer'
+            ),
+            'secondary'
+        );
+
+        openButton.disabled = !isLive;
+
+        // Copy public URL
+
+        const copyButton = button(
+            'Copy URL',
+            actions,
+            async () => {
+
+                try {
+                    await navigator.clipboard.writeText(
+                        publicUrl
+                    );
+
+                    copyButton.textContent = 'Copied!';
+
+                    setTimeout(() => {
+                        copyButton.textContent = 'Copy URL';
+                    }, 1500);
+
+                } catch {
+
+                    urlField.focus();
+                    urlField.select();
+
+                    alert(
+                        'Press Ctrl+C to copy the selected URL.'
+                    );
+                }
+            },
+            'secondary'
+        );
+
+        copyButton.disabled = !isLive;
+    }
+}
+
 const groups=[[['name','Company name','text'],['license','Contractor license','text'],['contact_email','Business email','email'],['contact_phone','Business phone','tel'],['website_url','Company website','url'],['slug','Landing page slug','text'],['tagline','Tagline','text']],[['logo_url','Logo URL','url'],['primary_color','Primary color','color'],['secondary_color','Secondary color','color'],['services','Roofing services','text'],['service_areas','Serviceable ZIP codes','text'],['monthly_budget_cents','Monthly budget (USD)','number'],['lead_price_cents','Cost per lead (USD)','number'],['notification_emails','Notification emails (comma separated)','text'],['status','Status','select']]];
 const requiredFields=new Set(['name','license','contact_email','contact_phone','website_url','slug','services','service_areas','monthly_budget_cents','lead_price_cents','notification_emails']);
 function edit(c){++epoch;selectModule('Contractors');view.replaceChildren();el('p','Contractors  ›  '+(c?'Edit Contractor':'Add Contractor'),view,'muted');el('h1',c?'Edit a Contractor':'Add a Contractor',view);el('p','Contractor onboarding in three steps.',view,'muted');const steps=el('div','',view,'steps');const indicators=['Business Information','Configuration','Review & Activate'].map((s,i)=>{const n=el('div','',steps,'step');el('b',String(i+1),n);el('span',s,n);return n});const form=el('form','',view,'card'),panels=[],inputs={};let step=0,busy=false;const original=c||{};for(let g=0;g<2;g++){const panel=el('section','',form);panels.push(panel);if(g===0){const ai=el('div','',panel,'ai');el('h2','✦ Start with your company website',ai);el('p','AI website import is planned for Phase 3. Enter business information manually for now.',ai);const row=el('div','',ai,'row');const url=el('input','',row);url.type='url';url.placeholder='https://companywebsite.com';url.setAttribute('aria-label','Website for future AI import');url.value=original.website_url||'';const b=button('✦ Import with AI',row,()=>{});b.disabled=true;url.oninput=()=>{inputs.website_url.value=url.value}}el('p','Fields marked * are required.',panel,'required-note');const grid=el('div','',panel,'grid');for(const [key,label,type] of groups[g]){const l=el('label',label,grid);if(requiredFields.has(key))el('span','*',l,'required-mark');const i=el(type==='select'?'select':'input','',l);inputs[key]=i;i.required=requiredFields.has(key);i.addEventListener('input',()=>{i.setCustomValidity('');i.classList.remove('field-invalid')});if(type==='select'){for(const s of ['paused','active','inactive'])el('option',s,i);i.value=original[key]||'paused'}else{i.type=type;i.maxLength=500;i.value=original[key]??({primary_color:'#0f2a4a',secondary_color:'#c9962b'}[key]||'');if(type==='number'){i.value=original[key]===undefined?'':(original[key]/100).toFixed(2);i.min=key==='lead_price_cents'?'0.01':'0';i.max='1000000';i.step='0.01';i.required=true}if(['name','slug'].includes(key))i.required=true;if(key==='slug'){i.maxLength=80;i.pattern='[a-z0-9]+(-[a-z0-9]+)*'}}}}inputs.name.addEventListener('input',()=>{if(!c&&!inputs.slug.dataset.manual)inputs.slug.value=inputs.name.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'')});inputs.slug.oninput=()=>inputs.slug.dataset.manual='1';const review=el('section','',form);panels.push(review);const msg=el('p','',form,'error');msg.setAttribute('role','alert');const actions=el('div','',form,'row actions');const left=el('div','',actions,'row');const back=button('Cancel',left,()=>step?show(step-1):render('Contractors'),'secondary');const draft=button('Save as paused',left,()=>save(true),'secondary');const next=button('Continue →',actions,()=>{if(step<2){if(valid(step))show(step+1)}else save(false)});form.noValidate=true;form.onsubmit=e=>{e.preventDefault();next.click()};function valid(g){for(const [key,label] of groups[g]){const i=inputs[key],v=i.value.trim();i.setCustomValidity('');if(requiredFields.has(key)&&!v)i.setCustomValidity(label+' is required.');else if(key==='website_url'&&v){try{const u=new URL(v);if(u.protocol!=='https:'||!u.hostname||u.username||u.password)throw Error()}catch{ i.setCustomValidity('Enter a valid HTTPS website URL.')}}else if(key==='service_areas'&&v&&!/^\d{5}(\s*,\s*\d{5})*$/.test(v))i.setCustomValidity('Enter five-digit ZIP codes separated by commas.');else if(key==='services'&&v&&!v.split(',').some(x=>x.trim()))i.setCustomValidity('Enter at least one roofing service.');else if(key==='contact_phone'&&v&&(!/^[0-9+().\-\s]{7,30}$/.test(v)||v.replace(/\D/g,'').length<7))i.setCustomValidity('Enter a valid business phone number.');else if(key==='notification_emails'&&v&&!v.split(',').every(x=>/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(x.trim())))i.setCustomValidity('Enter valid email addresses separated by commas.');if(!i.checkValidity()){show(g);i.classList.add('field-invalid');i.reportValidity();return false}i.classList.remove('field-invalid')}return true}function show(n){step=n;panels.forEach((p,i)=>p.hidden=i!==n);indicators.forEach((p,i)=>p.classList.toggle('current',i===n));back.textContent=n?'Back':'Cancel';next.textContent=n===2?'Save contractor':'Continue →';if(n===2){review.replaceChildren();el('h2','Review contractor details',review);el('p','Review the settings before saving. Active status does not publish a landing page yet.',review,'muted');const grid=el('div','',review,'grid');for(const [key,label] of groups.flat()){const x=el('div','',grid);el('strong',label,x);el('p',inputs[key].value||'Not provided',x)}}}async function save(paused){if(busy||!valid(0)||!valid(1))return;const body={};for(const [key,i] of Object.entries(inputs))body[key]=key.endsWith('_cents')?Math.round(Number(i.value)*100):i.value;if(paused)body.status='paused';busy=true;next.disabled=draft.disabled=back.disabled=true;msg.textContent='Saving…';try{await api('/api/contractors'+(c?'/'+c.id:''),c?'PATCH':'POST',body);await render('Contractors')}catch(e){msg.textContent=e.message;busy=false;next.disabled=draft.disabled=back.disabled=false}}show(0)}render();

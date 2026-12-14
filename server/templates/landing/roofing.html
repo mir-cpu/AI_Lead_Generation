@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ seo.description }}">
+    <meta name="robots" content="noindex,nofollow">
+
+    <title>{{ seo.title }}</title>
+
+    <style>
+        :root {
+            --primary: {{ branding.primary_color }};
+            --secondary: {{ branding.secondary_color }};
+            --background: #f5f7fa;
+            --text: #17232d;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, Arial, sans-serif;
+            color: var(--text);
+            line-height: 1.6;
+            background: var(--background);
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 22px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        header h2 { margin: 0; }
+        header a { color: white; }
+
+        .notice {
+            background: #fff3d6;
+            color: #694b10;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .hero {
+            max-width: 1250px;
+            margin: auto;
+            padding: 65px 5%;
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 50px;
+            align-items: center;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: clamp(32px, 5vw, 52px);
+            line-height: 1.15;
+            margin: 15px 0;
+        }
+
+        .tagline {
+            font-weight: 700;
+            border-left: 4px solid var(--secondary);
+            padding-left: 12px;
+        }
+
+        .quote-card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            border-top: 5px solid var(--secondary);
+            box-shadow: 0 8px 30px #00000012;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd3da;
+            border-radius: 7px;
+            margin-top: 5px;
+            font: inherit;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 7px;
+            margin-top: 20px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .section {
+            max-width: 1250px;
+            margin: auto;
+            padding: 40px 5%;
+        }
+
+        .section h2 {
+            color: var(--primary);
+        }
+
+        .services {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .service-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            border-bottom: 4px solid var(--secondary);
+        }
+
+        .service-card h3 {
+            margin: 0;
+            color: var(--primary);
+        }
+
+        .zip {
+            display: inline-block;
+            padding: 8px 18px;
+            margin: 5px;
+            background: white;
+            border: 1px solid #d5dce2;
+            border-radius: 20px;
+        }
+
+        footer {
+            background: var(--primary);
+            color: white;
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+        }
+
+        footer a { color: white; }
+
+        @media (max-width: 800px) {
+            .hero {
+                grid-template-columns: 1fr;
+                padding: 30px 5%;
+                gap: 25px;
+            }
+
+            .quote-card { padding: 20px; }
+        }
+        details {border-bottom:1px solid #d6dfe2;padding:16px 0}
+        summary {cursor:pointer;font-weight:650}
+        .hero > div {min-width:0;overflow-wrap:anywhere}
+        #form-error {color:#9b211e;font-weight:600}
+    </style>
+</head>
+
+<body>
+
+<div class="notice">
+    {% if live_version %}Requests are saved for manual review. No automatic emails or texts are sent.
+    {% else %}Preview only — requests are not saved or sent.
+    {% if generation %}<br>{{ generation.model if generation.method == 'local_ai' else 'Template' }}
+    · {{ generation.reason or 'Check all claims and contractor details before publishing.' }}{% if generation.template_fields %}<br>Template used for {{ generation.template_fields|join(', ') }}.{% endif %}{% endif %}{% endif %}
+</div>
+
+<header>
+    <div>
+        <h2>{{ company.name }}</h2>
+        {% if company.tagline %}
+            <div>{{ company.tagline }}</div>
+        {% endif %}
+    </div>
+
+    {% if contact.phone %}
+        <a href="tel:{{ contact.phone }}">
+            {{ contact.phone }}
+        </a>
+    {% endif %}
+</header>
+
+<section class="hero">
+
+    <div>
+        {% if company.tagline %}
+            <p class="tagline">{{ company.name }}</p>
+        {% endif %}
+
+        <h1>{{ hero.headline }}</h1>
+
+        <p>{{ hero.subheadline }}</p>
+
+        {% if company.license %}
+            <p>
+                <strong>Contractor License:</strong>
+                {{ company.license }}
+            </p>
+        {% endif %}
+
+        {% for service in services %}
+            <p>✓ {{ service.name }}</p>
+        {% endfor %}
+    </div>
+
+    <div class="quote-card">
+
+        <h2>{{ hero.cta_text }}</h2>
+
+        <p>Tell us about your roofing project.</p>
+
+        <form id="quote-form" method="post">
+
+            <label for="name">Full Name</label>
+            <input id="name" required autocomplete="off">
+
+            <label for="email">Email Address</label>
+            <input id="email" type="email" required
+                   autocomplete="off">
+
+            <label for="phone">Phone Number</label>
+            <input id="phone" type="tel" required
+                   autocomplete="off">
+
+            <label for="zip">ZIP Code</label>
+            <input id="zip" pattern="[0-9]{5}"
+                   inputmode="numeric" required>
+
+            <label for="service">Required Service</label>
+            <select id="service" required>
+                <option value="">Select a service</option>
+
+                {% for service in services %}
+                    <option>{{ service.name }}</option>
+                {% endfor %}
+
+            </select>
+
+            <label for="message">Project Description</label>
+            <textarea id="message" rows="3"></textarea>
+
+            {% if live_version %}
+            <label><input type="checkbox" id="consent" style="width:auto" required>
+                {{ consent_text }}</label>
+            {% endif %}
+            <p id="form-error" role="alert" hidden></p>
+            <button type="submit">
+                {{ hero.cta_text }}
+            </button>
+
+        </form>
+
+        <p id="confirmation" role="status" hidden>
+            {% if live_version %}Your quote request was saved for review.
+            {% else %}Demo completed successfully.
+            No quotation request was sent or stored.{% endif %}
+        </p>
+
+    </div>
+
+</section>
+
+<section class="section">
+
+    <h2>Our Roofing Services</h2>
+
+    <div class="services">
+
+        {% for service in services %}
+
+            <div class="service-card">
+                <h3>{{ service.name }}</h3>
+                {% if service.description %}<p>{{ service.description }}</p>{% endif %}
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+<section class="section">
+
+    <h2>Service Areas</h2>
+
+    {% for area in service_areas %}
+        <span class="zip">{{ area }}</span>
+    {% endfor %}
+
+</section>
+
+{% if faq %}
+<section class="section">
+    <h2>Before you request a quote</h2>
+    {% for item in faq %}
+    <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details>
+    {% endfor %}
+</section>
+{% endif %}
+<footer>
+
+    <h3>{{ company.name }}</h3>
+
+    {% if contact.phone %}
+        <p>{{ contact.phone }}</p>
+    {% endif %}
+
+    {% if contact.email %}
+        <p>
+            <a href="mailto:{{ contact.email }}">
+                {{ contact.email }}
+            </a>
+        </p>
+    {% endif %}
+
+    <small>Powered by Khadija Inc.</small>
+
+</footer>
+
+<script>
+    document.getElementById("quote-form")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            {% if live_version %}
+            const submit = this.querySelector('button[type=submit]');
+            if (submit.disabled) return;
+            const error = document.getElementById('form-error');
+            submit.disabled = true;
+            error.hidden = true;
+            const body = {version: {{ live_version|tojson }}, consent: document.getElementById('consent').checked};
+            for (const field of ['name','email','phone','zip','service','message'])
+                body[field] = document.getElementById(field).value;
+            try {
+                const response = await fetch(location.pathname, {
+                    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+                });
+                const result = await response.json().catch(()=>({}));
+                if (!response.ok || !result.ok) {
+                    error.textContent = result.error || 'Could not confirm your request. Check your entries and retry.';
+                    error.hidden = false;
+                    return;
+                }
+            } catch {
+                error.textContent = 'Connection lost. Please retry with the same details.';
+                error.hidden = false;
+                return;
+            } finally { submit.disabled = false; }
+            {% endif %}
+            this.reset();
+            this.hidden = true;
+
+            document.getElementById("confirmation")
+                .hidden = false;
+        });
+</script>
+
+</body>
+</html>

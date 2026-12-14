@@ -260,4 +260,25 @@ def register(app,d,current):
         from datetime import datetime, timezone
         month=datetime.now(timezone.utc).strftime('%Y-%m')
         db=d(); rows=db.run('SELECT c.*, COALESCE((SELECT SUM(b.amount_cents) FROM billing_ledger b WHERE b.contractor_id=c.id AND b.month=?),0) AS spent_cents FROM contractors c ORDER BY c.name',(month,)).fetchall()
-        return jsonify(month=month,contractors=[dict(r) for r in rows],lead_count=db.run('SELECT COUNT(*) AS n FROM leads').fetchone()['n'])
+        from delivery import summary
+        totals = summary(db, month)
+        paid={r["contractor_id"]:int(r["paid"]) for r in db.run("""SELECT b.contractor_id,
+              SUM(p.amount_cents) AS paid FROM stripe_receipts p JOIN lead_reservations b
+              ON b.lead_id=p.lead_id WHERE b.month=? GROUP BY b.contractor_id""",(month,)).fetchall()}
+        contractors = []
+        for row in rows:
+            used, count = totals.get(row["id"], (0,0))
+            remaining = max(0, row["monthly_budget_cents"] - used)
+            contractors.append(dict(row, paid_cents=paid.get(row["id"],0), demo_used=used, demo_count=count,
+                                    demo_remaining=remaining,
+                                    demo_capacity=remaining // row["lead_price_cents"]))
+        # Group by date of capture, regardless of when a later status edit happened.
+        counts = db.run("""SELECT status, COUNT(*) AS n FROM leads
+                           WHERE substr(created_at,1,7)=? GROUP BY status""",(month,)).fetchall()
+        statuses = {row["status"]: row["n"] for row in counts}
+        received = sum(statuses.values())
+        converted = statuses.get("Converted",0)
+        activity = dict(received=received, new=statuses.get("New",0),
+                        qualified=statuses.get("Qualified",0), converted=converted,
+                        conversion_pct=round(100*converted/received,1) if received else None)
+        return jsonify(month=month,contractors=contractors,activity=activity,lead_count=db.run('SELECT COUNT(*) AS n FROM leads').fetchone()['n'])
