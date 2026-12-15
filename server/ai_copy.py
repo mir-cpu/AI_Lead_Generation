@@ -31,7 +31,7 @@ BLOCK = re.compile(r"\b(?:free|best|guarante\w*|warrant\w*|licen[cs]\w*|certif\w
                    r"premium|quality|leading|experienced|reliable|professional\w*|specialist\w*)\b",re.I)
 
 
-def local_copy(categories, tone):
+def build_prompt(categories, tone):
     prompt = (
         "Write short English website copy for homeowners requesting a roofing quote. "
         f"Voice: {tone}. Topics: {', '.join(categories)}. "
@@ -40,6 +40,38 @@ def local_copy(categories, tone):
         "seo: one short project description. Only use letters and normal punctuation. "
         "No company names, locations, promises, superlatives, credentials, prices, time or numbers."
     )
+    return prompt
+
+
+def hosted_enabled():
+    return os.getenv("KHADIJA_HOSTED_AI") == "1" and bool(os.getenv("OPENAI_API_KEY"))
+
+
+def hosted_copy(categories, tone):
+    if not hosted_enabled():
+        raise ValueError("disabled")
+    payload = dict(model="gpt-4o-mini",store=False,max_completion_tokens=220,
+                   messages=[dict(role="user",content=build_prompt(categories,tone))],
+                   response_format=dict(type="json_schema",json_schema=dict(
+                       name="roofing_copy",strict=True,schema=SCHEMA)))
+    conn=http.client.HTTPSConnection("api.openai.com",timeout=12)
+    try:
+        conn.request("POST","/v1/chat/completions",json.dumps(payload),{
+            "Authorization":"Bearer "+os.environ["OPENAI_API_KEY"],"Content-Type":"application/json"})
+        response=conn.getresponse()
+        if response.status!=200:
+            raise ValueError("unavailable")
+        result=json.loads(response.read(65536))
+        choice=result["choices"][0]
+        if choice["finish_reason"]!="stop":
+            raise ValueError("incomplete")
+        return dict(response=choice["message"]["content"],eval_count=result["usage"]["total_tokens"])
+    finally:
+        conn.close()
+
+
+def local_copy(categories, tone):
+    prompt=build_prompt(categories,tone)
     data = dict(model=MODEL, prompt=prompt, stream=False, format=SCHEMA, keep_alive=0,
                 options=dict(num_ctx=1024,num_predict=160,temperature=0.35,seed=42))
     port = int(os.environ.get("KHADIJA_OLLAMA_PORT","11434"))
@@ -74,7 +106,8 @@ def generate(content, mode, tone):
     content["generation"] = meta
     if mode == "template":
         return meta
-    meta.update(model=MODEL,method="fallback",reason="Local model busy. Template saved.")
+    hosted = mode == "hosted_ai"
+    meta.update(model="gpt-4o-mini" if hosted else MODEL,method="fallback",reason="AI model busy. Template saved.")
     if not LOCK.acquire(blocking=False):
         return meta
     try:
@@ -82,11 +115,11 @@ def generate(content, mode, tone):
         while REQUESTS and REQUESTS[0] <= now-60:
             REQUESTS.popleft()
         if len(REQUESTS)>=5:
-            meta["reason"]="Local request limit reached. Template saved."
+            meta["reason"]="AI request limit reached. Template saved."
             return meta
         REQUESTS.append(now)
-        meta["reason"]="Local model unavailable. Template saved."
-        result = local_copy(categories,tone)
+        meta["reason"]="AI model unavailable. Template saved."
+        result = (hosted_copy if hosted else local_copy)(categories,tone)
         meta["reason"]="AI copy did not pass checks. Template saved."
         meta["tokens"]=int(result.get("eval_count",0))+int(result.get("prompt_eval_count",0))
         copy = json.loads(result["response"])
@@ -109,9 +142,9 @@ def generate(content, mode, tone):
         meta["template_fields"]=replaced
         content["hero"].update(headline=copy["headline"],subheadline=copy["subheadline"],cta_text=copy["cta"])
         content["seo"].update(title=content["company"]["name"]+" | "+copy["headline"],description=copy["seo"])
-        meta.update(method="local_ai")
+        meta.update(method=mode)
         meta.pop("reason")
-    except (ValueError,TypeError,KeyError,OSError,http.client.HTTPException,OverflowError,RecursionError):
+    except (IndexError,ValueError,TypeError,KeyError,OSError,http.client.HTTPException,OverflowError,RecursionError):
         pass
     finally:
         LOCK.release()

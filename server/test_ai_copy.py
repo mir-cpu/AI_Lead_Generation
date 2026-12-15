@@ -61,3 +61,23 @@ class CopyTests(unittest.TestCase):
         for headline in ("Free roof repair?", "A decade of roofing?", "Years of roofing?"):
             provider.return_value=dict(response=json.dumps(dict(self.copy,headline=headline)))
             self.assertEqual(self.generate().json["generation"]["method"],"fallback")
+
+    @patch("ai_copy.http.client.HTTPSConnection")
+    def test_hosted(self,client):
+        self.assertEqual(self.f.client.post("/api/landing-pages/generate",headers=self.f.headers,
+            json=dict(contractor_id=self.cid,mode="hosted_ai")).status_code,403)
+        client.assert_not_called()
+        with patch.dict("os.environ",{"KHADIJA_HOSTED_AI":"1","OPENAI_API_KEY":"fake"}):
+            def request():
+                return self.f.client.post("/api/landing-pages/generate",headers=self.f.headers,
+                    json=dict(contractor_id=self.cid,mode="hosted_ai")).json["generation"]
+            res=client.return_value.getresponse.return_value
+            res.status=200
+            res.read.return_value=json.dumps(dict(choices=[dict(finish_reason="stop",
+                message=dict(content=json.dumps(self.copy)))],usage=dict(total_tokens=45))).encode()
+            self.assertEqual(request()["method"],"hosted_ai")
+            payload=json.loads(client.return_value.request.call_args.args[2])
+            self.assertNotIn(self.f.data["name"],str(payload))
+            self.assertFalse(payload["store"])
+            res.status=429
+            self.assertEqual(request()["method"],"fallback")

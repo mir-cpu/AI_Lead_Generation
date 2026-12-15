@@ -1,5 +1,6 @@
 """One disposable database per test process, including unittest discovery."""
 import os
+os.environ.pop("KHADIJA_HOSTED_AI",None)
 for flag in ("KHADIJA_LIVE_EMAIL","KHADIJA_SMS","KHADIJA_CHECKOUT"):
     os.environ.pop(flag,None)
 import sys

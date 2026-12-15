@@ -281,4 +281,7 @@ def register(app,d,current):
         activity = dict(received=received, new=statuses.get("New",0),
                         qualified=statuses.get("Qualified",0), converted=converted,
                         conversion_pct=round(100*converted/received,1) if received else None)
-        return jsonify(month=month,contractors=contractors,activity=activity,lead_count=db.run('SELECT COUNT(*) AS n FROM leads').fetchone()['n'])
+        from growth import summary as traffic
+        published = db.run('''SELECT COUNT(*) AS n FROM landing_pages p JOIN contractors c
+            ON c.id=p.contractor_id WHERE p.status='published' AND c.status='active' ''').fetchone()['n']
+        return jsonify(traffic=traffic(db,month),published=published,month=month,contractors=contractors,activity=activity,lead_count=db.run('SELECT COUNT(*) AS n FROM leads').fetchone()['n'])

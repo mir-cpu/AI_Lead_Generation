@@ -141,6 +141,17 @@ def current():
 
 register(app, d, current)
 register_landing_pages(app, d, current)
+import growth
+import ai_copy
+
+@app.get("/api/generation-options")
+def generation_options():
+    if not current():
+        return {"error":"Unauthorized"},401
+    return {"hosted":ai_copy.hosted_enabled()}
+
+growth.register(app,d,current)
+growth.search_routes(app,d)
 @app.after_request
 def headers(r):
     r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",

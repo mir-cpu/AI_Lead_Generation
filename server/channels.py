@@ -9,7 +9,8 @@ import time
 from urllib.parse import urlencode
 from flask import jsonify, request
 
-BASE = "https://khadija-admin.onrender.com"
+from growth import public_origin
+BASE = public_origin() or "https://khadija-admin.onrender.com"
 
 
 def init(db):

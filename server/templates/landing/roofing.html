@@ -5,7 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{{ seo.description }}">
-    <meta name="robots" content="noindex,nofollow">
+    {% if live_version and public_origin %}
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="{{ public_origin }}/roofing/{{ public_slug }}">
+    <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"RoofingContractor","name":company.name,"telephone":contact.phone,"areaServed":service_areas,"url":public_origin+"/roofing/"+public_slug}|tojson }}</script>
+    {% else %}<meta name="robots" content="noindex,nofollow">{% endif %}
 
     <title>{{ seo.title }}</title>
 
@@ -169,6 +173,9 @@
         summary {cursor:pointer;font-weight:650}
         .hero > div {min-width:0;overflow-wrap:anywhere}
         #form-error {color:#9b211e;font-weight:600}
+        #guide {margin-top:22px; padding:16px; background:white; border-radius:12px; color:#102f44}
+        #guide summary {cursor:pointer;font-weight:bold}
+        #guide button {margin-top:8px}
     </style>
 </head>
 
@@ -217,6 +224,43 @@
         {% for service in services %}
             <p>✓ {{ service.name }}</p>
         {% endfor %}
+        <details id="guide">
+            <summary>Need help choosing a service?</summary>
+            <p>Check your ZIP code and choose a service. You can review everything before sending.</p>
+            <label for="guide-zip">Project ZIP code</label>
+            <input id="guide-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code">
+            <button type="button" id="check-area">Check coverage</button>
+            <p role="status" id="guide-answer"></p>
+            <div id="choices"></div>
+        </details>
+        <script>
+        {
+            const zip=document.getElementById('guide-zip'), choices=document.getElementById('choices');
+            const answer=document.getElementById('guide-answer');
+            const areas={{ service_areas|tojson }}, services={{ services|tojson }};
+            zip.oninput=()=>{choices.replaceChildren();answer.textContent=''};
+            document.getElementById('check-area').onclick=()=>{
+                choices.replaceChildren();
+                if(!areas.includes(zip.value)){
+                    answer.textContent=/^[0-9]{5}$/.test(zip.value)?'This ZIP code is outside the listed service area.':'Enter a five-digit ZIP code.';
+                    return;
+                }
+                answer.textContent='This area is covered. What do you need?';
+                for(const service of services){
+                    const choice=document.createElement('button');
+                    choice.type='button';choice.textContent=service.name;
+                    choice.onclick=()=>{
+                        document.getElementById('zip').value=zip.value;
+                        document.getElementById('service').value=service.name;
+                        document.getElementById('service').dispatchEvent(new Event('input',{bubbles:true}));
+                        answer.textContent=service.description || 'Describe the project in the form.';
+                        document.getElementById('name').focus();
+                    };
+                    choices.append(choice);
+                }
+            };
+        }
+        </script>
     </div>
 
     <div class="quote-card">
@@ -268,6 +312,7 @@
 
         <p id="confirmation" role="status" hidden>
             {% if live_version %}Your quote request was saved for review.
+            {% if booking_url %}<br><a id="book" rel="noopener noreferrer" target="_blank" href="{{ booking_url }}">Choose an appointment time</a>{% endif %}
             {% else %}Demo completed successfully.
             No quotation request was sent or stored.{% endif %}
         </p>
@@ -334,6 +379,22 @@
 </footer>
 
 <script>
+    {% if live_version %}
+    const medium = new URLSearchParams({utm_medium:new URLSearchParams(location.search).get('utm_medium') || ''});
+    function recordEvent(kind){
+        fetch(location.pathname+'/events/'+kind+'?'+medium,{method:'POST',headers:{'X-Khadija-Event':'1'},keepalive:true}).catch(()=>{});
+    }
+    {% if experiment %}
+    const variant=crypto.getRandomValues(new Uint8Array(1))[0]<128?'A':'B';
+    medium.set('variant',variant);
+    document.querySelector('#quote-form button[type=submit]').textContent=
+        variant==='A'?'Request a Quote':'Get a Roofing Quote';
+    {% endif %}
+    recordEvent('view');
+    document.querySelectorAll('a[href^="tel:"]').forEach(link=>link.addEventListener('click',()=>recordEvent('phone')));
+    document.getElementById('book')?.addEventListener('click',()=>recordEvent('booking'));
+    document.getElementById('quote-form').addEventListener('input',()=>recordEvent('start'),{once:true});
+    {% endif %}
     document.getElementById("quote-form")
         .addEventListener("submit", async function(event) {
             event.preventDefault();
@@ -348,7 +409,7 @@
             for (const field of ['name','email','phone','zip','service','message'])
                 body[field] = document.getElementById(field).value;
             try {
-                const response = await fetch(location.pathname, {
+                const response = await fetch(location.pathname+"?"+medium, {
                     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
                 });
                 const result = await response.json().catch(()=>({}));
@@ -363,6 +424,7 @@
                 return;
             } finally { submit.disabled = false; }
             {% endif %}
+            document.getElementById("guide").hidden=true;
             this.reset();
             this.hidden = true;
 

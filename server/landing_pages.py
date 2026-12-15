@@ -1,4 +1,5 @@
 import json
+import growth
 from delivery import init_delivery, register_delivery, prepare
 import ai_copy
 import uuid
@@ -18,6 +19,7 @@ def utc_now():
 
 def init_landing_pages(db):
     init_delivery(db)
+    growth.init(db)
     db.run("""CREATE TABLE IF NOT EXISTS quote_throttle(
         bucket TEXT PRIMARY KEY, expires DOUBLE PRECISION NOT NULL, hits INTEGER NOT NULL)""")
     db.run("""CREATE TABLE IF NOT EXISTS quote_permissions(
@@ -205,7 +207,9 @@ def register_landing_pages(app, d, current):
             return jsonify(error="Contractor not found"), 404
 
         mode, tone = body.get("mode","template"), body.get("tone","friendly")
-        if mode not in ("local_ai","template") or tone not in ("friendly","direct","reassuring"):
+        if mode=="hosted_ai" and not ai_copy.hosted_enabled():
+            return jsonify(error="Hosted AI is disabled."),403
+        if mode not in ("local_ai","template","hosted_ai") or tone not in ("friendly","direct","reassuring"):
             return jsonify(error="Choose a valid generation mode and voice."),400
         # Release the read transaction while the local model is running.
         db.commit()
@@ -459,7 +463,7 @@ def register_landing_pages(app, d, current):
     def public_landing_page(slug):
 
         row = d().run("""
-            SELECT v.content_json, v.id AS live_id
+            SELECT c.id AS cid, v.content_json, v.id AS live_id
             FROM contractors c
             JOIN landing_pages p
                 ON p.contractor_id=c.id
@@ -476,7 +480,8 @@ def register_landing_pages(app, d, current):
 
         return render_template(
             "landing/roofing.html",
-            live_version=row["live_id"],
+            experiment=growth.experiment_enabled(row["cid"]), public_origin=growth.public_origin(), public_slug=slug,
+            live_version=row["live_id"], booking_url=growth.booking(row["cid"]),
             consent_text=consent_text(json.loads(row["content_json"])["company"]["name"]),
             **json.loads(row["content_json"])
         )
@@ -537,7 +542,7 @@ def register_landing_pages(app, d, current):
         offset = request.args.get("offset",0,type=int)
         if not 0 <= offset <= 2147483647:
             return jsonify(error="Invalid page."),400
-        rows = d().run("""SELECT l.id, l.created_at, l.customer_name, l.service, l.status,
+        rows = d().run("""SELECT l.id, l.contractor_id, l.created_at, l.customer_name, l.service, l.status,
                           c.name AS contractor, q.email, q.phone, q.zip, q.message, o.state AS delivery, o.reason AS hold_reason, b.amount_cents AS reserved_cents
                           FROM leads l LEFT JOIN contractors c ON c.id=l.contractor_id
                           LEFT JOIN quote_details q ON q.lead_id=l.id LEFT JOIN demo_outbox o ON o.lead_id=l.id
@@ -599,5 +604,6 @@ def register_landing_pages(app, d, current):
         db.run("INSERT INTO quote_permissions(lead_id,captured_at,wording) VALUES(?,?,?)",
                (lead_id,now,consent_text(content["company"]["name"])))
         prepare(db, lead_id, row["id"], now)
+        growth.count(db,row["id"],"quote",row["vid"])
         db.commit()
         return jsonify(ok=True), 201

@@ -11,6 +11,61 @@ details{border-block:1px solid #dae7df;margin:14px 0;padding:12px 0}summary{colo
 @media(max-width:600px){.row.actions button{flex:1 0 40%}.row select{width:100%}aside{min-width:0}}
 </style></head><body><div class="app"><aside><div class="brand"><svg viewBox="0 0 120 55" width="110" height="50" aria-hidden="true"><path d="M5 48 53 8 103 48 89 48 53 19 18 48ZM67 8 115 48 104 48 60 12Z" fill="#e0bb69"/></svg>KHADIJA INC.<small>AI Lead Generation Platform</small></div><nav id="nav" aria-label="Modules"></nav></aside><main id="view"></main></div><script>
 'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports'])button(name,nav,()=>render(name));
+function renderGrowth(d){
+    const panel=el('section','',view,'card');
+    el('h2','Traffic and conversion',panel);
+    el('p','Monthly event counts by campaign medium. Phone and booking clicks do not confirm calls or appointments.',panel,'muted');
+    for(const c of d.contractors){
+        el('h3',c.name,panel);
+        const pct=c.monthly_budget_cents ? Math.round(100*c.demo_used/c.monthly_budget_cents) : 0;
+        const bar=el('progress','',panel);
+        bar.max=100;bar.value=Math.min(100,pct);bar.setAttribute('aria-label',c.name+' monthly budget used');
+        el('span',' '+pct+'% reserved · '+money(c.demo_remaining)+' available',panel);
+        const counts=Object.entries(d.traffic[c.id]||{});
+        const rows=counts.filter(([key])=>!key.startsWith('CTA '));
+        const tests=counts.filter(([key])=>key.startsWith('CTA '));
+        if(!rows.length){el('p','No tracked activity this month.',panel,'muted');continue}
+        const wrap=el('div','',panel);wrap.style.overflowX='auto';
+        const table=el('table','',wrap), header=el('tr','',table);
+        for(const label of ['Source','Views','Starts','Quotes','Quote rate','Phone clicks','Booking clicks'])el('th',label,header);
+        for(const [source,v] of rows){
+            const tr=el('tr','',table);
+            for(const item of [source,v.view||0,v.start||0,v.quote||0,v.view?((v.quote||0)*100/v.view).toFixed(1)+'%':'—',v.phone||0,v.booking||0])el('td',String(item),tr);
+        }
+        if(tests.length){
+            el('h4','Quote button experiment',panel);
+            el('p','Random assignment per page load. A = Request a Quote. B = Get a Roofing Quote. Results are grouped by page version.',panel,'muted');
+            for(const [key,v] of tests){
+                const rate=v.view?((v.quote||0)*100/v.view).toFixed(1)+'%':'—';
+                el('p',key.slice(0,16)+' · '+(v.view||0)+' views · '+(v.quote||0)+' quotes · '+rate,panel);
+            }
+        }
+        const totals=rows.reduce((a,[source,v])=>{
+            for(const k of ['view','start','quote'])a[k]+=v[k]||0;
+            return a;
+        },{view:0,start:0,quote:0});
+        if(totals.view>=10 && !totals.start)el('p','Check the headline and visibility of the form. No starts were recorded.',panel);
+        if(totals.start>=5 && !totals.quote)el('p','Review service coverage and required fields. Visitors started the form but no quotes were recorded.',panel);
+        if(rows.some(([key,v])=>key==='Paid search' && v.view>=10 && !v.quote))
+            el('p','Review paid search terms and targeting before increasing ad spend.',panel);
+        const calc=el('details','',panel);
+        el('summary','Estimate contractor return',calc);
+        el('p','Enter gross profit from this month’s leads before lead fees and additional ad costs. Estimates are not saved.',calc,'muted');
+        const fields=['Gross profit ($)','Additional ad costs ($)'].map(title=>{
+            const label=el('label',title,calc),input=el('input','',label);
+            input.type='number';input.min='0';input.step='0.01';input.required=true;return input;
+        });
+        const result=el('p','',calc);result.setAttribute('aria-live','polite');
+        for(const input of fields) input.oninput=()=>{
+            if(!fields.every(i=>i.validity.valid)){result.textContent='Enter both amounts.';return}
+            const cost=c.demo_used+Math.round(fields[1].valueAsNumber*100);
+            const profit=Math.round(fields[0].valueAsNumber*100);
+            result.textContent='Cost per reserved lead '+(c.demo_count?money(cost/c.demo_count):'—')+
+                ' · Estimated ROI '+(cost?((profit-cost)*100/cost).toFixed(1)+'%':'—');
+        };
+    }
+}
+
 async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if (name === 'Landing Pages') {
     await renderLandingPages(token, msg);
     return;
@@ -39,6 +94,7 @@ async function render(name=moduleName,offset=0){const token=++epoch;selectModule
         for(const value of [c.name,money(c.monthly_budget_cents),money(c.lead_price_cents),c.demo_count,
             money(c.demo_used),money(c.paid_cents),money(c.demo_remaining),c.demo_capacity || 'Budget exhausted']) el('td',String(value),tr);
     }
+    renderGrowth(d);
     if(!d.contractors.length) el('p','Add a contractor to see monthly limits.',section);
     el('h3','Total reserved · '+money(d.contractors.reduce((sum,c)=>sum+c.demo_used,0)),section);
     return;
@@ -83,6 +139,11 @@ for (const lead of leads) {
     el('p',[lead.contractor,lead.zip].filter(Boolean).join(' · '),card);
     el('p',[lead.phone,lead.email].filter(Boolean).join(' · '),card);
     if (lead.message) el('p',lead.message,card);
+    if(lead.status==='Qualified' && lead.reserved_cents && lead.contractor_id){
+        const link=el('a','Download for Jobber (CSV)',card);
+        link.href='/api/contractors/'+encodeURIComponent(lead.contractor_id)+'/jobber/'+encodeURIComponent(lead.id)+'.csv';
+        el('p','Import only into the assigned contractor’s account. Check for an existing client first.',card,'muted');
+    }
     if (lead.delivery) {
         const panel=el('details','',card);
         const heading=el('summary','Email drafts · '+lead.delivery+(lead.hold_reason?' · '+lead.hold_reason:''),panel);
@@ -199,7 +260,7 @@ for (const lead of leads) {
     };
 }
 applyFilters();
-return}const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Recorded leads',d.lead_count],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Paid','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.paid_cents,c.lead_price_cents])el('td',money(x),row);button('Edit',el('td','',row),()=>edit(c),'secondary')}if(!d.contractors.length)el('p','No contractors yet.',card)}catch(e){if(token===epoch)msg.textContent=e.message}}
+return}const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Published pages',d.published],['Leads this month',d.activity.received],['Reserved this month',money(d.contractors.reduce((s,c)=>s+c.demo_used,0))],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Paid','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.paid_cents,c.lead_price_cents])el('td',money(x),row);button('Edit',el('td','',row),()=>edit(c),'secondary')}if(!d.contractors.length)el('p','No contractors yet.',card)}catch(e){if(token===epoch)msg.textContent=e.message}}
 
 async function renderLandingPages(token, msg) {
 
@@ -277,6 +338,9 @@ async function renderLandingPages(token, msg) {
     const modeLabel = el('label','Generation method',options);
     const mode = el('select','',modeLabel);
     el('option','Local AI · Llama 2',mode).value='local_ai';
+    const generationOptions=await api('/api/generation-options');
+    if(token!==epoch)return;
+    if(generationOptions.hosted)el('option','Hosted AI · metered API',mode).value='hosted_ai';
     el('option','Template · Instant',mode).value='template';
     const toneLabel = el('label','Writing style',options);
     const tone = el('select','',toneLabel);
@@ -312,7 +376,7 @@ async function renderLandingPages(token, msg) {
             const result = await action();
             if(result?.generation){
                 const g=result.generation;
-                successMessage='Draft v'+result.version+' · '+(g.reason || (g.method==='local_ai'
+                successMessage='Draft v'+result.version+' · '+(g.reason || (['local_ai','hosted_ai'].includes(g.method)
                     ? g.model+' · '+g.tone+' · '+g.tokens+' tokens'+(g.template_fields?.length?' · Template fields: '+g.template_fields.join(', '):'') : 'Template'))+' · Review before publishing.';
             }
 
@@ -421,7 +485,7 @@ async function renderLandingPages(token, msg) {
                     : 'Draft';
 
         el('span', status, header, 'pill');
-        el('p','Latest draft source · '+({local_ai:'Local AI',fallback:'Template fallback'}[page.method]||'Template'),item,'muted');
+        el('p','Latest draft source · '+({hosted_ai:'Hosted AI',local_ai:'Local AI',fallback:'Template fallback'}[page.method]||'Template'),item,'muted');
 
         el(
             'p',
