@@ -97,3 +97,26 @@ class IntegrationTests(unittest.TestCase):
         model.assert_called_once()
         self.assertNotIn(self.cid,str(model.call_args))
         self.assertEqual(self.admin.get("/api/growth-review").json[self.cid]["priority"],"Authority")
+
+    @patch("channels.http.client.HTTPSConnection")
+    def test_restricted_key(self,conn):
+        import base64
+        account="AC"+"1"*32
+        key="SK"+"2"*32
+        message="SM"+"3"*32
+        with patch.dict(os.environ,TWILIO_ACCOUNT_SID=account,TWILIO_API_KEY_SID=key,
+                        TWILIO_API_KEY_SECRET="fixture",TWILIO_AUTH_TOKEN="unused",TWILIO_FROM="+12025550100"):
+            response=conn.return_value.getresponse.return_value
+            response.status=201
+            response.read.return_value=json.dumps(dict(sid=message,account_sid=account,status="sent")).encode()
+            channels.sms("+12025550101","test")
+            response.status=200
+            channels.message_status(message)
+            expected="Basic "+base64.b64encode((key+":fixture").encode()).decode()
+            for call in conn.return_value.request.call_args_list:
+                self.assertIn("/Accounts/"+account+"/",call.args[1])
+                headers=call.kwargs.get("headers") or call.args[3]
+                self.assertEqual(headers["Authorization"],expected)
+            os.environ["TWILIO_API_KEY_SECRET"]=""
+            with self.assertRaises(ValueError):
+                channels.twilio_auth(account)

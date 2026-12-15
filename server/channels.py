@@ -25,10 +25,32 @@ def init(db):
         amount_cents INTEGER NOT NULL, received DOUBLE PRECISION NOT NULL)""")
 
 
+def twilio_credentials(sid):
+    key=os.getenv("TWILIO_API_KEY_SID","")
+    secret=os.getenv("TWILIO_API_KEY_SECRET","")
+    if key or secret:
+        if not re.fullmatch("SK[0-9a-fA-F]{32}",key) or not secret.strip():
+            raise ValueError("Incomplete Twilio API key")
+        return key,secret
+    token=os.getenv("TWILIO_AUTH_TOKEN","")
+    if not token:
+        raise ValueError("Missing Twilio credentials")
+    return sid,token
+
+
+def twilio_auth(sid):
+    return base64.b64encode(":".join(twilio_credentials(sid)).encode()).decode()
+
+
 def configured(db,kind):
     if not db.pg or os.getenv("KHADIJA_"+kind.upper())!="1":
         return False
-    keys={"jobber":("JOBBER_GRANTS","JOBBER_VERSION"),"sms":("TWILIO_ACCOUNT_SID","TWILIO_AUTH_TOKEN","TWILIO_FROM","KHADIJA_SMS_OPT_INS"),
+    if kind=="sms":
+        try:
+            twilio_credentials(os.getenv("TWILIO_ACCOUNT_SID",""))
+        except ValueError:
+            return False
+    keys={"jobber":("JOBBER_GRANTS","JOBBER_VERSION"),"sms":("TWILIO_ACCOUNT_SID","TWILIO_FROM","KHADIJA_SMS_OPT_INS"),
           "checkout":("STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET")}
     return all(os.getenv(k) for k in keys[kind])
 
@@ -50,7 +72,7 @@ def sms(to,body):
     sid=os.environ["TWILIO_ACCOUNT_SID"]
     if not re.fullmatch("AC[0-9a-fA-F]{32}",sid):
         raise ValueError()
-    auth=base64.b64encode((sid+":"+os.environ["TWILIO_AUTH_TOKEN"]).encode()).decode()
+    auth=twilio_auth(sid)
     conn=http.client.HTTPSConnection("api.twilio.com",timeout=8)
     try:
         conn.request("POST",f"/2010-04-01/Accounts/{sid}/Messages.json",
@@ -223,7 +245,7 @@ def message_status(message_id):
     sid=os.environ["TWILIO_ACCOUNT_SID"]
     if not re.fullmatch("AC[0-9a-fA-F]{32}",sid) or not re.fullmatch("SM[0-9a-fA-F]{32}",message_id):
         raise ValueError()
-    auth=base64.b64encode((sid+":"+os.environ["TWILIO_AUTH_TOKEN"]).encode()).decode()
+    auth=twilio_auth(sid)
     conn=http.client.HTTPSConnection("api.twilio.com",timeout=8)
     try:
         conn.request("GET",f"/2010-04-01/Accounts/{sid}/Messages/{message_id}.json",

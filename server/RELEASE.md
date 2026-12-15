@@ -54,3 +54,7 @@ Live actions require PostgreSQL, a signed-in admin, an active contractor, record
 ## Growth review
 
 Reports evaluates six categories using current monthly counts and published content. Recommendations are checks, not diagnoses. No campaigns or customer records are changed. For optional local prioritization, run python growth_review.py with the intended KHADIJA_DB or DATABASE_URL set, after migrations, on a host with local Ollama and llama2:7b. Application startup can initialize tables. Only aggregate counts and fixed recommendations enter the model. A valid selection is cached for the UTC day. Without the model the checks remain available. No scheduler is installed. Schedule the command only on an approved always-on host with access to both the database and local model.
+
+### Restricted Twilio credentials
+
+For US1 use TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET with message create and read permissions in place of TWILIO_AUTH_TOKEN. Keep TWILIO_ACCOUNT_SID, TWILIO_FROM and KHADIJA_SMS_OPT_INS. A partial key pair disables the channel. Remove the account token when migrating. Leave KHADIJA_SMS off during the trial. Verify a preset message in Twilio first. The app sends custom alerts and requires an eligible sender and account.
