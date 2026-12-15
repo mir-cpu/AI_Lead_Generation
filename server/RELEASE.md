@@ -33,3 +33,24 @@ Only enable a provider on PostgreSQL with operator approval. Never put credentia
 - Test the entire flow with synthetic records and authorized recipients before live activation. Do not mix demo records with real data. No automatic email, SMS or payment retries.
 
 References: [Twilio Messages](https://www.twilio.com/docs/messaging/api/message-resource), [Stripe Checkout](https://docs.stripe.com/api/checkout/sessions/create), [Webhook signatures](https://docs.stripe.com/webhooks/signature).
+
+## Twilio and Jobber pilot
+
+Live actions require PostgreSQL, a signed-in admin, an active contractor, recorded contact permission, a qualified lead with reserved budget, and a matching draft. All actions are off by default. Review the destination, personal data, and provider charges before activating. Do not put tokens in chat, screenshots, Git or public URLs.
+
+### Twilio
+
+1. Use https://www.twilio.com/try-twilio to register and verify the account. Verify the test recipient, sender registration and trial restrictions for that country. Trial rules may block custom messages.
+2. In an isolated test service configure the four SMS variables above, including the contractor ID to opted-in number mapping. Check the saved number and sender. Enable KHADIJA_SMS only for the controlled test.
+3. Use Leads, then Email drafts, then Send contractor SMS. Click Check SMS delivery to query the existing Twilio message. Sent is distinct from Delivered. The refresh button makes a GET request only. For Failed, Undelivered or Needs review, check Twilio before any further action. Keep the opt-in list synchronized with opt-outs.
+
+### Jobber
+
+1. Follow https://developer.getjobber.com/docs/getting_started/ to register the developer app and connect an isolated test account. Grant only the access needed to read the connected account and create clients. In GraphiQL verify the account ID with query { account { id name } }. Select a supported version from Jobber.
+2. Set JOBBER_VERSION to the API version and JOBBER_GRANTS to a secret JSON mapping in the isolated service. Use the form {"contractor-uuid":{"account":"expected-jobber-account-id","access_token":"short-lived-test-token"}}. Enable KHADIJA_JOBBER=1. Do not use a real contractor for the pilot.
+3. Qualify a fictional lead with a two-part name. Check for an existing contact in the assigned Jobber account. Verify the name split, email and account ID in the draft. Choose Create Jobber client only if all are correct. Check Jobber for one resulting client. No phone, project description, job or appointment is sent. Do not also import the CSV.
+4. One attempt is recorded per lead. A timeout, expired token or mismatch requires provider and database reconciliation. Do not assume an unsuccessful response means nothing was created. There is no cross-lead deduplication, automatic token renewal or account onboarding yet. Complete OAuth rotation and disconnect handling before an unattended rollout.
+
+## Growth review
+
+Reports evaluates six categories using current monthly counts and published content. Recommendations are checks, not diagnoses. No campaigns or customer records are changed. For optional local prioritization, run python growth_review.py with the intended KHADIJA_DB or DATABASE_URL set, after migrations, on a host with local Ollama and llama2:7b. Application startup can initialize tables. Only aggregate counts and fixed recommendations enter the model. A valid selection is cached for the UTC day. Without the model the checks remain available. No scheduler is installed. Schedule the command only on an approved always-on host with access to both the database and local model.

@@ -9,6 +9,9 @@ from flask import request, jsonify, Response, abort
 
 
 def init(db):
+    db.run("""CREATE TABLE IF NOT EXISTS daily_priority(
+        contractor_id TEXT PRIMARY KEY REFERENCES contractors(id) ON DELETE CASCADE,
+        day TEXT NOT NULL, priority TEXT NOT NULL)""")
     db.run("""CREATE TABLE IF NOT EXISTS growth_counts(
         contractor_id TEXT NOT NULL REFERENCES contractors(id) ON DELETE CASCADE,
         month TEXT NOT NULL, source TEXT NOT NULL, event TEXT NOT NULL,
@@ -63,6 +66,14 @@ def cell(value):
 
 
 def register(app,d,current):
+    @app.get("/api/growth-review")
+    def growth_review():
+        if not current():
+            abort(401)
+        from growth_review import review
+        return jsonify(review(d()))
+
+
     @app.post("/roofing/<slug>/events/<event>")
     def track(slug,event):
         if event not in ("view","phone","booking","start") or request.headers.get("X-Khadija-Event")!="1":

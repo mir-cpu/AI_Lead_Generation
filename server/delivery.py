@@ -74,7 +74,7 @@ def register_delivery(app, d, current):
             "SELECT kind,state FROM email_attempts WHERE lead_id=?",(lid,)).fetchall()}
         _,actions=channels.details(d(),lid)
         live=live_mail.enabled() and d().pg
-        return jsonify(actions=actions,live=live,external=live or any(channels.configured(d(),k) for k in ("sms","checkout")),attempts=attempts,state=row["state"], reason=row["reason"], updated=row["updated_at"],
+        return jsonify(actions=actions,live=live,external=live or any(channels.configured(d(),k) for k in ("sms","checkout","jobber")),attempts=attempts,state=row["state"], reason=row["reason"], updated=row["updated_at"],
             amount_cents=row["amount_cents"], messages=[
                 dict(kind="Contractor", to=row["recipients"], subject="New roofing quote request",
                      body=(f"Reference {lid}\n{row['service']} in {row['zip']}\n"
@@ -98,7 +98,7 @@ def register_delivery(app, d, current):
         db = d()
         if not db.pg:
             db.run("BEGIN IMMEDIATE")
-        if db.pg and (live_mail.enabled() or any(channels.configured(db,k) for k in ("sms","checkout"))):
+        if db.pg and (live_mail.enabled() or any(channels.configured(db,k) for k in ("sms","checkout","jobber"))):
             return jsonify(error="Simulation unavailable when live email is enabled."),403
         # Serialize all simulated spend for this contractor, including different leads.
         row = db.run("""SELECT c.id,c.status,c.monthly_budget_cents,c.lead_price_cents,
@@ -127,4 +127,3 @@ def register_delivery(app, d, current):
             (state,reason,now,0 if reason else price,month,session["email"],row["notification_emails"],lid))
         db.commit()
         return jsonify(state=state,reason=reason)
-

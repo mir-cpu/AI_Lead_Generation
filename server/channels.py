@@ -1,4 +1,5 @@
 """Manual contractor notifications and per-lead Stripe Checkout. Off by default."""
+import jobber
 import base64
 import hmac
 import http.client
@@ -27,7 +28,7 @@ def init(db):
 def configured(db,kind):
     if not db.pg or os.getenv("KHADIJA_"+kind.upper())!="1":
         return False
-    keys={"sms":("TWILIO_ACCOUNT_SID","TWILIO_AUTH_TOKEN","TWILIO_FROM","KHADIJA_SMS_OPT_INS"),
+    keys={"jobber":("JOBBER_GRANTS","JOBBER_VERSION"),"sms":("TWILIO_ACCOUNT_SID","TWILIO_AUTH_TOKEN","TWILIO_FROM","KHADIJA_SMS_OPT_INS"),
           "checkout":("STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET")}
     return all(os.getenv(k) for k in keys[kind])
 
@@ -81,14 +82,14 @@ def checkout(row):
 
 def details(db,lid):
     row=db.run("""SELECT r.*,c.contact_phone,c.contact_email,c.status AS active,c.name,
-              l.status AS stage,o.state AS draft,o.company FROM lead_reservations r
+              l.customer_name,q.email AS customer_email,l.status AS stage,o.state AS draft,o.company FROM lead_reservations r
               JOIN contractors c ON c.id=r.contractor_id JOIN leads l ON l.id=r.lead_id
-              JOIN demo_outbox o ON o.lead_id=l.id JOIN quote_permissions p ON p.lead_id=l.id
+              JOIN quote_details q ON q.lead_id=l.id JOIN demo_outbox o ON o.lead_id=l.id JOIN quote_permissions p ON p.lead_id=l.id
               WHERE r.lead_id=?""",(lid,)).fetchone()
     if not row:
         return None,{}
     actions={}
-    for kind in ("sms","checkout"):
+    for kind in ("sms","checkout","jobber"):
         if not configured(db,kind):
             continue
         old=db.run("SELECT state,checkout_url FROM contractor_actions WHERE lead_id=? AND kind=?",
@@ -103,12 +104,41 @@ def details(db,lid):
             phone=recipient(row)
             if phone:
                 actions[kind]=dict(to=phone,body=f"Khadija: New qualified roofing request {lid[:8]}. Check with your lead coordinator. Reply STOP to opt out.")
+        elif kind=="jobber":
+            preview=jobber.preview(row)
+            if preview:
+                actions[kind]=preview
         elif re.fullmatch(r"[^@\s,]+@[^@\s,]+\.[^@\s,]+",row["contact_email"]):
             actions[kind]=dict(to=row["contact_email"],cents=row["amount_cents"])
     return row,actions
 
 
 def register(app,d,current):
+    @app.post("/api/leads/<lid>/sms-status")
+    def refresh_sms(lid):
+        user=current()
+        if not user:
+            return jsonify(error="Unauthorized"),401
+        token=request.headers.get("X-CSRF-Token","")
+        db=d()
+        if not token.isascii() or not hmac.compare_digest(token,user["csrf"]) or not configured(db,"sms"):
+            return jsonify(error="Forbidden"),403
+        row=db.run("SELECT external_id,state FROM contractor_actions WHERE lead_id=? AND kind='sms'",(lid,)).fetchone()
+        if not row or not row["external_id"]:
+            return jsonify(error="No accepted SMS"),409
+        db.commit()
+        try:
+            state=message_status(row["external_id"])
+        except Exception:
+            return jsonify(error="Could not verify delivery. Check Twilio."),502
+        updated=db.run("""UPDATE contractor_actions SET state=? WHERE lead_id=? AND kind='sms'
+                       AND external_id=? AND state=?""",(state,lid,row["external_id"],row["state"]))
+        db.commit()
+        if not updated.rowcount:
+            return jsonify(error="Refresh the lead."),409
+        return jsonify(state=state)
+
+
     @app.post("/api/leads/<lid>/contractor/<kind>")
     def act(lid,kind):
         user=current()
@@ -118,7 +148,7 @@ def register(app,d,current):
         if not token.isascii() or not hmac.compare_digest(token,user["csrf"]):
             return jsonify(error="Forbidden"),403
         db=d()
-        if kind not in ("sms","checkout") or not configured(db,kind):
+        if kind not in ("sms","checkout","jobber") or not configured(db,kind):
             return jsonify(error="Integration disabled."),403
         db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
         db.run("SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?) FOR UPDATE",(lid,))
@@ -132,6 +162,8 @@ def register(app,d,current):
         try:
             if kind=="sms":
                 external,url=sms(action["to"],action["body"]),None
+            elif kind=="jobber":
+                external,url=jobber.create(row["contractor_id"],action),None
             else:
                 external,url=checkout(row)
             if not external:
@@ -140,7 +172,7 @@ def register(app,d,current):
             db.run("UPDATE contractor_actions SET state='Needs review' WHERE lead_id=? AND kind=?",(lid,kind))
             db.commit()
             return jsonify(error="Check the provider before retrying. No automatic retry."),502
-        state="Accepted" if kind=="sms" else "Awaiting payment"
+        state={"sms":"Accepted","checkout":"Awaiting payment","jobber":"Client created"}[kind]
         db.run("""UPDATE contractor_actions SET state=?,external_id=?,checkout_url=?
                   WHERE lead_id=? AND kind=?""",(state,external,url,lid,kind))
         db.commit()
@@ -186,3 +218,24 @@ def register(app,d,current):
         db.commit()
         return "",200
 
+
+def message_status(message_id):
+    sid=os.environ["TWILIO_ACCOUNT_SID"]
+    if not re.fullmatch("AC[0-9a-fA-F]{32}",sid) or not re.fullmatch("SM[0-9a-fA-F]{32}",message_id):
+        raise ValueError()
+    auth=base64.b64encode((sid+":"+os.environ["TWILIO_AUTH_TOKEN"]).encode()).decode()
+    conn=http.client.HTTPSConnection("api.twilio.com",timeout=8)
+    try:
+        conn.request("GET",f"/2010-04-01/Accounts/{sid}/Messages/{message_id}.json",
+                     headers={"Authorization":"Basic "+auth})
+        response=conn.getresponse()
+        if response.status!=200:
+            raise ValueError()
+        data=json.loads(response.read(16384))
+        state=data["status"]
+        if (data["sid"]!=message_id or data["account_sid"]!=sid or
+            state not in ("accepted","queued","sending","sent","delivered","failed","undelivered","canceled")):
+            raise ValueError()
+        return state.capitalize()
+    finally:
+        conn.close()

@@ -33,8 +33,8 @@ Open http://127.0.0.1:8055/login and use the temporary sign-in details in the co
 | Google Ads | Tagged paid-search counts and a low-conversion prompt | Campaign account access, attribution, bid management, creative testing and spend authorization remain open. No ads run here. |
 | Conversion analytics | Form starts, views, submissions, click counts, optional CTA test, cost and ROI estimates | Reconcile with real acquisition costs. Expand tests to forms and offers. Event counts can include bots and repeat visits. |
 | Site health | /healthz and automated regression suite | External availability, speed and error monitoring, alert routing, maintenance and restore rehearsal remain open. |
-| Routing and billing | Single assigned contractor, consent, admin qualification, budget reservation, over-limit hold, reviewed delivery and Stripe checkout controls | Verify Resend sender, Twilio number and opt-ins, Stripe test checkout and signed callbacks. Define refunds and reconciliation. No automatic delivery or recurring billing. |
-| Jobber | Single-client CSV export scoped to the assigned contractor | Verify sample import. Direct API synchronization requires app registration, per-account OAuth, revocation, deduplication and error handling. |
+| Routing and billing | Single assigned contractor, consent, admin qualification, budget reservation, over-limit hold, reviewed delivery, SMS delivery checks and Stripe checkout controls | Verify Resend sender, Twilio number and opt-ins, Stripe test checkout and signed callbacks. Define refunds and reconciliation. No automatic delivery or recurring billing. |
+| Jobber | Scoped CSV export and optional API client creation with a short-lived token | Verify sample import. Verify API client creation in a test account. Production needs OAuth rotation, revocation, cross-lead deduplication and project data synchronization. |
 | Booking and calls | Configurable booking link after submission and phone-link clicks | Supply contractor calendar URLs. Appointment creation, call outcomes and telephony reporting need separate integrations. |
 | Homeowner chat | Guided ZIP and service selection prefill the quote form | Conversational AI qualification, escalation and review remain open. |
 
@@ -49,9 +49,13 @@ Keep secrets in the service secret store. No credentials are distributed with th
 - Use utm_medium values cpc, ppc, organic, social, referral or email. Untagged traffic is grouped separately. These are first-party event counts, not unique people. Review the event retention period and public request limits before launch.
 - For email, SMS and payment variables follow RELEASE.md. A standalone Resend inbox test succeeded. No production provider workflow was certified.
 
+## Growth review and provider pilot
+
+Reports flags growth issues and supports optional local AI prioritization. See RELEASE.md for the pilot instructions. No recurring worker or live service is enabled by this package.
+
 ## Release gate
 
-59 automated tests passed separately on disposable PostgreSQL and SQLite. Provider behavior was simulated. Local Edge checks exercised homeowner service selection and admin navigation using fictional data. No live contractor messages, ad purchases or payments were made during this release work.
+64 automated tests passed separately on disposable PostgreSQL and SQLite. Provider behavior was simulated. Local Edge checks exercised homeowner service selection and admin navigation using fictional data. No live contractor messages, ad purchases or payments were made during this release work.
 
 The release branch is release/khadija-integrations-20261214. Production remains separate. Review the diff, verify the database plan and expiration, back up and restore to staging, and rehearse startup with live actions disabled. Confirm consent text, provider costs, permissions, monitoring and rollback with the owner. Test end to end with authorized recipients. Obtain approval before merging or changing Render. Never run database-reset tests on staging or production.
 

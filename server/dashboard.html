@@ -21,6 +21,16 @@ function renderGrowth(d){
         const bar=el('progress','',panel);
         bar.max=100;bar.value=Math.min(100,pct);bar.setAttribute('aria-label',c.name+' monthly budget used');
         el('span',' '+pct+'% reserved · '+money(c.demo_remaining)+' available',panel);
+        const review=d.review?.[c.id];
+        if(review && Object.keys(review.checks).length){
+            const group=el('details','',panel);
+            el('summary','Growth review · '+Object.keys(review.checks).length+' checks',group);
+            if(review.priority)el('p','Local AI priority today · '+review.priority,group);
+            for(const [kind,advice] of Object.entries(review.checks)){
+                el('strong',kind,group);
+                el('p',advice,group);
+            }
+        }
         const counts=Object.entries(d.traffic[c.id]||{});
         const rows=counts.filter(([key])=>!key.startsWith('CTA '));
         const tests=counts.filter(([key])=>key.startsWith('CTA '));
@@ -94,6 +104,8 @@ async function render(name=moduleName,offset=0){const token=++epoch;selectModule
         for(const value of [c.name,money(c.monthly_budget_cents),money(c.lead_price_cents),c.demo_count,
             money(c.demo_used),money(c.paid_cents),money(c.demo_remaining),c.demo_capacity || 'Budget exhausted']) el('td',String(value),tr);
     }
+    d.review=await api('/api/growth-review');
+    if(token!==epoch)return;
     renderGrowth(d);
     if(!d.contractors.length) el('p','Add a contractor to see monthly limits.',section);
     el('h3','Total reserved · '+money(d.contractors.reduce((sum,c)=>sum+c.demo_used,0)),section);
@@ -181,10 +193,17 @@ for (const lead of leads) {
                     }
                 }
                 for(const [kind,action] of Object.entries(info.actions||{})){
-                    const label=kind==='sms'?'Contractor SMS':'Stripe Checkout';
+                    const label=kind==='jobber'?'Jobber client':kind==='sms'?'Contractor SMS':'Stripe Checkout';
                     el('h3',label,contents);
                     if(action.state){
                         el('p',action.state,contents);
+                        if(kind==='sms' && ['Accepted','Queued','Sending','Sent'].includes(action.state)){
+                            const refresh=button('Check SMS delivery',contents,async()=>{
+                                refresh.disabled=true;
+                                try{await api(path+'/sms-status','POST',{});await panel.ontoggle()}
+                                catch(error){el('p',error.message,contents,'error');refresh.disabled=false}
+                            });
+                        }
                         if(action.checkout_url){
                             const copy=button('Copy contractor checkout link',contents,async()=>{
                                 try{await navigator.clipboard.writeText(action.checkout_url);copy.textContent='Link copied'}
@@ -193,10 +212,12 @@ for (const lead of leads) {
                         }
                         continue;
                     }
-                    const description=kind==='sms'?action.to+' · '+action.body:
+                    const description=kind==='jobber'?
+                        action.company+' · Account '+action.account+' · '+action.first+' '+action.last+' · '+action.email+
+                        '. Check for an existing client first. This creates a contact only.':kind==='sms'?action.to+' · '+action.body:
                         money(action.cents)+' for '+action.to+' · Copy the link to share privately with the contractor.';
                     el('p',description,contents);
-                    const send=button(kind==='sms'?'Send contractor SMS':'Create checkout link',contents,async()=>{
+                    const send=button(kind==='jobber'?'Create Jobber client':kind==='sms'?'Send contractor SMS':'Create checkout link',contents,async()=>{
                         if(!confirm(send.textContent+'? '+description))return;
                         send.disabled=true;
                         try{await api(path+'/contractor/'+kind,'POST',action);await panel.ontoggle()}
