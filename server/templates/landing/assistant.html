@@ -1,0 +1,97 @@
+<div id="roof-chat">
+    <p><strong>Roofing assistant</strong></p>
+    <div role="log" aria-label="Roofing conversation" id="chat-log">
+        <p>What do you need help with? Describe the problem or ask about coverage, timing or pricing.</p>
+    </div>
+    <label for="chat-question">Your question</label>
+    <input id="chat-question" maxlength="240" placeholder="A roof tile came loose in a storm" autocomplete="off">
+    <small>Answers are based on the services listed here. Your question stays in this browser.</small>
+    <button id="chat-send" type="button">Ask about my project</button>
+</div>
+<script>
+{
+    const input=document.getElementById('chat-question'), log=document.getElementById('chat-log');
+    const services={{ services|tojson }}, areas={{ service_areas|tojson }};
+    // A small nearest-example classifier works offline, including on low-cost hosting.
+    const examples={
+        repair:['repair damaged broken tile shingles roof patch fix','rain water ceiling leak leaking drips wet stain','storm wind hail missing loose shingle damage'],
+        replacement:['replace replacement reroof new roof tear off','old worn entire roof redo roofing'],
+        inspection:['inspection inspect check condition assessment damage report'],
+        maintenance:['maintenance clean moss cleaning upkeep tuneup'],
+        gutter:['gutter gutters downspout drainage'],
+        price:['cost price estimate expensive how much rates pricing charge quote'],
+        time:['when appointment schedule booking availability book time soon'],
+        area:['where zip coverage location area serve service cities'],
+        contact:['phone contact email call reach']
+    };
+    const stop=new Set('i we my our a an the is are need want have can do you in on it for to and of with me your'.split(' '));
+    const words=s=>new Set((s.toLowerCase().match(/[a-z]+/g)||[]).filter(w=>!stop.has(w)));
+    function classify(text){
+        const query=words(text),scores=[];
+        const specific=services.map(s=>s.name).filter(n=>text.toLowerCase().includes(n.toLowerCase()));
+        for(const [kind,phrases] of Object.entries(examples)){
+            const score=Math.max(...phrases.map(p=>{
+                const doc=words(p);
+                const matches=[...doc].filter(w=>query.has(w)).length;
+                return matches/Math.sqrt(Math.max(query.size,1)*doc.size);
+            }));
+            if(score>0)scores.push([score,kind]);
+        }
+        scores.sort((a,b)=>b[0]-a[0]);
+        const intent=scores.find(x=>['price','time','area','contact'].includes(x[1]));
+        if(intent)return intent[1];
+        if(specific.length===1)return services.find(s=>s.name===specific[0]);
+        if(!scores.length || /\b(no|not|never|without)\b/i.test(text))return null;
+        const patterns={repair:/repair|leak/i,replacement:/replacement|re-roof/i,
+            inspection:/inspect/i,maintenance:/maintenance/i,gutter:/gutter/i};
+        return services.find(s=>patterns[scores[0][1]]?.test(s.name));
+    }
+    function say(text,who='Assistant'){
+        const line=document.createElement('p');
+        line.textContent=who+' · '+text;
+        log.append(line);
+        while(log.children.length>8)log.firstElementChild.remove();
+        log.scrollTop=log.scrollHeight;
+    }
+    function ask(){
+        const question=input.value.trim();
+        if(!question)return;
+        input.value='';
+        say(question,'You');
+        const zip=question.match(/\b[0-9]{5}\b/)?.[0];
+        if(zip){
+            const area=document.getElementById('guide-zip');
+            area.value=zip;
+            area.dispatchEvent(new Event('input'));
+            if(!areas.includes(zip))return say('That ZIP code is outside the listed coverage area.');
+            say('We cover '+zip+'.');
+        }
+        const response=classify(question);
+        const answers={
+            price:'The contractor sets the price after reviewing the project. Use the form to request a quote.',
+            time:'Submitting the form requests follow-up. It does not confirm a time.',
+            area:'The listed ZIP codes are '+areas.join(', ')+'.',
+            contact:'Use the contact details on this page or request a follow-up through the form.'
+        };
+        if(typeof response==='string')return say(answers[response]);
+        if(!response)return say('Available services include '+services.map(s=>s.name).join(', ')+'. Choose one below or ask about a specific service.');
+        say('A possible match is '+response.name+'. Review it before sending your request.');
+        const use=document.createElement('button');
+        use.type='button';use.textContent='Select '+response.name;
+        use.onclick=()=>{
+            const value=document.getElementById('guide-zip').value;
+            if(!areas.includes(value)){
+                say('Enter a covered project ZIP code below, then select your service.');
+                document.getElementById('guide-zip').focus();
+                return;
+            }
+            document.getElementById('check-area').click();
+            const match=[...document.querySelectorAll('#choices button')].find(b=>b.textContent===response.name);
+            if(match)match.click();
+        };
+        log.append(use);log.scrollTop=log.scrollHeight;
+    }
+    document.getElementById('chat-send').onclick=ask;
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ask()}});
+}
+</script>

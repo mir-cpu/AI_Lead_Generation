@@ -1,5 +1,5 @@
 """Business schema and authenticated contractor API (USD amounts in integer cents)."""
-import hmac, re, uuid
+import hmac, re, uuid, os
 from urllib.parse import urlsplit
 from flask import jsonify, request
 
@@ -265,11 +265,15 @@ def register(app,d,current):
         paid={r["contractor_id"]:int(r["paid"]) for r in db.run("""SELECT b.contractor_id,
               SUM(p.amount_cents) AS paid FROM stripe_receipts p JOIN lead_reservations b
               ON b.lead_id=p.lead_id WHERE b.month=? GROUP BY b.contractor_id""",(month,)).fetchall()}
+        import jobber_auth
         contractors = []
         for row in rows:
             used, count = totals.get(row["id"], (0,0))
             remaining = max(0, row["monthly_budget_cents"] - used)
-            contractors.append(dict(row, paid_cents=paid.get(row["id"],0), demo_used=used, demo_count=count,
+            connection=None
+            if db.pg and os.getenv("KHADIJA_JOBBER")=="1" and jobber_auth.target(row["id"]):
+                connection="connected" if jobber_auth.connected(db,row["id"]) else "available"
+            contractors.append(dict(row, jobber=connection, paid_cents=paid.get(row["id"],0), demo_used=used, demo_count=count,
                                     demo_remaining=remaining,
                                     demo_capacity=remaining // row["lead_price_cents"]))
         # Group by date of capture, regardless of when a later status edit happened.

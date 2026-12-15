@@ -1,5 +1,5 @@
 # Khadija AI | Engineering handover
-14 December 2026 • Review build • Production approval outstanding
+15 December 2026 • Review build • Production approval outstanding
 
 This package covers the contractor-specific lead workflow. The client diagram also describes a managed marketing service. That service still requires development, account connections and operating approval. Do not present this build as an unattended production service.
 
@@ -32,11 +32,11 @@ Open http://127.0.0.1:8055/login and use the temporary sign-in details in the co
 | Authority and backlinks | Referral traffic counts for tagged URLs | Link inventory, quality evaluation, outreach approval and monitoring remain open. |
 | Google Ads | Tagged paid-search counts and a low-conversion prompt | Campaign account access, attribution, bid management, creative testing and spend authorization remain open. No ads run here. |
 | Conversion analytics | Form starts, views, submissions, click counts, optional CTA test, cost and ROI estimates | Reconcile with real acquisition costs. Expand tests to forms and offers. Event counts can include bots and repeat visits. |
-| Site health | /healthz and automated regression suite | External availability, speed and error monitoring, alert routing, maintenance and restore rehearsal remain open. |
+| Site health | Optional hourly HTTPS and form checks, Operations dashboard and automated regression suite | Provision the worker, route alerts, review maintenance and rehearse restore. |
 | Routing and billing | Single assigned contractor, consent, admin qualification, budget reservation, over-limit hold, reviewed delivery, SMS delivery checks and Stripe checkout controls | Verify Resend sender, Twilio number and opt-ins, Stripe test checkout and signed callbacks. Define refunds and reconciliation. No automatic delivery or recurring billing. |
-| Jobber | Scoped CSV export and optional API client creation with a short-lived token | Verify sample import. Verify API client creation in a test account. Production needs OAuth rotation, revocation, cross-lead deduplication and project data synchronization. |
+| Jobber | Scoped CSV export and optional API client creation with a short-lived token | Verify sample import. Verify API client creation in a test account. OAuth, PKCE, account binding and encrypted token rotation are implemented. Verify with Jobber, handle provider revocation, deduplicate across leads and synchronize project data. |
 | Booking and calls | Configurable booking link after submission and phone-link clicks | Supply contractor calendar URLs. Appointment creation, call outcomes and telephony reporting need separate integrations. |
-| Homeowner chat | Guided ZIP and service selection prefill the quote form | Conversational AI qualification, escalation and review remain open. |
+| Homeowner chat | Local conversational service suggestions and ZIP checks prefill the quote form | Add escalation if requested. Admin approval controls qualification. |
 
 ## Optional settings
 
@@ -51,11 +51,11 @@ Keep secrets in the service secret store. No credentials are distributed with th
 
 ## Growth review and provider pilot
 
-Reports flags growth issues and supports optional local AI prioritization. See RELEASE.md for the pilot instructions. No recurring worker or live service is enabled by this package.
+Reports flags growth issues and supports optional local AI prioritization. See RELEASE.md for the pilot instructions. The optional worker in operations.py can run hourly monitoring and daily prioritization. No recurring worker or live service is enabled by this package.
 
 ## Release gate
 
-64 automated tests passed separately on disposable PostgreSQL and SQLite. Provider behavior was simulated. Local Edge checks exercised homeowner service selection and admin navigation using fictional data. No live contractor messages, ad purchases or payments were made during this release work.
+68 automated tests passed separately on disposable PostgreSQL and SQLite. Provider behavior was simulated. Local Edge checks exercised homeowner service selection and admin navigation using fictional data. No live contractor messages, ad purchases or payments were made during this release work.
 
 The release branch is release/khadija-integrations-20261214. Production remains separate. Review the diff, verify the database plan and expiration, back up and restore to staging, and rehearse startup with live actions disabled. Confirm consent text, provider costs, permissions, monitoring and rollback with the owner. Test end to end with authorized recipients. Obtain approval before merging or changing Render. Never run database-reset tests on staging or production.
 

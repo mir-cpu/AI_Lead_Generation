@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Jobber connection</title>
+<style>body{font:18px system-ui;color:#06382d;margin:12vh auto;max-width:36em;padding:2em}</style>
+<h1>Khadija AI · Jobber</h1><p id="result" role="status">Verifying your account…</p>
+<a href="/dashboard">Return to dashboard</a>
+<script>
+const params=new URLSearchParams(location.search);
+history.replaceState(null,'',location.pathname);
+const result=document.getElementById('result');
+if(!params.get('code')||!params.get('state')) result.textContent='Authorization canceled or incomplete.';
+else fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({state:params.get('state'),code:params.get('code')})})
+.then(r=>r.json()).then(data=>result.textContent=data.connected?'Jobber connected.':data.error)
+.catch(()=>result.textContent='Connection unconfirmed. Return to the dashboard to check the account.');
+</script></html>

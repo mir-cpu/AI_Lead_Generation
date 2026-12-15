@@ -58,3 +58,21 @@ Reports evaluates six categories using current monthly counts and published cont
 ### Restricted Twilio credentials
 
 For US1 use TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET with message create and read permissions in place of TWILIO_AUTH_TOKEN. Keep TWILIO_ACCOUNT_SID, TWILIO_FROM and KHADIJA_SMS_OPT_INS. A partial key pair disables the channel. Remove the account token when migrating. Leave KHADIJA_SMS off during the trial. Verify a preset message in Twilio first. The app sends custom alerts and requires an eligible sender and account.
+
+## December 15 release branch additions
+
+### Jobber OAuth
+
+For an approved HTTPS deployment use the exact redirect /oauth/jobber/callback under KHADIJA_PUBLIC_ORIGIN. For the existing Render hostname this is https://khadija-admin.onrender.com/oauth/jobber/callback. The route is unavailable until this release is deployed. Set JOBBER_CLIENT_ID, JOBBER_CLIENT_SECRET, JOBBER_VERSION, KHADIJA_JOBBER=1 and KHADIJA_JOBBER_OAUTH=1 in the intended service. Use a supported Jobber version. Enable account access and only required client creation scopes. Keep refresh rotation enabled. The provider reference is https://developer.getjobber.com/docs/building_your_app/app_authorization/ .
+
+Set JOBBER_ACCOUNTS to a JSON object mapping contractor UUIDs to independently verified Jobber account IDs. A repeated account ID is rejected. Set JOBBER_ENCRYPTION_KEY to a new Fernet key in the secret manager. Generate one per environment in a trusted terminal with Python using cryptography.fernet.Fernet.generate_key(). Back it up separately from PostgreSQL. Replacing it requires reconnecting accounts. Remove legacy JOBBER_GRANTS from OAuth deployments. Do not disable OAuth mode while leaving pilot credentials active.
+
+Only in a test environment, activate the test contractor and use Dashboard > Connect Jobber. Authorize the mapped test account in the same browser session within ten minutes. The app checks the one-use state and PKCE verifier and confirms the Jobber account before storing encrypted credentials. Refresh happens on demand before an approved client transfer. The dashboard link indicates a stored connection, not proof of an unexpired grant. Validate a synthetic contact and a refresh cycle. Review the name split, check for duplicates in Jobber, and avoid the CSV if creation succeeded. For an uncertain result check Jobber before retrying. To disconnect use Unlink Jobber while the contractor is active, revoke the grant within Jobber, then remove the mapping. Provider disconnect events and automated cross-lead contact matching remain outstanding. Keep callback query strings out of log exports.
+
+### Operations and scheduled checks
+
+Operations lists provider configuration without displaying keys or contacts. For monitoring, use an approved worker connected to the same intended database. Set KHADIJA_PUBLIC_ORIGIN only when public indexing is approved. Run python operations.py for a single check or python operations.py --watch for hourly checks and a daily growth review. Only use one worker. The process probes the configured HTTPS origin and published contractor paths, saves latest response time and status, and checks for the expected form. No redirects are followed. Browser rendering, full uptime history and external alerting are not covered. Without the local AI model, rule-based checks remain available. No service or schedule has been provisioned on Render.
+
+### Homeowner assistance
+
+The in-browser assistant compares words with example topics, suggests available services, validates coverage and lets the visitor fill the quote form. It never submits a quote, changes a budget, or confirms an appointment. Questions stay in the current page. Qualification remains an admin decision.

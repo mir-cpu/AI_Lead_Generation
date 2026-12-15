@@ -174,7 +174,7 @@
         .hero > div {min-width:0;overflow-wrap:anywhere}
         #form-error {color:#9b211e;font-weight:600}
         #guide {margin-top:22px; padding:16px; background:white; border-radius:12px; color:#102f44}
-        #guide summary {cursor:pointer;font-weight:bold}
+        #chat-log{max-height:230px;overflow:auto;overflow-wrap:anywhere;background:#eff6f5;border-radius:10px;padding:0 12px} #guide summary {cursor:pointer;font-weight:bold}
         #guide button {margin-top:8px}
     </style>
 </head>
@@ -225,7 +225,8 @@
             <p>✓ {{ service.name }}</p>
         {% endfor %}
         <details id="guide">
-            <summary>Need help choosing a service?</summary>
+            <summary>Ask about your roofing project</summary>
+            {% include 'landing/assistant.html' %}
             <p>Check your ZIP code and choose a service. You can review everything before sending.</p>
             <label for="guide-zip">Project ZIP code</label>
             <input id="guide-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code">

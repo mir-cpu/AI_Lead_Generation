@@ -1,6 +1,7 @@
 """Isolated rehearsal. Never import this module into the production app."""
 import base64
 import os
+os.environ.pop("KHADIJA_JOBBER_OAUTH",None)
 os.environ.pop("KHADIJA_JOBBER",None)
 os.environ.pop("KHADIJA_HOSTED_AI",None)
 os.environ.pop("KHADIJA_LIVE_EMAIL",None)

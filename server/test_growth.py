@@ -71,3 +71,17 @@ class GrowthTests(unittest.TestCase):
             self.assertEqual(data["Other / untagged"]["view"],3)
             self.assertEqual(len(data),3)
             self.assertEqual(data["CTA A / "+self.page["version_id"]]["view"],1)
+
+    @patch("operations.probe",return_value=(200,1,125))
+    def test_operations(self,probe):
+        import operations
+        import test_business
+        self.assertEqual(self.public.get("/api/operations").status_code,401)
+        with patch.dict("os.environ",KHADIJA_PUBLIC_ORIGIN="https://example.test",
+                        JOBBER_CLIENT_SECRET="never-render-this"):
+            with test_business.srv.app.app_context():
+                operations.monitor(test_business.srv.d())
+            r=self.admin.get("/api/operations")
+            self.assertNotIn("never-render-this",r.text)
+            self.assertIn(self.page["public_url"],[s["path"] for s in r.json["sites"]])
+            self.assertEqual(probe.call_count,2)

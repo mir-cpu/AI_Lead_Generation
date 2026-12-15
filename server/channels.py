@@ -1,4 +1,5 @@
 """Manual contractor notifications and per-lead Stripe Checkout. Off by default."""
+import jobber_auth
 import jobber
 import base64
 import hmac
@@ -50,6 +51,8 @@ def configured(db,kind):
             twilio_credentials(os.getenv("TWILIO_ACCOUNT_SID",""))
         except ValueError:
             return False
+    if kind=="jobber" and jobber_auth.enabled():
+        return bool(os.getenv("JOBBER_ACCOUNTS") and os.getenv("JOBBER_VERSION"))
     keys={"jobber":("JOBBER_GRANTS","JOBBER_VERSION"),"sms":("TWILIO_ACCOUNT_SID","TWILIO_FROM","KHADIJA_SMS_OPT_INS"),
           "checkout":("STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET")}
     return all(os.getenv(k) for k in keys[kind])
@@ -127,7 +130,7 @@ def details(db,lid):
             if phone:
                 actions[kind]=dict(to=phone,body=f"Khadija: New qualified roofing request {lid[:8]}. Check with your lead coordinator. Reply STOP to opt out.")
         elif kind=="jobber":
-            preview=jobber.preview(row)
+            preview=jobber.preview(row,db)
             if preview:
                 actions[kind]=preview
         elif re.fullmatch(r"[^@\s,]+@[^@\s,]+\.[^@\s,]+",row["contact_email"]):
@@ -185,12 +188,13 @@ def register(app,d,current):
             if kind=="sms":
                 external,url=sms(action["to"],action["body"]),None
             elif kind=="jobber":
-                external,url=jobber.create(row["contractor_id"],action),None
+                external,url=jobber.create(row["contractor_id"],action,db),None
             else:
                 external,url=checkout(row)
             if not external:
                 raise ValueError()
         except Exception:
+            db.c.rollback()
             db.run("UPDATE contractor_actions SET state='Needs review' WHERE lead_id=? AND kind=?",(lid,kind))
             db.commit()
             return jsonify(error="Check the provider before retrying. No automatic retry."),502

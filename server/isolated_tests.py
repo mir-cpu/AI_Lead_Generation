@@ -1,5 +1,6 @@
 """One disposable database per test process, including unittest discovery."""
 import os
+os.environ.pop("KHADIJA_JOBBER_OAUTH",None)
 for key in ("TWILIO_API_KEY_SID","TWILIO_API_KEY_SECRET","TWILIO_AUTH_TOKEN"):
     os.environ.pop(key,None)
 os.environ.pop("KHADIJA_JOBBER",None)

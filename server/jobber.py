@@ -1,4 +1,5 @@
 """Manual Jobber client creation with short-lived, contractor-scoped OAuth grants."""
+import jobber_auth
 import http.client
 import json
 import os
@@ -17,8 +18,12 @@ def grant(cid):
     return None
 
 
-def preview(row):
-    auth=grant(row["contractor_id"])
+def preview(row,db):
+    if jobber_auth.enabled():
+        account=jobber_auth.connected(db,row["contractor_id"])
+        auth={"account":account} if account else None
+    else:
+        auth=grant(row["contractor_id"])
     names=row["customer_name"].split(None,1)
     if auth and len(names)==2:
         return dict(account=auth["account"],company=row["name"],first=names[0],
@@ -42,8 +47,8 @@ def graphql(token,query,variables):
         conn.close()
 
 
-def create(cid,action):
-    auth=grant(cid)
+def create(cid,action,db=None):
+    auth=jobber_auth.access(db,cid) if jobber_auth.enabled() else grant(cid)
     if not auth or auth["account"]!=action["account"]:
         raise ValueError("Grant changed")
     token=auth["access_token"]

@@ -10,7 +10,7 @@ details{border-block:1px solid #dae7df;margin:14px 0;padding:12px 0}summary{colo
 .row{flex-wrap:wrap;gap:10px}.row>*{min-width:0}button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){.row.actions button{flex:1 0 40%}.row select{width:100%}aside{min-width:0}}
 </style></head><body><div class="app"><aside><div class="brand"><svg viewBox="0 0 120 55" width="110" height="50" aria-hidden="true"><path d="M5 48 53 8 103 48 89 48 53 19 18 48ZM67 8 115 48 104 48 60 12Z" fill="#e0bb69"/></svg>KHADIJA INC.<small>AI Lead Generation Platform</small></div><nav id="nav" aria-label="Modules"></nav></aside><main id="view"></main></div><script>
-'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports'])button(name,nav,()=>render(name));
+'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports','Operations'])button(name,nav,()=>render(name));
 function renderGrowth(d){
     const panel=el('section','',view,'card');
     el('h2','Traffic and conversion',panel);
@@ -76,7 +76,26 @@ function renderGrowth(d){
     }
 }
 
-async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if (name === 'Landing Pages') {
+async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if(name==='Operations'){
+    const data=await api('/api/operations');
+    if(token!==epoch)return;
+    msg.textContent='Configuration only. Confirm delivery and payments separately with each provider.';
+    const grid=el('div','',view,'generation-options');
+    for(const [label,value] of Object.entries(data.services)){
+        const box=el('section','',grid,'card');
+        el('h3',label,box);el('p',value,box);
+    }
+    const section=el('section','',view,'card');
+    el('h2','Latest site checks',section);
+    if(!data.sites.length)el('p','No worker results available. Check the public origin and worker settings.',section,'muted');
+    for(const site of data.sites){
+        const stale=Date.now()-Date.parse(site.checked)>7200000;
+        el('strong',site.path+' · '+(stale?'Stale':site.ready?'Passed':'Needs review'),section);
+        el('p',(site.status?'HTTP '+site.status:'Connection failed')+' · '+site.latency_ms+' ms · '+site.checked,section,'muted');
+    }
+    return;
+}
+if (name === 'Landing Pages') {
     await renderLandingPages(token, msg);
     return;
 }if(!['Dashboard','Contractors','Leads','Reports'].includes(name)){msg.textContent='This module is not yet available.';return}const d=await api('/api/dashboard');if(token!==epoch)return;msg.textContent='Database records • '+d.month+' (UTC)';if(name==='Reports'){
@@ -281,7 +300,20 @@ for (const lead of leads) {
     };
 }
 applyFilters();
-return}const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Published pages',d.published],['Leads this month',d.activity.received],['Reserved this month',money(d.contractors.reduce((s,c)=>s+c.demo_used,0))],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Paid','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.paid_cents,c.lead_price_cents])el('td',money(x),row);button('Edit',el('td','',row),()=>edit(c),'secondary')}if(!d.contractors.length)el('p','No contractors yet.',card)}catch(e){if(token===epoch)msg.textContent=e.message}}
+return}const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Published pages',d.published],['Leads this month',d.activity.received],['Reserved this month',money(d.contractors.reduce((s,c)=>s+c.demo_used,0))],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Paid','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.paid_cents,c.lead_price_cents])el('td',money(x),row);const actions=el('td','',row);
+button('Edit',actions,()=>edit(c),'secondary');
+if(c.jobber && c.status==='active'){
+    const linked=c.jobber==='connected';
+    const connect=button(linked?'Unlink Jobber':'Connect Jobber',actions,async()=>{
+        if(linked && !confirm('Remove local access for '+c.name+'? Also revoke access in Jobber.'))return;
+        connect.disabled=true;
+        try{
+            const data=await api('/api/contractors/'+encodeURIComponent(c.id)+'/jobber-connect','POST',{disconnect:linked});
+            if(data.removed)await render('Dashboard');
+            else location.assign(data.url);
+        }catch(e){msg.textContent=e.message;connect.disabled=false}
+    },'secondary');
+}}if(!d.contractors.length)el('p','No contractors yet.',card)}catch(e){if(token===epoch)msg.textContent=e.message}}
 
 async function renderLandingPages(token, msg) {
 

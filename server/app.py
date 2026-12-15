@@ -5,6 +5,8 @@ Production:  gunicorn app:app      (set DATABASE_URL, KHADIJA_SECURE_COOKIES=1, 
 import base64, getpass, hashlib, hmac, os, secrets, sqlite3, struct, sys, time
 from flask import Flask, Response, g, jsonify, redirect, request, send_file
 from werkzeug.middleware.proxy_fix import ProxyFix
+import jobber_auth
+import operations
 from business import init_business, register
 from landing_pages import (
     init_landing_pages,
@@ -62,6 +64,8 @@ with app.app_context():
     init_db(d())
     init_business(d())
     init_landing_pages(d())
+    jobber_auth.init(d())
+    operations.init(d())
 
 def audit(db, email, event, ip):
     db.run("INSERT INTO audit VALUES(?,?,?,?)", (time.time(), email, event, ip)); db.commit()
@@ -151,6 +155,8 @@ def generation_options():
     return {"hosted":ai_copy.hosted_enabled()}
 
 growth.register(app,d,current)
+jobber_auth.register(app,d,current)
+operations.register(app,d,current)
 growth.search_routes(app,d)
 @app.after_request
 def headers(r):
