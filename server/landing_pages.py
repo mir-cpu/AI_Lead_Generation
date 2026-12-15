@@ -1,4 +1,6 @@
 import json
+import provider_metrics
+import appointments
 import growth
 from delivery import init_delivery, register_delivery, prepare
 import ai_copy
@@ -480,7 +482,7 @@ def register_landing_pages(app, d, current):
 
         return render_template(
             "landing/roofing.html",
-            experiment=growth.experiment_enabled(row["cid"]), public_origin=growth.public_origin(), public_slug=slug,
+            experiment=growth.experiment_enabled(row["cid"]), tracking_phone=provider_metrics.phone(row['cid']), slots=appointments.available(d(),row["cid"]), public_origin=growth.public_origin(), public_slug=slug,
             live_version=row["live_id"], booking_url=growth.booking(row["cid"]),
             consent_text=consent_text(json.loads(row["content_json"])["company"]["name"]),
             **json.loads(row["content_json"])
@@ -603,6 +605,9 @@ def register_landing_pages(app, d, current):
             return jsonify(ok=True)
         db.run("INSERT INTO quote_permissions(lead_id,captured_at,wording) VALUES(?,?,?)",
                (lead_id,now,consent_text(content["company"]["name"])))
+        if body.get("slot") and not appointments.reserve(db,row["id"],lead_id,body["slot"]):
+            db.c.rollback()
+            return jsonify(error="This time is unavailable. Choose another time or leave it blank."),409
         prepare(db, lead_id, row["id"], now)
         growth.count(db,row["id"],"quote",row["vid"])
         db.commit()

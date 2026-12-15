@@ -13,9 +13,13 @@ import growth
 import growth_review
 import jobber_auth
 import live_mail
+import provider_metrics
+import scheduled_copy
 
 
 def init(db):
+    provider_metrics.init(db)
+    scheduled_copy.init(db)
     db.run("""CREATE TABLE IF NOT EXISTS site_checks(
         path TEXT PRIMARY KEY, checked TEXT NOT NULL, status INTEGER NOT NULL,
         latency_ms INTEGER NOT NULL, ready INTEGER NOT NULL)""")
@@ -107,10 +111,13 @@ def run():
             with app.app.app_context():
                 db=app.d()
                 monitor(db)
+                provider_metrics.sync(db)
                 today=datetime.now(timezone.utc).date()
                 if last_review!=today:
                     result=growth_review.review(db,run=True)
                     print("Reviewed active contractors",len(result),flush=True)
+                    for cid,review in result.items():
+                        scheduled_copy.draft(db,cid,review["checks"])
                     last_review=today
         except Exception:
             if not args.watch:

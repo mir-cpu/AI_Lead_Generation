@@ -181,6 +181,13 @@ def register(app,d,current):
         action=actions.get(kind)
         if not action or action.get("state") or request.get_json(silent=True)!=action:
             return jsonify(error="Refresh this lead and review eligibility."),409
+        if kind=="jobber":
+            duplicate=db.run("""SELECT 1 FROM contractor_actions a
+                JOIN leads l ON l.id=a.lead_id JOIN quote_details q ON q.lead_id=l.id
+                WHERE a.kind='jobber' AND l.contractor_id=? AND lower(q.email)=lower(?) LIMIT 1""",
+                (row["contractor_id"],action["email"])).fetchone()
+            if duplicate:
+                return jsonify(error="This email already has a Jobber attempt for this contractor. Check Jobber first."),409
         db.run("""INSERT INTO contractor_actions(lead_id,kind,actor,created,state)
                   VALUES(?,?,?,?,'Pending')""",(lid,kind,user["email"],time.time()))
         db.commit()
@@ -224,6 +231,14 @@ def register(app,d,current):
                                                 os.environ["STRIPE_WEBHOOK_SECRET"])
         except (ValueError,stripe.SignatureVerificationError,KeyError):
             return "",400
+        if event["type"]=="checkout.session.expired":
+            expired=event["data"]["object"]
+            if bool(event["livemode"])!=os.environ["STRIPE_SECRET_KEY"].startswith(("sk_live_","rk_live_")):
+                return "",400
+            db.run("""UPDATE contractor_actions SET state='Expired',checkout_url=NULL
+                WHERE external_id=? AND kind='checkout' AND state='Awaiting payment'""",(expired["id"],))
+            db.commit()
+            return "",200
         if event["type"]!="checkout.session.completed":
             return "",200
         s=event["data"]["object"]

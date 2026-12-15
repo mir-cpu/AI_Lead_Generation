@@ -7,6 +7,7 @@ from flask import Flask, Response, g, jsonify, redirect, request, send_file
 from werkzeug.middleware.proxy_fix import ProxyFix
 import jobber_auth
 import operations
+import appointments
 from business import init_business, register
 from landing_pages import (
     init_landing_pages,
@@ -66,6 +67,7 @@ with app.app_context():
     init_landing_pages(d())
     jobber_auth.init(d())
     operations.init(d())
+    appointments.init(d())
 
 def audit(db, email, event, ip):
     db.run("INSERT INTO audit VALUES(?,?,?,?)", (time.time(), email, event, ip)); db.commit()
@@ -157,6 +159,7 @@ def generation_options():
 growth.register(app,d,current)
 jobber_auth.register(app,d,current)
 operations.register(app,d,current)
+appointments.register(app,d)
 growth.search_routes(app,d)
 @app.after_request
 def headers(r):

@@ -70,6 +70,14 @@ def register_delivery(app, d, current):
             JOIN quote_details q ON q.lead_id=l.id WHERE l.id=?""",(lid,)).fetchone()
         if not row:
             return jsonify(error="No drafts for this request."),404
+        meeting=d().run("SELECT starts,state FROM appointments WHERE lead_id=?",(lid,)).fetchone()
+        scheduling="No appointment has been scheduled."
+        if meeting:
+            from datetime import datetime,timezone
+            when=datetime.fromtimestamp(meeting["starts"],timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            scheduling=f"Appointment for {when} · {meeting['state']}."
+            if meeting["state"]=="Requested":
+                scheduling+=" This time still needs confirmation."
         attempts={a["kind"]:a["state"] for a in d().run(
             "SELECT kind,state FROM email_attempts WHERE lead_id=?",(lid,)).fetchall()}
         _,actions=channels.details(d(),lid)
@@ -78,11 +86,11 @@ def register_delivery(app, d, current):
             amount_cents=row["amount_cents"], messages=[
                 dict(kind="Contractor", to=row["recipients"], subject="New roofing quote request",
                      body=(f"Reference {lid}\n{row['service']} in {row['zip']}\n"
-                           f"{row['customer_name']}\n{row['phone']}\n{row['email']}\n\n{row['message']}")),
+                           f"{row['customer_name']}\n{row['phone']}\n{row['email']}\n\n{row['message']}\n\n{scheduling}")),
                 dict(kind="Customer", to=row["email"], subject="Your roofing request was received",
                      body=(f"Hello {row['customer_name']},\n\nWe saved your {row['service']} request "
                            f"for {row['company']}. Our team will review it before follow-up. "
-                           f"No appointment has been scheduled.\n\nReference {lid}"))])
+                           f"{scheduling}\n\nReference {lid}"))])
 
     live_mail.register(app,d,current,drafts)
     channels.register(app,d,current)

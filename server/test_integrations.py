@@ -48,6 +48,12 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(self.admin.post(url,json=item,headers=self.headers).status_code,409)
             self.assertEqual(graphql.call_count,2)
             self.assertEqual(actions()["jobber"]["state"],"Client created")
+            self.change(monthly_budget_cents=15000)
+            another=self.quote("Casey Other")
+            self.qualify(another)
+            other=self.admin.get(another+"/drafts").json["actions"]["jobber"]
+            self.assertEqual(self.admin.post(another+"/contractor/jobber",json=other,headers=self.headers).status_code,409)
+            self.assertEqual(graphql.call_count,2)
 
     @patch("channels.sms",return_value="SM"+"1"*32)
     @patch("channels.message_status",return_value="Delivered")

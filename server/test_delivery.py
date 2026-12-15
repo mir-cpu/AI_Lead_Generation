@@ -211,6 +211,11 @@ class DeliveryTests(unittest.TestCase):
                 return self.public.post("/stripe/webhook",data=payload,content_type="application/json",
                     headers={"Stripe-Signature":"t="+t+",v1="+sig}).status_code
             self.assertEqual(self.public.post("/stripe/webhook",json={}).status_code,400)
+            event["type"]="checkout.session.expired"
+            self.assertEqual(notify(5000),200)
+            self.assertEqual(actions()["checkout"]["state"],"Expired")
+            self.assertIsNone(actions()["checkout"]["checkout_url"])
+            event["type"]="checkout.session.completed"
             self.assertEqual(notify(1),400)
             self.assertEqual(notify(5000),200)
             self.assertEqual(notify(5000),200)

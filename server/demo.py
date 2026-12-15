@@ -1,6 +1,10 @@
 """Isolated rehearsal. Never import this module into the production app."""
 import base64
 import os
+os.environ.pop("KHADIJA_AUTO_DRAFT_IDS",None)
+os.environ.pop("KHADIJA_REFERRAL_SITES",None)
+os.environ.pop("KHADIJA_AD_ACCOUNTS",None)
+os.environ.pop("KHADIJA_CALL_NUMBERS",None)
 os.environ.pop("KHADIJA_JOBBER_OAUTH",None)
 os.environ.pop("KHADIJA_JOBBER",None)
 os.environ.pop("KHADIJA_HOSTED_AI",None)

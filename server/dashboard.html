@@ -10,7 +10,7 @@ details{border-block:1px solid #dae7df;margin:14px 0;padding:12px 0}summary{colo
 .row{flex-wrap:wrap;gap:10px}.row>*{min-width:0}button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){.row.actions button{flex:1 0 40%}.row select{width:100%}aside{min-width:0}}
 </style></head><body><div class="app"><aside><div class="brand"><svg viewBox="0 0 120 55" width="110" height="50" aria-hidden="true"><path d="M5 48 53 8 103 48 89 48 53 19 18 48ZM67 8 115 48 104 48 60 12Z" fill="#e0bb69"/></svg>KHADIJA INC.<small>AI Lead Generation Platform</small></div><nav id="nav" aria-label="Modules"></nav></aside><main id="view"></main></div><script>
-'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports','Operations'])button(name,nav,()=>render(name));
+'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports','Appointments','Operations'])button(name,nav,()=>render(name));
 function renderGrowth(d){
     const panel=el('section','',view,'card');
     el('h2','Traffic and conversion',panel);
@@ -22,6 +22,16 @@ function renderGrowth(d){
         bar.max=100;bar.value=Math.min(100,pct);bar.setAttribute('aria-label',c.name+' monthly budget used');
         el('span',' '+pct+'% reserved · '+money(c.demo_remaining)+' available',panel);
         const review=d.review?.[c.id];
+        const providers=review?.providers||{};
+        for(const [key,v] of Object.entries(providers)){
+            el('h4',key==='ads'?'Google Ads · account month':'Twilio · inbound calls this month',panel);
+            if(v.error)el('p','Sync failed. Check account mapping and provider permissions.',panel);
+            else if(key==='ads'){
+                el('p',v.clicks+' clicks · '+v.cost+' '+v.currency+' spend · '+v.conversions+' attributed conversions',panel);
+                if(v.review.length)el('p','Campaign IDs to review · '+v.review.join(', '),panel);
+            }else el('p',v.inbound+' inbound · '+v.completed+' completed · '+v.seconds+' seconds total',panel);
+            el('small','Last sync attempt '+v.checked,panel);
+        }
         if(review && Object.keys(review.checks).length){
             const group=el('details','',panel);
             el('summary','Growth review · '+Object.keys(review.checks).length+' checks',group);
@@ -76,7 +86,48 @@ function renderGrowth(d){
     }
 }
 
-async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if(name==='Operations'){
+async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if(name==='Appointments'){
+    const contractors=await api('/api/contractors');
+    if(token!==epoch)return;
+    msg.textContent='Times use this device’s time zone. Confirm only after qualification. Contact the homeowner separately about changes.';
+    const card=el('section','',view,'card');
+    if(!contractors.length){el('p','Add a contractor first.',card);return}
+    const who=el('select','',card);
+    who.setAttribute('aria-label','Contractor');
+    for(const c of contractors)el('option',c.name+' · '+c.status,who).value=c.id;
+    const label=el('label',' Offer a 30-minute appointment ',card);
+    const time=el('input','',label);time.type='datetime-local';time.step='1800';
+    const add=button('Add time',card,()=>change({action:'open',starts:Math.floor(time.valueAsNumber/1000)+new Date(time.value).getTimezoneOffset()*60}));
+    const notice=el('p','',card,'muted');notice.setAttribute('role','status');
+    const list=el('div','',card);
+    const endpoint=()=>'/api/contractors/'+encodeURIComponent(who.value)+'/appointments';
+    let sequence=0;
+    async function change(data){
+        try{await api(endpoint(),'POST',data);await load()}
+        catch(error){notice.textContent=error.message}
+    }
+    async function load(){
+        const current=++sequence;
+        list.replaceChildren();notice.textContent='Loading…';
+        add.disabled=contractors.find(c=>c.id===who.value).status!=='active';
+        try{
+            const rows=await api(endpoint());
+            if(current!==sequence)return;
+            notice.textContent=rows.length?'Upcoming appointments and the last 24 hours':'No times scheduled.';
+            for(const r of rows){
+                const line=el('section','',list,'card');
+                el('strong',new Date(r.starts*1000).toLocaleString()+' · '+r.state,line);
+                if(r.customer_name)el('p',[r.customer_name,r.service,r.stage].join(' · '),line);
+                if(r.state==='Requested' && r.stage==='Qualified')button('Confirm',line,()=>change({action:'confirm',id:r.id}));
+                if(r.state!=='Canceled')button('Cancel',line,()=>{
+                    if(confirm('Cancel this time? No message will be sent.'))change({action:'cancel',id:r.id,previous:r.state});
+                },'secondary');
+            }
+        }catch(e){notice.textContent=e.message}
+    }
+    who.onchange=load;await load();return;
+}
+if(name==='Operations'){
     const data=await api('/api/operations');
     if(token!==epoch)return;
     msg.textContent='Configuration only. Confirm delivery and payments separately with each provider.';

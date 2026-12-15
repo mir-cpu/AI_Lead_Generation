@@ -4,6 +4,7 @@ import json
 import os
 from datetime import datetime, timezone
 import growth
+import provider_metrics
 
 
 def checks(metrics,content,capacity):
@@ -17,7 +18,7 @@ def checks(metrics,content,capacity):
         result["Content"]="Review service descriptions and homeowner questions before republishing."
     if content and (not growth.public_origin() or not content.get("seo",{}).get("description")):
         result["SEO"]="Check the approved site origin, sitemap and page description."
-    if not sources.get("Referral",{}).get("view"):
+    if not any(k.startswith("Referral") and v.get("view") for k,v in sources.items()):
         result["Authority"]="No tagged referral visits this month. Check links and tracking on local listings."
     if not capacity:
         result["Ads"]="No remaining lead capacity. Review active campaigns before spending more."
@@ -58,6 +59,7 @@ def review(db,run=False):
     today=datetime.now(timezone.utc).date().isoformat()
     month=today[:7]
     traffic=growth.summary(db,month)
+    monthly=provider_metrics.report(db,month)
     from delivery import summary
     reserved=summary(db,month)
     rows=db.run("""SELECT c.id,c.monthly_budget_cents,c.lead_price_cents,v.content_json
@@ -74,6 +76,15 @@ def review(db,run=False):
         remaining=max(0,row["monthly_budget_cents"]-reserved.get(cid,(0,0))[0])
         content=json.loads(row["content_json"]) if row["content_json"] else {}
         options,signals=checks(traffic.get(cid,{}),content,remaining//row["lead_price_cents"])
+        sites=growth.partners(cid)
+        inactive=[s for s in sites if not traffic.get(cid,{}).get("Referral / "+s,{}).get("view")]
+        if inactive:
+            options["Authority"]="Check tagged listings without recorded visits: "+", ".join(inactive)
+        providers=monthly.get(cid,{})
+        if providers.get("ads",{}).get("review") and "Ads" not in options:
+            options["Ads"]="Inspect campaigns with spend, ten or more clicks and no attributed conversions."
+        if providers.get("calls",{}).get("inbound",0)>0 and not providers["calls"]["completed"]:
+            options["Site"]="Check the tracked call route. No inbound calls completed."
         choice=history[cid]["priority"] if cid in history else None
         if run and choice not in options:
             try:
@@ -85,7 +96,7 @@ def review(db,run=False):
                      ON CONFLICT(contractor_id) DO UPDATE SET day=excluded.day,priority=excluded.priority""",
                      (cid,today,choice))
                 db.commit()
-        output[cid]=dict(checks=options,priority=choice if choice in options else None)
+        output[cid]=dict(providers=providers,checks=options,priority=choice if choice in options else None)
     return output
 
 

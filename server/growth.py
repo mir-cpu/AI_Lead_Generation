@@ -35,10 +35,24 @@ def booking(cid):
     return None
 
 
+def partners(cid):
+    import re
+    try:
+        names=json.loads(os.getenv("KHADIJA_REFERRAL_SITES","{}")).get(cid)
+        if isinstance(names,list):
+            return sorted({s for s in names[:50] if isinstance(s,str) and re.fullmatch(r"[a-z0-9.-]{3,100}",s)})
+    except (ValueError,AttributeError):
+        pass
+    return []
+
+
 def count(db, cid, event, version=None):
     medium = request.args.get("utm_medium","").lower()
     source = {"cpc":"Paid search","ppc":"Paid search","organic":"Organic",
               "email":"Email","referral":"Referral","social":"Social"}.get(medium,"Other / untagged")
+    ref=request.args.get("partner","").lower()
+    if medium=="referral" and ref in partners(cid):
+        source="Referral / "+ref
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     db.run("""INSERT INTO growth_counts(contractor_id,month,source,event,n)
               VALUES(?,?,?,?,1) ON CONFLICT(contractor_id,month,source,event)

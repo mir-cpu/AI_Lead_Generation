@@ -8,7 +8,7 @@
     {% if live_version and public_origin %}
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="{{ public_origin }}/roofing/{{ public_slug }}">
-    <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"RoofingContractor","name":company.name,"telephone":contact.phone,"areaServed":service_areas,"url":public_origin+"/roofing/"+public_slug}|tojson }}</script>
+    <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"RoofingContractor","name":company.name,"telephone":(tracking_phone or contact.phone),"areaServed":service_areas,"url":public_origin+"/roofing/"+public_slug}|tojson }}</script>
     {% else %}<meta name="robots" content="noindex,nofollow">{% endif %}
 
     <title>{{ seo.title }}</title>
@@ -196,9 +196,9 @@
         {% endif %}
     </div>
 
-    {% if contact.phone %}
-        <a href="tel:{{ contact.phone }}">
-            {{ contact.phone }}
+    {% if (tracking_phone or contact.phone) %}
+        <a href="tel:{{ (tracking_phone or contact.phone) }}">
+            {{ (tracking_phone or contact.phone) }}
         </a>
     {% endif %}
 </header>
@@ -297,6 +297,15 @@
 
             </select>
 
+            {% if slots %}
+            <label for="slot">Preferred appointment (optional, local time)</label>
+            <select id="slot">
+                <option value="">Arrange later</option>
+                {% for slot in slots %}<option value="{{ slot.id }}" data-start="{{ slot.starts }}"></option>{% endfor %}
+            </select>
+            <small>Allow 30 minutes. The contractor must confirm your time.</small>
+            <script>for(const opt of document.querySelectorAll('#slot [data-start]'))opt.textContent=new Date(Number(opt.dataset.start)*1000).toLocaleString()</script>
+            {% endif %}
             <label for="message">Project Description</label>
             <textarea id="message" rows="3"></textarea>
 
@@ -313,7 +322,7 @@
 
         <p id="confirmation" role="status" hidden>
             {% if live_version %}Your quote request was saved for review.
-            {% if booking_url %}<br><a id="book" rel="noopener noreferrer" target="_blank" href="{{ booking_url }}">Choose an appointment time</a>{% endif %}
+            {% if booking_url and not slots %}<br><a id="book" rel="noopener noreferrer" target="_blank" href="{{ booking_url }}">Choose an appointment time</a>{% endif %}
             {% else %}Demo completed successfully.
             No quotation request was sent or stored.{% endif %}
         </p>
@@ -363,8 +372,8 @@
 
     <h3>{{ company.name }}</h3>
 
-    {% if contact.phone %}
-        <p>{{ contact.phone }}</p>
+    {% if (tracking_phone or contact.phone) %}
+        <p>{{ (tracking_phone or contact.phone) }}</p>
     {% endif %}
 
     {% if contact.email %}
@@ -382,6 +391,8 @@
 <script>
     {% if live_version %}
     const medium = new URLSearchParams({utm_medium:new URLSearchParams(location.search).get('utm_medium') || ''});
+    const partner=new URLSearchParams(location.search).get('partner');
+    if(partner && /^[a-z0-9.-]{3,100}$/i.test(partner))medium.set('partner',partner);
     function recordEvent(kind){
         fetch(location.pathname+'/events/'+kind+'?'+medium,{method:'POST',headers:{'X-Khadija-Event':'1'},keepalive:true}).catch(()=>{});
     }
@@ -407,6 +418,7 @@
             submit.disabled = true;
             error.hidden = true;
             const body = {version: {{ live_version|tojson }}, consent: document.getElementById('consent').checked};
+            if(document.getElementById('slot'))body.slot=document.getElementById('slot').value;
             for (const field of ['name','email','phone','zip','service','message'])
                 body[field] = document.getElementById(field).value;
             try {

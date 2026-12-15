@@ -1,5 +1,5 @@
 # Khadija AI | Engineering handover
-15 December 2026 • Review build • Production approval outstanding
+15 December 2026 � Review build � Production approval outstanding
 
 This package covers the contractor-specific lead workflow. The client diagram also describes a managed marketing service. That service still requires development, account connections and operating approval. Do not present this build as an unattended production service.
 
@@ -27,15 +27,15 @@ Open http://127.0.0.1:8055/login and use the temporary sign-in details in the co
 
 | Workstream | Included in review build | Remaining for production |
 |---|---|---|
-| Dedicated pages and content | One page per contractor, local or optional hosted AI copy, template fallback, service and ZIP content, FAQs, version review and publication | Approve branding, claims and any real customer reviews. Scheduled refresh and geographic copy optimization remain open. |
+| Dedicated pages and content | One page per contractor, local or optional hosted AI copy, template fallback, service and ZIP content, FAQs, version review and publication | Approve branding, claims and any real customer reviews. Opt-in local drafts are available for review. Geographic copy optimization remains open. |
 | Search optimization | Configurable canonical URL, structured business data, sitemap, crawler policy | Verify ownership, crawlability and search performance. Automated ranking and keyword work remains open. |
-| Authority and backlinks | Referral traffic counts for tagged URLs | Link inventory, quality evaluation, outreach approval and monitoring remain open. |
-| Google Ads | Tagged paid-search counts and a low-conversion prompt | Campaign account access, attribution, bid management, creative testing and spend authorization remain open. No ads run here. |
+| Authority and backlinks | Approved referral tags, quote counts and inactive listing checks | Link inventory, quality evaluation, outreach approval and monitoring remain open. |
+| Google Ads | Optional Google Ads account-level spend, clicks, conversions and campaign review prompts | Campaign account access, attribution, bid management, creative testing and spend authorization remain open. No ads run here. |
 | Conversion analytics | Form starts, views, submissions, click counts, optional CTA test, cost and ROI estimates | Reconcile with real acquisition costs. Expand tests to forms and offers. Event counts can include bots and repeat visits. |
 | Site health | Optional hourly HTTPS and form checks, Operations dashboard and automated regression suite | Provision the worker, route alerts, review maintenance and rehearse restore. |
 | Routing and billing | Single assigned contractor, consent, admin qualification, budget reservation, over-limit hold, reviewed delivery, SMS delivery checks and Stripe checkout controls | Verify Resend sender, Twilio number and opt-ins, Stripe test checkout and signed callbacks. Define refunds and reconciliation. No automatic delivery or recurring billing. |
-| Jobber | Scoped CSV export and optional API client creation with a short-lived token | Verify sample import. Verify API client creation in a test account. OAuth, PKCE, account binding and encrypted token rotation are implemented. Verify with Jobber, handle provider revocation, deduplicate across leads and synchronize project data. |
-| Booking and calls | Configurable booking link after submission and phone-link clicks | Supply contractor calendar URLs. Appointment creation, call outcomes and telephony reporting need separate integrations. |
+| Jobber | Scoped CSV export and optional API client creation with a short-lived token | Verify sample import. Verify API client creation in a test account. OAuth, PKCE, account binding and encrypted token rotation are implemented. Verify with Jobber, handle provider revocation, check for existing remote contacts and synchronize project data. |
+| Booking and calls | Native appointment requests, reviewed confirmation, external link fallback and optional Twilio inbound call totals | Verify routing and live call records. External calendar sync and call-to-sale attribution remain open. |
 | Homeowner chat | Local conversational service suggestions and ZIP checks prefill the quote form | Add escalation if requested. Admin approval controls qualification. |
 
 ## Optional settings
@@ -51,11 +51,11 @@ Keep secrets in the service secret store. No credentials are distributed with th
 
 ## Growth review and provider pilot
 
-Reports flags growth issues and supports optional local AI prioritization. See RELEASE.md for the pilot instructions. The optional worker in operations.py can run hourly monitoring and daily prioritization. No recurring worker or live service is enabled by this package.
+Reports flags growth issues and supports optional local AI prioritization. See RELEASE.md for the pilot instructions. The optional worker in operations.py can run hourly monitoring, monthly campaign and call reporting, daily prioritization and unpublished content drafting. No recurring worker or live service is enabled by this package.
 
 ## Release gate
 
-68 automated tests passed separately on disposable PostgreSQL and SQLite. Provider behavior was simulated. Local Edge checks exercised homeowner service selection and admin navigation using fictional data. No live contractor messages, ad purchases or payments were made during this release work.
+74 automated tests passed separately on disposable PostgreSQL and SQLite. Provider behavior was simulated. Local Edge checks exercised service selection, appointment availability and admin navigation using fictional data. A real local model generated an unpublished second draft and the first version stayed public. No live contractor messages, ad purchases or payments were made during this release work.
 
 The release branch is release/khadija-integrations-20261214. Production remains separate. Review the diff, verify the database plan and expiration, back up and restore to staging, and rehearse startup with live actions disabled. Confirm consent text, provider costs, permissions, monitoring and rollback with the owner. Test end to end with authorized recipients. Obtain approval before merging or changing Render. Never run database-reset tests on staging or production.
 
