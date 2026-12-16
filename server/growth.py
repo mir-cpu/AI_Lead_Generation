@@ -144,6 +144,7 @@ def search_routes(app,d):
                 JOIN landing_page_versions v ON v.landing_page_id=p.id
                 WHERE c.status='active' AND p.status='published' AND v.is_published=1
                 ORDER BY c.slug""").fetchall()
+            ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+"/"
             for row in rows:
                 ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+"/roofing/"+row["slug"]
         return Response(ET.tostring(root,encoding="utf-8",xml_declaration=True),mimetype="application/xml")
@@ -153,5 +154,5 @@ def search_routes(app,d):
         origin=public_origin()
         body="User-agent: *\nDisallow: /\n"
         if origin:
-            body+="Allow: /roofing/\nAllow: /sitemap.xml\nSitemap: "+origin+"/sitemap.xml\n"
+            body+="Allow: /$\nAllow: /roofing/\nAllow: /sitemap.xml\nSitemap: "+origin+"/sitemap.xml\n"
         return Response(body,mimetype="text/plain")

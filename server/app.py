@@ -176,7 +176,7 @@ def healthz(): return "ok"                                      # for the host's
 @app.get("/login")
 def login_page(): return send_file(os.path.join(HERE, "login.html"))
 
-@app.get("/")
+@app.get("/admin")
 @app.get("/dashboard")
 def dashboard():                                                # THE gate: no valid session, no dashboard bytes
     if not current(): return redirect("/login")

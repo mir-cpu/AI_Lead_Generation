@@ -87,3 +87,23 @@ class PortalTests(unittest.TestCase):
         for state in ('paused','active'):
             admin.patch(endpoint,headers=headers,json={'status':state})
         self.assertNotIn(b'Other Roofing',self.client.get('/portal').data)
+
+    def test_marketplace_and_admin_entry(self):
+        for browser in (self.f.admin, self.client):
+            home=browser.get('/')
+            self.assertEqual(home.status_code,200)
+            self.assertIn(b'Find a roofer',home.data)
+            self.assertNotIn(b'Sign out',home.data)
+        self.assertEqual(self.client.get('/admin').location,'/login')
+        self.assertIn(b'Sign out',self.f.admin.get('/admin').data)
+        self.assertIn(b'Contractor workspace',self.client.get('/portal').data)
+        html=self.client.get('/find-roofers?zip=94550&service=Roof+Repair').text
+        import html as markup
+        href=markup.unescape(re.search(r'href="(/roofing/test-roofing[^"]*)"',html)[1])
+        page=self.client.get(href).text
+        self.assertIn('id="zip" value="94550"',page)
+        self.assertIn('<option selected>Roof Repair</option>',page)
+        self.assertIn('Back to roofers',page)
+        bad=self.client.get('/roofing/test-roofing?zip=12345&service=Unknown').text
+        self.assertNotIn('value="12345"',bad)
+        self.assertNotIn('selected>Unknown',bad)

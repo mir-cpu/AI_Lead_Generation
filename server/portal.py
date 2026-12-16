@@ -43,13 +43,15 @@ def directory(db):
             continue
         options.update(services)
         if valid and zipcode in areas and (not service or service in services):
-            results.append(dict(name=page["company"]["name"], services=services, slug=row["slug"]))
-    return render_template("access.html", screen="directory", options=sorted(options),
+            results.append(dict(name=page["company"]["name"], tagline=page["company"].get("tagline"),
+                                services=services, slug=row["slug"]))
+    return render_template("market.html", options=sorted(options),
                            results=results, zipcode=zipcode[:5], service=service,
                            searched="zip" in request.args, valid=valid)
 
 
 def register(app, d, current, limited, secure):
+    @app.get("/")
     @app.get("/find-roofers")
     def find_roofers():
         return directory(d())

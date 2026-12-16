@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find a roofer near you | Khadija</title>
+<meta name="description" content="Search by ZIP code, compare roofing services and request a quote from the company you choose.">
+{% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
+<style>
+*{box-sizing:border-box}body{margin:0;color:#113c36;font:17px/1.55 system-ui,sans-serif;background:#faf9f4}
+.wrap{width:min(1140px,90%);margin:auto}nav,footer,.row,.brand,.links{display:flex;align-items:center;justify-content:space-between;gap:24px}nav{padding:20px 0}.brand{gap:9px;font-size:25px;font-weight:780;letter-spacing:-1px}
+a{color:inherit;text-underline-offset:4px}nav a,.btn{text-decoration:none}nav a:hover,footer a:hover{text-decoration:underline}.links{font-size:15px;font-weight:600}.pill{border:1px solid #8da9a0;border-radius:30px;padding:10px 17px}
+.hero{background:#073e36;color:#fffdf5;overflow:hidden}.scene{position:absolute;width:54%;right:-5%;bottom:0}.hero .wrap{position:relative;padding:66px 0 108px}.copy{position:relative;width:56%}
+small{font-size:12px;font-weight:750;letter-spacing:2px;text-transform:uppercase;color:#287560}.hero small{color:#ffcf78}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;line-height:1.06}h1{font-size:clamp(52px,6vw,86px);margin:18px 0}h1 em{color:#ffda8e}h2{font-size:clamp(34px,4vw,52px);margin:12px 0 26px}h3{font-size:21px;line-height:1.3;margin:12px 0 8px}p{color:#48635c;max-width:58ch}.hero p{color:#d5e9df;max-width:42ch;font-size:19px}
+form{position:relative;margin:-54px auto 0;padding:25px;background:white;box-shadow:0 10px 38px #12393114;border-radius:18px;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:18px;align-items:end}
+label{font-size:14px;font-weight:700}input,select,button,.btn{display:block;padding:15px 18px;font:500 16px system-ui;color:#103f37;width:100%;height:56px;border:1px solid #bbccc5;border-radius:9px;background:#fff;margin-top:6px}
+button,.btn{background:#ffc562;font-weight:750;border:none;cursor:pointer;text-align:center}button:hover,.btn:hover{background:#ffda8e}.btn{width:auto;height:auto;flex:none}
+section{padding-top:65px;scroll-margin:20px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:34px}.steps article{border-top:1px solid #b9cbc3;padding:22px 0}.steps b{font:italic 27px Georgia;color:#247460}
+.card{padding:24px;border-radius:15px;background:white;border:1px solid #d7e1db;margin:12px 0;overflow-wrap:anywhere}.card h3{margin-top:0}.card p+p{margin-top:8px}details{border-top:1px solid #cfdcd5;padding:19px 0}summary{cursor:pointer;font-size:19px;font-weight:650}details p{margin:12px 0 0;max-width:78ch}
+footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-size:14px;flex-wrap:wrap}.note{margin-top:20px;font-size:15px}
+@media(max-width:780px){.links a:not(.pill){display:none}.pill{font-size:13px;padding:8px 12px}.brand{font-size:21px}nav{gap:6px}.links{min-width:0}.copy{width:100%}.hero .wrap{display:flex;flex-direction:column;padding:34px 0 0}.scene{position:relative;display:block;width:85%;max-width:350px;right:0;order:2;margin:-4% auto 0}.hero p{font-size:16px}form,.steps{grid-template-columns:1fr;gap:10px}form{padding:18px;margin-top:-32px;grid-template-columns:minmax(0,1fr)}.btn{white-space:normal}.row{align-items:stretch;flex-direction:column;gap:12px}section{padding-top:42px}footer,.links{gap:12px}h1{font-size:48px}.steps article{padding:16px 0}}
+</style>
+</head>
+<body>
+<nav class="wrap" aria-label="Main">
+<a href="/" class="brand"><svg width="38" height="35" viewBox="0 0 40 36" aria-hidden="true"><path fill="#0b5849" d="M1 16 20 1 39 16v7L20 8 1 23Z M6 23l6-5v16H6zm11-8 3-2 3 2v19h-6z"/><path fill="#c68218" d="M28 18l6 5v11h-6z"/></svg>Khadija</a>
+<div class="links"><a href="#steps">How it works</a><a href="#questions">FAQs</a><a class="pill" href="/portal">Contractor sign in ↗</a></div></nav>
+<div class="hero"><div class="wrap">
+<svg class="scene" viewBox="0 0 600 430" aria-hidden="true">
+<defs><pattern id="tiles" width="32" height="18" patternUnits="userSpaceOnUse" patternTransform="skewX(25)"><path d="M0 0H32M0 9H32M8 0V9M24 9V18" stroke="#81aca0" opacity=".55" fill="none"/></pattern></defs>
+<circle cx="374" cy="203" r="145" fill="#ffd17e"/>
+<path fill="#478879" d="M0 318Q90 242 199 286T415 268T600 250V430H0Z"/>
+<g fill="#0e584c"><path d="M15 350 72 172l52 178zm456 0 61-230 61 230z"/><path d="M0 336Q250 265 600 320V430H0Z"/></g>
+<path fill="#e6bc84" d="M387 230V122h35v125"/><path fill="#fcf0d1" d="M109 273 231 155l130 118v152H109Z"/>
+<path fill="#dda96b" d="M355 267h165v160H355z"/>
+<path fill="#133e3b" d="M226 150h190l126 133H354Z"/><path fill="url(#tiles)" d="M226 150h190l126 133H354Z"/>
+<path stroke="#f9eaca" stroke-width="14" fill="none" d="m87 287 144-137 141 137"/>
+<path fill="#195248" d="M148 303h61v71h-61zm109 0h62v120h-62zm146 5h72v64h-72z"/>
+<path stroke="#fbe2ad" stroke-width="5" d="M179 303v71m-31-36h61m231-30v64m-37-36h72"/>
+<circle cx="231" cy="238" r="22" fill="#12473f" stroke="#dba55a" stroke-width="6"/>
+<path fill="#1e7160" d="M0 430q0-75 66-61 55-85 103 13 63-28 82 48zm370 0q15-82 98-38 43-91 132-34v72Z"/>
+<path stroke="#144a42" fill="none" stroke-width="4" d="M301 109q12-8 23 2 9-13 23-10m42-13q10-6 16 2 5-8 13-8"/>
+</svg>
+<div class="copy"><small>Local roofing directory</small><h1>Find a roofer<br><em>near you.</em></h1>
+<p>From a small leak to a new roof, choose a local company and ask for a quote directly.</p></div>
+</div></div>
+<main class="wrap">
+<form action="/find-roofers#results" id="search">
+<label>ZIP code<input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required placeholder="Enter 5 digits" value="{{ zipcode }}"></label>
+<label>Roofing service<select name="service"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select></label>
+<button>Find roofers &nbsp; →</button></form>
+{% if searched %}
+<section id="results" aria-label="Search results">
+{% if not valid %}<p role="alert">Enter a five-digit ZIP code.</p>{% else %}
+<small>Search results</small><h2>{{ results|length }} {{ 'company' if results|length==1 else 'companies' }} serving {{ zipcode }}</h2>
+{% for row in results %}
+<article class="card row"><div><h3>{{ row.name }}</h3>{% if row.tagline %}<p>{{ row.tagline }}</p>{% endif %}<p>{{ row.services|join(' · ') }}</p></div>
+<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=zipcode,service=service) }}">View company →</a></article>
+{% else %}<p>No published companies match your search. {% if service %}<a href="/find-roofers?zip={{ zipcode }}#results">See all services in {{ zipcode }}</a>{% else %}Check the ZIP code or <a href="#search">try another search</a>.{% endif %}</p>{% endfor %}
+{% endif %}</section>
+{% elif not options %}<p class="note">No contractors are listed yet. Please check back as companies join.</p>{% endif %}
+<section id="steps"><small>How it works</small><h2>From search to quote</h2>
+<div class="steps"><article><b>01</b><h3>Search your area</h3><p>Use the ZIP code of the property where you need roofing work.</p></article>
+<article><b>02</b><h3>Compare companies</h3><p>Review the services each company offers and open the profile that fits your project.</p></article>
+<article><b>03</b><h3>Request a quote</h3><p>Describe the issue and share your contact details with the company you choose.</p></article></div></section>
+<section id="questions"><small>Common questions</small><h2>Before you request a quote</h2>
+<details><summary>Do I need an account?</summary><p>No. Search and request a quote without signing in or entering payment details.</p></details>
+<details><summary>Who receives my information?</summary><p>Khadija reviews your request and routes it to your selected roofing company. Your request is not broadcast to other contractors.</p></details>
+<details><summary>Does submitting a request book a visit?</summary><p>No. Wait for confirmation from the roofing company before planning for a visit.</p></details>
+<details><summary>How should I choose a roofer?</summary><p>Ask for proof of insurance, check any required local licenses and compare written estimates. A directory listing does not certify qualifications.</p></details>
+</section>
+<footer><span>© Khadija Inc.</span><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
+</main></body></html>

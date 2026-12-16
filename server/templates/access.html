@@ -1,25 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Khadija | {{ 'Find a roofer' if screen=='directory' else 'Contractor workspace' }}</title>
+<title>Khadija | Contractor workspace</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f3;color:#123931;font:16px/1.55 system-ui}header{background:#073b31;color:white}nav,main{max-width:1060px;margin:auto;padding:22px}nav,.line,form,.stats{display:flex;align-items:center;flex-wrap:wrap;gap:14px}nav,.line{justify-content:space-between}a{color:#006650}nav a{color:white}strong{letter-spacing:.04em}strong span{color:#f9cc70}main{padding-top:52px}h1{font-size:clamp(30px,5vw,54px);line-height:1.1;letter-spacing:-.04em;margin:10px 0 20px}h2{margin:6px 0;font-size:22px}p{margin:8px 0 20px;color:#49655e}small{font-weight:bold;color:#176357;letter-spacing:.09em}article,.stat{background:white;border:1px solid #d6e1db;padding:24px;border-radius:18px;margin:15px 0;overflow-wrap:anywhere}.stats>*{flex:1;min-width:145px}.stat b{display:block;font-size:26px}input,button,select,.btn{font:inherit;border:1px solid #b6c9c0;border-radius:9px;min-height:48px;padding:10px 15px;max-width:100%}label{flex:1;min-width:190px;font-weight:600}input,select{display:block;width:100%;margin-top:6px;background:white}form{align-items:end}button,.btn{background:#075746;color:white;text-decoration:none;cursor:pointer;font-weight:600;border:none}button:hover,.btn:hover{background:#123931}.notice{border-left:4px solid #e9b04a;padding:12px}#error{color:#a33}.login{max-width:560px;margin:5vh auto}footer{padding:30px 0} @media(max-width:600px){article,.stat{padding:16px}main{padding-top:26px}.stat{margin:2px 0}label,button,.btn{width:100%;flex:auto}.btn{text-align:center}}
 </style></head><body>
-<header><nav><strong>KHADIJA <span>AI</span></strong><a href="{{ '/portal' if screen=='directory' else '/find-roofers' }}">{{ 'Contractor sign in' if screen=='directory' else 'Find a roofer' }}</a></nav></header>
+<header><nav><strong>KHADIJA · CONTRACTOR PORTAL</strong><a target="_blank" rel="noopener" href="/">Homeowner marketplace ↗</a></nav></header>
 <main>
-{% if screen=='directory' %}
-<small>HOMEOWNER SERVICES</small><h1>Find a roofer near you</h1>
-<p>Choose a company and request a quote. Your request goes only to the company you choose.</p>
-<article><form action="/find-roofers">
-<label>ZIP code<input name="zip" value="{{ zipcode }}" placeholder="Enter 5 digits" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></label>
-<label>Service<select name="service"><option value="">All roofing services</option>{% for opt in options %}<option {{ 'selected' if opt==service }}>{{ opt }}</option>{% endfor %}</select></label>
-<button>Find roofers</button></form></article>
-{% if searched and not valid %}<p role="alert">Enter a five-digit ZIP code.</p>
-{% elif searched %}<h2>{{ results|length }} {{ 'company' if results|length==1 else 'companies' }} serving {{ zipcode }}</h2>
-{% for row in results %}<article class="line"><div><h2>{{ row.name }}</h2>{{ row.services|join(' · ') }}</div>
-<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug) }}">View services &amp; request quote →</a></article>
-{% else %}<p class="notice">No published companies match this search. Check your ZIP code or choose all services.</p>{% endfor %}
-{% endif %}
-{% elif screen=='login' %}
+{% if screen=='login' %}
 <article class="login"><small>CONTRACTOR WORKSPACE</small><h1>Welcome back</h1>
 <p>Ask your Khadija administrator for a one-time code. Use it within 15 minutes.</p>
 <form id="login" method="post" action="/portal/sign-in"><label>Access code<input type="password" name="code" autocomplete="one-time-code" required></label><button>Sign in</button></form><p role="alert" id="error"></p></article>

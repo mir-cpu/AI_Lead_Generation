@@ -29,7 +29,7 @@ class T(unittest.TestCase):
         self.assertEqual(self.cl.post("/login",json=[1]).status_code,400)
 
     def test_dashboard_requires_login(self):
-        r = self.cl.get("/"); self.assertEqual((r.status_code, r.headers["Location"]), (302, "/login")); self.assertNotIn(b"SECRET", r.data)
+        r = self.cl.get("/dashboard"); self.assertEqual((r.status_code, r.headers["Location"]), (302, "/login")); self.assertNotIn(b"SECRET", r.data)
     def test_wrong_password_and_unknown_email_look_identical(self):
         a = login(self.cl, pw="wrong password!!"); b = login(self.cl, email="nobody@x.test")
         self.assertEqual((a.status_code, a.data), (b.status_code, b.data)); self.assertEqual(a.status_code, 401)
@@ -37,7 +37,7 @@ class T(unittest.TestCase):
     def test_happy_path_and_cookie_flags(self):
         r = login(self.cl); self.assertEqual(r.status_code, 200)
         ck = r.headers["Set-Cookie"]; self.assertIn("HttpOnly", ck); self.assertIn("SameSite=Strict", ck)
-        r = self.cl.get("/"); self.assertEqual(r.status_code, 200); self.assertIn(b"view", r.data); self.assertIn(b"Sign out", r.data)
+        r = self.cl.get("/dashboard"); self.assertEqual(r.status_code, 200); self.assertIn(b"view", r.data); self.assertIn(b"Sign out", r.data)
     def test_totp_code_cannot_be_replayed(self):
         cd = code(); self.assertEqual(login(self.cl, cd=cd).status_code, 200); self.assertEqual(login(srv.app.test_client(), cd=cd).status_code, 401)
     def test_account_locks_after_repeated_failures(self):
@@ -49,9 +49,9 @@ class T(unittest.TestCase):
         login(self.cl); self.assertEqual(self.cl.post("/logout").status_code, 403)
         tok = self.cl.get("/api/me").get_json()["csrf"]
         self.assertEqual(self.cl.post("/logout", headers={"X-CSRF-Token": tok}).status_code, 200)
-        self.assertEqual(self.cl.get("/").status_code, 302)
+        self.assertEqual(self.cl.get("/dashboard").status_code, 302)
     def test_idle_session_expires(self):
-        login(self.cl); sql("UPDATE sessions SET expires=?", (time.time() - 1,)); self.assertEqual(self.cl.get("/").status_code, 302)
+        login(self.cl); sql("UPDATE sessions SET expires=?", (time.time() - 1,)); self.assertEqual(self.cl.get("/dashboard").status_code, 302)
     def test_secrets_are_not_stored_in_plaintext(self):
         tok = login(self.cl).headers["Set-Cookie"].split(";")[0].split("=")[1]
         self.assertNotIn(tok, str([dict(x) for x in sql("SELECT * FROM sessions")]))

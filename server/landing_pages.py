@@ -480,12 +480,17 @@ def register_landing_pages(app, d, current):
         if not row:
             abort(404)
 
+        page = json.loads(row["content_json"])
+        area = request.args.get("zip", "")
+        service = request.args.get("service", "")
         return render_template(
             "landing/roofing.html",
+            search_zip=area if area in page["service_areas"] else "",
+            search_service=service if service in {s["name"] for s in page["services"]} else "",
             experiment=growth.experiment_enabled(row["cid"]), tracking_phone=provider_metrics.phone(row['cid']), slots=appointments.available(d(),row["cid"]), public_origin=growth.public_origin(), public_slug=slug,
             live_version=row["live_id"], booking_url=growth.booking(row["cid"]),
             consent_text=consent_text(json.loads(row["content_json"])["company"]["name"]),
-            **json.loads(row["content_json"])
+            **page
         )
 
     # Qualification reserves budget, but never initiates payment or delivery.
