@@ -163,7 +163,7 @@ jobber_auth.register(app,d,current)
 operations.register(app,d,current)
 appointments.register(app,d)
 growth.search_routes(app,d)
-portal.register(app,d,current,rate_limited,SECURE)
+portal.register(app,d,current,rate_limited,SECURE,hash_pw,check_pw,DUMMY)
 @app.after_request
 def headers(r):
     r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",

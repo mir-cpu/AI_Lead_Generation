@@ -839,13 +839,13 @@ function edit(c){++epoch;selectModule('Contractors');view.replaceChildren();el('
  const directory=el('a','Find roofers',access);directory.href='/find-roofers';directory.target='_blank';
  const output=el('p','',access);output.setAttribute('role','status');
  for(const action of ['issue','revoke']){
- const b=el('button',action==='issue'?'Create portal code':'Revoke portal access',access);
+ const b=el('button',action==='issue'?'Set up / reset password':'Revoke portal access',access);
  b.type='button';b.style.margin='6px';
  b.onclick=async()=>{
- if(!confirm((action==='issue'?'Create a one-time code and end existing access for ':'End portal access for ')+c.name+'?'))return;
+ if(!confirm((action==='issue'?'Delete any existing password, sign out the contractor and issue a 15-minute setup code for ':'Delete password and revoke portal access for ')+c.name+'?'))return;
  b.disabled=true;output.textContent='';
  try{const r=await api('/api/contractors/'+encodeURIComponent(c.id)+'/portal','POST',{action});
- output.textContent=r.code?location.origin+'/portal  |  One-time code (15 minutes): '+r.code+'  |  Share privately with the verified contractor.':'Access revoked.';
+ output.textContent=r.code?location.origin+'/portal/setup  |  Business email: '+r.email+'  |  Setup code (15 minutes): '+r.code+'  |  Share privately with the verified contractor.':'Access revoked.';
  if(r.code)setTimeout(()=>{if(output.textContent.includes(r.code))output.textContent=''},60000);
  }catch(e){output.textContent=e.message}finally{b.disabled=false}
  }

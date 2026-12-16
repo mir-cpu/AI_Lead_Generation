@@ -6,10 +6,27 @@
 </style></head><body>
 <header><nav><strong>KHADIJA · CONTRACTOR PORTAL</strong><a target="_blank" rel="noopener" href="/">Homeowner marketplace ↗</a></nav></header>
 <main>
-{% if screen=='login' %}
-<article class="login"><small>CONTRACTOR WORKSPACE</small><h1>Welcome back</h1>
-<p>Ask your Khadija administrator for a one-time code. Use it within 15 minutes.</p>
-<form id="login" method="post" action="/portal/sign-in"><label>Access code<input type="password" name="code" autocomplete="one-time-code" required></label><button>Sign in</button></form><p role="alert" id="error"></p></article>
+{% if screen in ('login','setup') %}
+{% set setup = screen=='setup' %}
+<article class="login"><small>CONTRACTOR WORKSPACE</small>
+<h1>{{ 'Set your password' if setup else 'Welcome back' }}</h1>
+<p>{{ 'Use the business email and private setup code from your administrator. The code expires in 15 minutes.' if setup else 'Sign in with your business email and password.' }}</p>
+<form id="login" method="post" action="{{ '/portal/setup' if setup else '/portal/sign-in' }}" style="display:grid;grid-template-columns:minmax(0,1fr)">
+<label>Business email<input type="email" name="email" autocomplete="username" required></label>
+{% if setup %}
+<label>Setup code<input type="password" name="code" autocomplete="one-time-code" required></label>
+<label>New password (15–128 characters)<input type="password" name="password" minlength="15" maxlength="128" autocomplete="new-password" required></label>
+<label>Confirm password<input type="password" name="confirm" minlength="15" maxlength="128" autocomplete="new-password" required></label>
+{% else %}
+<label>Password<input type="password" name="password" maxlength="128" autocomplete="current-password" required></label>
+{% endif %}
+<button>{{ 'Save password and sign in' if setup else 'Sign in' }}</button></form>
+<p role="alert" id="error"></p>
+{% if setup %}<a href="/portal">Back to sign in</a>{% else %}
+<a href="/portal/setup">First visit? Set your password</a>
+<details><summary style="cursor:pointer;margin-top:16px">Forgot your password?</summary>
+<p>Contact your Khadija administrator for a private reset code, then <a href="/portal/setup">choose a new password</a>.</p></details>
+{% endif %}</article>
 <script>
 document.querySelector('#login').onsubmit=async e=>{
  e.preventDefault();const form=e.target, button=form.querySelector('button');button.disabled=true;

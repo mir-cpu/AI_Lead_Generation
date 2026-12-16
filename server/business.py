@@ -248,7 +248,9 @@ def register(app,d,current):
         try:
             if new: db.run('INSERT INTO contractors (id,'+','.join(FIELDS)+') VALUES ('+','.join('?' for _ in range(len(FIELDS)+1))+')',(cid,*(data[k] for k in FIELDS)))
             else: db.run('UPDATE contractors SET '+','.join(k+'=?' for k in FIELDS)+' WHERE id=?',(*(data[k] for k in FIELDS),cid))
-            if not new and data["status"] != "active":
+            if not new and (data["status"] != "active" or
+                            old["contact_email"].strip().lower() != data["contact_email"].strip().lower()):
+                db.run("DELETE FROM portal_credentials WHERE cid=?", (cid,))
                 db.run("DELETE FROM portal_access WHERE cid=?", (cid,))
             db.commit()
         except Exception as e:

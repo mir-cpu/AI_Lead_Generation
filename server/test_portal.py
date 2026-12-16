@@ -8,14 +8,56 @@ class PortalTests(unittest.TestCase):
         f = self.f = td.DeliveryTests('test_drafts_and_permissions')
         f.setUp()
         self.addCleanup(f.doCleanups)
+        with td.fixtures.srv.app.app_context():
+            db=td.fixtures.srv.d()
+            db.run("DELETE FROM login_attempts")
+            db.commit()
         self.client = td.fixtures.srv.app.test_client()
         self.access = '/api/contractors/'+f.cid+'/portal'
 
     def issue(self):
         return self.f.admin.post(self.access,json={'action':'issue'},headers=self.f.headers).json['code']
 
-    def enter(self,code):
-        return self.client.post('/portal/sign-in',data={'code':code},headers={'X-Portal':'login'})
+    password = 'Sample passphrase for testing'
+    def enter(self,code,email='contact@example.com',password=password):
+        return self.client.post('/portal/setup',data={'code':code,'email':email,
+            'password':password,'confirm':password},headers={'X-Portal':'login'})
+
+    def login(self,password=password,email='contact@example.com'):
+        return self.client.post('/portal/sign-in',data={'email':email,'password':password},
+                                headers={'X-Portal':'login'})
+
+    def test_returning_and_reset(self):
+        code=self.issue()
+        self.assertEqual(self.enter(code,'wrong@example.com').status_code,401)
+        self.assertEqual(self.enter(code,password='short').status_code,400)
+        self.assertEqual(self.enter(code).status_code,200)
+        csrf=re.search(b'name="csrf" value="([^"]+)"',self.client.get('/portal').data)[1].decode()
+        self.client.post('/portal',data={'csrf':csrf,'logout':'1'})
+        self.assertIn(b'Welcome back',self.client.get('/portal').data)
+        self.assertEqual(self.login('incorrect').status_code,401)
+        self.assertEqual(self.login(email='CONTACT@example.com').status_code,200)
+        code=self.issue()
+        self.assertIn(b'Welcome back',self.client.get('/portal').data)
+        self.assertEqual(self.login().status_code,401)
+        new='A new testing passphrase'
+        self.assertEqual(self.enter(code,password=new).status_code,200)
+        self.assertEqual(self.login(new).status_code,200)
+        self.f.admin.post(self.access,json={'action':'revoke'},headers=self.f.headers)
+        self.assertEqual(self.login(new).status_code,401)
+
+    def test_email_change_and_expired_invitation(self):
+        code=self.issue()
+        with td.fixtures.srv.app.app_context():
+            db=td.fixtures.srv.d()
+            db.run('UPDATE portal_access SET expires=0 WHERE cid=?',(self.f.cid,))
+            db.commit()
+        self.assertEqual(self.enter(code).status_code,401)
+        self.assertEqual(self.enter(self.issue()).status_code,200)
+        self.f.change(contact_email='different@example.com')
+        self.assertIn(b'Welcome back',self.client.get('/portal').data)
+        self.assertEqual(self.login().status_code,401)
+        self.assertEqual(self.login(email='different@example.com').status_code,401)
 
     def test_directory(self):
         def search(z='94550',s='Roof Repair'):
@@ -77,7 +119,7 @@ class PortalTests(unittest.TestCase):
         endpoint='/api/contractors/'+created.json['id']
         admin.patch(endpoint,headers=headers,json={'status':'active'})
         self.access=endpoint+'/portal'
-        self.assertEqual(self.enter(self.issue()).status_code,200)
+        self.assertEqual(self.enter(self.issue(),'other@example.com').status_code,200)
         html=self.client.get('/portal').data
         self.assertIn(b'Other Roofing',html)
         self.assertNotIn(b'Private Example',html)

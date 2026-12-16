@@ -17,6 +17,9 @@ def init(db):
     db.run("""CREATE TABLE IF NOT EXISTS portal_progress(
         lead_id TEXT PRIMARY KEY REFERENCES leads(id) ON DELETE CASCADE,
         stage TEXT NOT NULL)""")
+    db.run("""CREATE TABLE IF NOT EXISTS portal_credentials(
+        cid TEXT PRIMARY KEY REFERENCES contractors(id) ON DELETE CASCADE,
+        email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL)""")
     db.commit()
 
 
@@ -50,7 +53,7 @@ def directory(db):
                            searched="zip" in request.args, valid=valid)
 
 
-def register(app, d, current, limited, secure):
+def register(app, d, current, limited, secure, hash_pw, check_pw, dummy):
     @app.get("/")
     @app.get("/find-roofers")
     def find_roofers():
@@ -67,12 +70,17 @@ def register(app, d, current, limited, secure):
         if body not in ({"action":"issue"}, {"action":"revoke"}):
             return {"error":"Choose issue or revoke."}, 400
         db = d()
-        c = db.run("SELECT status FROM contractors WHERE id=?", (cid,)).fetchone()
+        c = lock_company(db,cid)
         if not c:
             abort(404)
         issue = body["action"] == "issue"
         if issue and c["status"] != "active":
             return {"error":"Activate the contractor first."}, 409
+        email = c["contact_email"].strip().lower()
+        if issue and (not email or db.run(
+                "SELECT cid FROM portal_credentials WHERE email=? AND cid<>?",(email,cid)).fetchone()):
+            return {"error":"Save a distinct business email for this contractor first."},409
+        db.run("DELETE FROM portal_credentials WHERE cid=?", (cid,))
         db.run("DELETE FROM portal_access WHERE cid=?", (cid,))
         if issue:
             code = secrets.token_urlsafe(24)
@@ -81,23 +89,70 @@ def register(app, d, current, limited, secure):
         db.run("INSERT INTO audit VALUES(?,?,?,?)",
                (time.time(),admin["email"],"portal_"+body["action"]+" "+cid,request.remote_addr))
         db.commit()
-        return {"code":code} if issue else {"revoked":True}
+        return {"code":code,"email":email} if issue else {"revoked":True}
 
+    def lock_company(db,cid):
+        if not db.pg:
+            db.run("BEGIN IMMEDIATE")
+        return db.run("SELECT status,contact_email FROM contractors WHERE id=?"+
+                      (" FOR UPDATE" if db.pg else ""), (cid,)).fetchone()
+
+    @app.get("/portal/setup")
+    def setup_page():
+        return render_template("access.html",screen="setup")
+
+    @app.post("/portal/setup")
     @app.post("/portal/sign-in")
     def sign_in():
         db = d()
         if request.headers.get("X-Portal") != "login":
             abort(403)
-        if limited(db, "portal:"+request.remote_addr):
-            return {"error":"Too many attempts. Try again in five minutes."}, 429
-        token = secrets.token_urlsafe(32)
+        email = request.form.get("email","").strip().lower()
+        password = request.form.get("password","")
+        if limited(db,"portal:"+request.remote_addr) or limited(db,"portal-email:"+digest(email)):
+            return {"error":"Too many attempts. Try again in five minutes."},429
+        setup = request.path == "/portal/setup"
+        invalid = ({"error":"Check your business email and setup code. Codes expire after 15 minutes."
+                    if setup else "Sign-in failed. Check your business email and password."},401)
+        if not email or not email.isascii() or "\x00" in email or len(password)>128:
+            return invalid
+        if setup:
+            if len(password.strip()) < 15 or password != request.form.get("confirm"):
+                return {"error":"Enter the same password twice, with at least 15 characters."},400
+            invite = digest(request.form.get("code","").strip())
+            row = db.run("""SELECT cid FROM portal_access
+                WHERE digest=? AND phase='invite' AND expires>?""",(invite,time.time())).fetchone()
+            if not row:
+                return invalid
+            encoded = hash_pw(password)
+        else:
+            row = db.run("SELECT cid,password_hash FROM portal_credentials WHERE email=?",(email,)).fetchone()
+            if not check_pw(password,row["password_hash"] if row else dummy) or not row:
+                return invalid
+        cid = row["cid"]
+        company = lock_company(db,cid)
+        if not company or company["status"]!="active" or company["contact_email"].strip().lower()!=email:
+            return invalid
         now = time.time()
-        changed = db.run("""UPDATE portal_access SET digest=?,phase='session',expires=?
-            WHERE digest=? AND phase='invite' AND expires>? AND cid IN
-            (SELECT id FROM contractors WHERE status='active')""",
-            (digest(token),now+3600,digest(request.form.get("code","").strip()),now))
-        if not changed.rowcount:
-            return {"error":"Invalid or expired code. Ask your administrator for a new one."}, 401
+        if setup:
+            used = db.run("""DELETE FROM portal_access WHERE cid=? AND phase='invite'
+                              AND digest=? AND expires>?""",(cid,invite,now))
+            if not used.rowcount:
+                return invalid
+            if not db.run("""INSERT INTO portal_credentials(cid,email,password_hash)
+                             VALUES(?,?,?) ON CONFLICT DO NOTHING""",(cid,email,encoded)).rowcount:
+                return {"error":"Contact your administrator to check the business email."},409
+        else:
+            # Recheck after locking so a concurrent reset cannot restore revoked access.
+            if not db.run("SELECT 1 FROM portal_credentials WHERE cid=? AND email=? AND password_hash=?",
+                          (cid,email,row["password_hash"])).fetchone():
+                return invalid
+            db.run("DELETE FROM portal_access WHERE cid=?", (cid,))
+        token = secrets.token_urlsafe(32)
+        db.run("INSERT INTO portal_access VALUES(?,?,?,?,?)",
+               (cid,digest(token),"session",now+3600,secrets.token_urlsafe(24)))
+        db.run("INSERT INTO audit VALUES(?,?,?,?)",
+               (now,email,("portal_setup " if setup else "portal_login ")+cid,request.remote_addr))
         db.commit()
         response = app.json.response(ok=True)
         response.set_cookie("roof_session",token,max_age=3600,secure=secure,httponly=True,
