@@ -8,6 +8,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import jobber_auth
 import operations
 import appointments
+import portal
 from business import init_business, register
 from landing_pages import (
     init_landing_pages,
@@ -68,6 +69,7 @@ with app.app_context():
     jobber_auth.init(d())
     operations.init(d())
     appointments.init(d())
+    portal.init(d())
 
 def audit(db, email, event, ip):
     db.run("INSERT INTO audit VALUES(?,?,?,?)", (time.time(), email, event, ip)); db.commit()
@@ -161,6 +163,7 @@ jobber_auth.register(app,d,current)
 operations.register(app,d,current)
 appointments.register(app,d)
 growth.search_routes(app,d)
+portal.register(app,d,current,rate_limited,SECURE)
 @app.after_request
 def headers(r):
     r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",

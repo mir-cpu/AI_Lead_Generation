@@ -248,6 +248,8 @@ def register(app,d,current):
         try:
             if new: db.run('INSERT INTO contractors (id,'+','.join(FIELDS)+') VALUES ('+','.join('?' for _ in range(len(FIELDS)+1))+')',(cid,*(data[k] for k in FIELDS)))
             else: db.run('UPDATE contractors SET '+','.join(k+'=?' for k in FIELDS)+' WHERE id=?',(*(data[k] for k in FIELDS),cid))
+            if not new and data["status"] != "active":
+                db.run("DELETE FROM portal_access WHERE cid=?", (cid,))
             db.commit()
         except Exception as e:
             db.c.rollback()

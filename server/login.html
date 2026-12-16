@@ -15,7 +15,7 @@ button:disabled{opacity:.6}#err{color:#b3261e;min-height:1.3em;font-size:14px;ma
 <label for="e">Email</label><input id="e" type="email" autocomplete="username" required>
 <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
 <label for="c">6-digit authenticator code</label><input id="c" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
-<button id="b">Sign in</button><div id="err" role="alert"></div></form>
+<button id="b">Sign in</button><div id="err" role="alert"></div><nav style="margin-top:18px;text-align:center"><a href="/find-roofers">Find a roofer</a> &middot; <a href="/portal">Contractor sign in</a></nav></form>
 <script>
 document.getElementById('f').onsubmit=async function(ev){ev.preventDefault();const e=document.getElementById('e'),p=document.getElementById('p'),c=document.getElementById('c');var b=document.getElementById('b'),er=document.getElementById('err');b.disabled=true;er.textContent='';
 try{var r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e.value.trim(),password:p.value,code:c.value})});
