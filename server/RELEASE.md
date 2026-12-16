@@ -49,7 +49,7 @@ Live actions require PostgreSQL, a signed-in admin, an active contractor, record
 1. Follow https://developer.getjobber.com/docs/getting_started/ to register the developer app and connect an isolated test account. Grant only the access needed to read the connected account and create clients. In GraphiQL verify the account ID with query { account { id name } }. Select a supported version from Jobber.
 2. Set JOBBER_VERSION to the API version and JOBBER_GRANTS to a secret JSON mapping in the isolated service. Use the form {"contractor-uuid":{"account":"expected-jobber-account-id","access_token":"short-lived-test-token"}}. Enable KHADIJA_JOBBER=1. Do not use a real contractor for the pilot.
 3. Qualify a fictional lead with a two-part name. Check for an existing contact in the assigned Jobber account. Verify the name split, email and account ID in the draft. Choose Create Jobber client only if all are correct. Check Jobber for one resulting client. No phone, project description, job or appointment is sent. Do not also import the CSV.
-4. One attempt is recorded per lead. A timeout, expired token or mismatch requires provider and database reconciliation. Do not assume an unsuccessful response means nothing was created. There is no cross-lead deduplication, automatic token renewal or account onboarding yet. Complete OAuth rotation and disconnect handling before an unattended rollout.
+4. One attempt is recorded per lead. A timeout, expired token or mismatch requires provider and database reconciliation. Do not assume an unsuccessful response means nothing was created. A previous local attempt for the same contractor and email blocks another transfer. For renewable credentials use the OAuth deployment instructions below.
 
 ## Growth review
 
@@ -67,7 +67,7 @@ For an approved HTTPS deployment use the exact redirect /oauth/jobber/callback u
 
 Set JOBBER_ACCOUNTS to a JSON object mapping contractor UUIDs to independently verified Jobber account IDs. A repeated account ID is rejected. Set JOBBER_ENCRYPTION_KEY to a new Fernet key in the secret manager. Generate one per environment in a trusted terminal with Python using cryptography.fernet.Fernet.generate_key(). Back it up separately from PostgreSQL. Replacing it requires reconnecting accounts. Remove legacy JOBBER_GRANTS from OAuth deployments. Do not disable OAuth mode while leaving pilot credentials active.
 
-Only in a test environment, activate the test contractor and use Dashboard > Connect Jobber. Authorize the mapped test account in the same browser session within ten minutes. The app checks the one-use state and PKCE verifier and confirms the Jobber account before storing encrypted credentials. Refresh happens on demand before an approved client transfer. The dashboard link indicates a stored connection, not proof of an unexpired grant. Validate a synthetic contact and a refresh cycle. Review the name split, check for duplicates in Jobber, and avoid the CSV if creation succeeded. For an uncertain result check Jobber before retrying. To disconnect use Unlink Jobber while the contractor is active, revoke the grant within Jobber, then remove the mapping. Provider disconnect events and automated cross-lead contact matching remain outstanding. Keep callback query strings out of log exports.
+Only in a test environment, activate the test contractor and use Dashboard > Connect Jobber. Authorize the mapped test account in the same browser session within ten minutes. The app checks the one-use state and PKCE verifier and confirms the Jobber account before storing encrypted credentials. Refresh happens on demand before an approved client transfer. The dashboard link indicates a stored connection, not proof of an unexpired grant. Validate a synthetic contact and a refresh cycle. Review the name split, check for duplicates in Jobber, and avoid the CSV if creation succeeded. For an uncertain result check Jobber before retrying. To disconnect use Unlink Jobber while the contractor is active. If provider revocation fails, revoke inside Jobber. Remove the account mapping when finished. Keep callback query strings out of log exports.
 
 ### Operations and scheduled checks
 
@@ -96,3 +96,23 @@ Run python operations.py once for a controlled test. Use --watch only after prov
 - Subscribe Stripe to checkout.session.expired as well as checkout.session.completed. An expired link is hidden. Reconcile the session with Stripe before further collection. Refunds, disputes and replacement links still require operator review.
 
 Provider references: [Google Ads reporting](https://developers.google.com/google-ads/api/rest/common/search), [Twilio calls](https://www.twilio.com/docs/voice/api/call-resource).
+
+## Jobber and Stripe acceptance checks
+
+Run python sandbox_check.py on a trusted desktop with Python and Tk. The helper makes read-only HTTPS requests, clears the token field on submission and writes no files. Use a dedicated test account. Do not paste keys in chat or put them in Git. Keep production accounts out of the rehearsal.
+
+### Jobber
+
+1. Follow https://developer.getjobber.com/docs/getting_started/ to create a developer test account and draft app. Enable the minimum permissions needed for client creation. Use GraphiQL on the isolated test account to obtain the expected ID with query { account { id } }. Enter the temporary test token, active version and expected ID in the local checker. This verifies read access only. Avoid opening a new GraphiQL test session after connecting the app through OAuth because this can invalidate the prior refresh token.
+2. For authorized staging use the same HTTPS origin as the callback. Subscribe to APP_DISCONNECT at /jobber/webhook. This endpoint verifies the signature over the original request with JOBBER_CLIENT_SECRET and clears the matching grant. Keep clocks synchronized. A notification predating the recorded connection is ignored.
+3. Connect the mapped test contractor. Verify one synthetic client in Jobber, try a second transfer for the same contact, and confirm the duplicate guard. Test refresh and unlink. Reconnect and disconnect from Jobber itself. Check that local access disappears. Inspect provider logs for rejected events. No real customer information should be used.
+
+### Stripe
+
+1. Create a sandbox at https://dashboard.stripe.com/ and use an rk_test_ key with Checkout Sessions read permission for the desktop check. The checker lists at most one session without displaying its data. It rejects live key prefixes.
+2. Use a separate sandbox key with Checkout Sessions read and write access for the server. Configure the matching webhook signing secret. Subscribe /stripe/webhook to checkout.session.completed and checkout.session.expired on the authorized test host. Use only fictional contractor data.
+3. Qualify a lead and create one checkout. Compare its amount and recipient to the reservation. Pay with Stripe test data in sandbox mode only. Verify the signed event and exactly one receipt under Reports. Replaying the event must leave the paid total unchanged.
+4. To verify a delayed notification use Leads > Email drafts > Check Stripe payment. It retrieves the existing session and validates identifiers, payment mode, amount and currency before recording a payment. It never creates another payment. A success-page visit alone cannot mark a lead paid. If no session ID was saved after a timeout, inspect Stripe before retrying.
+5. Expire a separate unpaid test checkout. Verify the link disappears and the reservation remains unchanged. Review replacement links, disputes and refunds manually before production.
+
+The local checker works without a deployed app. OAuth redirects and incoming webhooks require a reachable authorized test host. A branch push alone does not change a hosted endpoint.

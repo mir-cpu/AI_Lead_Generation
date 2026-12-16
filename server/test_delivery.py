@@ -202,7 +202,7 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(self.report()["paid_cents"],0)
             event=dict(id="evt_mock",object="event",type="checkout.session.completed",livemode=False,
                        data=dict(object=dict(id="cs_test_fixture",object="checkout.session",client_reference_id=lid,
-                       metadata=dict(contractor_id=self.cid),amount_total=5000,currency="usd",mode="payment",payment_status="paid")))
+                       metadata=dict(contractor_id=self.cid,lead_id=lid),amount_total=5000,currency="usd",mode="payment",payment_status="paid")))
             def notify(amount):
                 event["data"]["object"]["amount_total"]=amount
                 payload=json.dumps(event)
@@ -211,12 +211,25 @@ class DeliveryTests(unittest.TestCase):
                 return self.public.post("/stripe/webhook",data=payload,content_type="application/json",
                     headers={"Stripe-Signature":"t="+t+",v1="+sig}).status_code
             self.assertEqual(self.public.post("/stripe/webhook",json={}).status_code,400)
+            api=path+"/payment-status"
+            self.assertEqual(self.public.post(api).status_code,401)
+            self.assertEqual(self.admin.post(api).status_code,403)
+            with patch("stripe.checkout.Session.retrieve") as lookup:
+                session=dict(event["data"]["object"],status="open",livemode=False,payment_status="unpaid")
+                lookup.return_value=session
+                self.assertEqual(self.admin.post(api,headers=self.headers).json["state"],"Awaiting payment")
+                lookup.return_value=dict(session,livemode=True)
+                self.assertEqual(self.admin.post(api,headers=self.headers).status_code,502)
+                self.assertEqual(self.report()["paid_cents"],0)
             event["type"]="checkout.session.expired"
             self.assertEqual(notify(5000),200)
             self.assertEqual(actions()["checkout"]["state"],"Expired")
             self.assertIsNone(actions()["checkout"]["checkout_url"])
             event["type"]="checkout.session.completed"
             self.assertEqual(notify(1),400)
+            with patch("stripe.checkout.Session.retrieve",return_value=dict(session,status="complete",payment_status="paid")):
+                self.assertEqual(self.admin.post(api,headers=self.headers).json["state"],"Paid")
+                self.assertEqual(self.report()["paid_cents"],5000)
             self.assertEqual(notify(5000),200)
             self.assertEqual(notify(5000),200)
             self.assertEqual(self.report()["paid_cents"],5000)

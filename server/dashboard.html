@@ -274,6 +274,16 @@ for (const lead of leads) {
                                 catch(error){el('p',error.message,contents,'error');refresh.disabled=false}
                             });
                         }
+                        if(kind==='checkout' && action.state==='Awaiting payment'){
+                            const sync=button('Check Stripe payment',contents,async()=>{
+                                sync.disabled=true;
+                                try{
+                                    const result=await api(path+'/payment-status','POST',{});
+                                    await panel.ontoggle();
+                                    el('p','Stripe status · '+result.state,contents);
+                                }catch(error){el('p',error.message,contents,'error');sync.disabled=false}
+                            },'secondary');
+                        }
                         if(action.checkout_url){
                             const copy=button('Copy contractor checkout link',contents,async()=>{
                                 try{await navigator.clipboard.writeText(action.checkout_url);copy.textContent='Link copied'}
@@ -356,11 +366,14 @@ button('Edit',actions,()=>edit(c),'secondary');
 if(c.jobber && c.status==='active'){
     const linked=c.jobber==='connected';
     const connect=button(linked?'Unlink Jobber':'Connect Jobber',actions,async()=>{
-        if(linked && !confirm('Remove local access for '+c.name+'? Also revoke access in Jobber.'))return;
+        if(linked && !confirm('Disconnect Jobber for '+c.name+'? This will revoke access for that Jobber account.'))return;
         connect.disabled=true;
         try{
             const data=await api('/api/contractors/'+encodeURIComponent(c.id)+'/jobber-connect','POST',{disconnect:linked});
-            if(data.removed)await render('Dashboard');
+            if(data.removed){
+                if(!data.revoked)alert('Local connection removed. Revoke access in Jobber to finish.');
+                await render('Dashboard');
+            }
             else location.assign(data.url);
         }catch(e){msg.textContent=e.message;connect.disabled=false}
     },'secondary');

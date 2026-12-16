@@ -16,6 +16,8 @@ CALLBACK = "/oauth/jobber/callback"
 
 
 def init(db):
+    db.run("""CREATE TABLE IF NOT EXISTS jobber_link_times(
+        account TEXT PRIMARY KEY, linked DOUBLE PRECISION NOT NULL)""")
     db.run("""CREATE TABLE IF NOT EXISTS jobber_pending(
         state TEXT PRIMARY KEY, session_hash TEXT NOT NULL, expires DOUBLE PRECISION NOT NULL,
         cid TEXT NOT NULL UNIQUE REFERENCES contractors(id) ON DELETE CASCADE,
@@ -117,6 +119,35 @@ def access(db,cid):
 
 
 def register(app,d,current):
+    @app.post("/jobber/webhook")
+    def webhook():
+        from datetime import datetime
+        secret=os.getenv("JOBBER_CLIENT_SECRET")
+        if not secret:
+            abort(404)
+        signature=request.headers.get("X-Jobber-Hmac-SHA256","")
+        expected=base64.b64encode(hmac.digest(secret.encode(),request.get_data(),"sha256")).decode()
+        if not signature.isascii() or not hmac.compare_digest(expected,signature):
+            abort(403)
+        try:
+            event=request.get_json()["data"]["webHookEvent"]
+            if event["topic"]!="APP_DISCONNECT":
+                return "",200
+            account=event["accountId"]
+            when=datetime.fromisoformat(event["occurredAt"])
+            if not isinstance(account,str) or not account or when.tzinfo is None:
+                abort(400)
+        except (TypeError,ValueError,KeyError):
+            abort(400)
+        db=d()
+        db.run("""DELETE FROM jobber_connection WHERE account=? AND
+            NOT EXISTS (SELECT 1 FROM jobber_link_times t
+            WHERE t.account=jobber_connection.account AND t.linked>?)""",(account,when.timestamp()))
+        db.run("DELETE FROM jobber_pending WHERE account=? AND expires<=?",(account,when.timestamp()+600))
+        db.commit()
+        return "",200
+
+
     @app.post("/api/contractors/<cid>/jobber-connect")
     def connect(cid):
         # The contractors middleware validates session and CSRF.
@@ -128,10 +159,19 @@ def register(app,d,current):
         if not db.run("SELECT id FROM contractors WHERE id=? AND status='active'",(cid,)).fetchone():
             abort(404)
         if request.get_json(silent=True)=={"disconnect":True}:
+            import jobber
+            revoked=False
+            if connected(db,cid):
+                try:
+                    token=access(db,cid)["access_token"]
+                    reply=jobber.graphql(token,"mutation Disconnect { appDisconnect { app { name } userErrors { message } } }",{})
+                    revoked=reply["appDisconnect"]["userErrors"]==[] and bool(reply["appDisconnect"]["app"])
+                except Exception:
+                    db.c.rollback()
             db.run("DELETE FROM jobber_pending WHERE cid=?",(cid,))
             db.run("DELETE FROM jobber_connection WHERE cid=?",(cid,))
             db.commit()
-            return jsonify(removed=True)
+            return jsonify(removed=True,revoked=revoked)
         state=secrets.token_urlsafe(32)
         verifier=secrets.token_urlsafe(64)
         challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -177,6 +217,8 @@ def register(app,d,current):
             account=jobber.graphql(tokens["access_token"],"query { account { id } }",{})["account"]["id"]
             if account!=pending["account"]:
                 return jsonify(error="Wrong Jobber account. No connection saved."),409
+            db.run("""INSERT INTO jobber_link_times(account,linked) VALUES(?,?)
+                ON CONFLICT(account) DO UPDATE SET linked=excluded.linked""",(account,time.time()))
             save(db,pending["cid"],account,tokens)
         except Exception:
             db.c.rollback()

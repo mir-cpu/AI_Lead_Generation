@@ -34,7 +34,7 @@ Open http://127.0.0.1:8055/login and use the temporary sign-in details in the co
 | Conversion analytics | Form starts, views, submissions, click counts, optional CTA test, cost and ROI estimates | Reconcile with real acquisition costs. Expand tests to forms and offers. Event counts can include bots and repeat visits. |
 | Site health | Optional hourly HTTPS and form checks, Operations dashboard and automated regression suite | Provision the worker, route alerts, review maintenance and rehearse restore. |
 | Routing and billing | Single assigned contractor, consent, admin qualification, budget reservation, over-limit hold, reviewed delivery, SMS delivery checks and Stripe checkout controls | Verify Resend sender, Twilio number and opt-ins, Stripe test checkout and signed callbacks. Define refunds and reconciliation. No automatic delivery or recurring billing. |
-| Jobber | Scoped CSV export and optional API client creation with a short-lived token | Verify sample import. Verify API client creation in a test account. OAuth, PKCE, account binding and encrypted token rotation are implemented. Verify with Jobber, handle provider revocation, check for existing remote contacts and synchronize project data. |
+| Jobber | Scoped CSV export and optional API client creation with a short-lived token | Verify sample import. Verify API client creation in a test account. OAuth, PKCE, account binding and encrypted token rotation are implemented. Verify OAuth and disconnect events with Jobber, check for existing remote contacts and synchronize project data. |
 | Booking and calls | Native appointment requests, reviewed confirmation, external link fallback and optional Twilio inbound call totals | Verify routing and live call records. External calendar sync and call-to-sale attribution remain open. |
 | Homeowner chat | Local conversational service suggestions and ZIP checks prefill the quote form | Add escalation if requested. Admin approval controls qualification. |
 
@@ -55,7 +55,7 @@ Reports flags growth issues and supports optional local AI prioritization. See R
 
 ## Release gate
 
-74 automated tests passed separately on disposable PostgreSQL and SQLite. Provider behavior was simulated. Local Edge checks exercised service selection, appointment availability and admin navigation using fictional data. A real local model generated an unpublished second draft and the first version stayed public. No live contractor messages, ad purchases or payments were made during this release work.
+75 application tests passed on disposable PostgreSQL. SQLite discovery passed all 77 tests, including two additional database-independent sandbox checker tests. Provider behavior was simulated. Local Edge checks exercised service selection, appointment availability and admin navigation using fictional data. A real local model generated an unpublished second draft and the first version stayed public. No live contractor messages, ad purchases or payments were made during this release work.
 
 The release branch is release/khadija-integrations-20261214. Production remains separate. Review the diff, verify the database plan and expiration, back up and restore to staging, and rehearse startup with live actions disabled. Confirm consent text, provider costs, permissions, monitoring and rollback with the owner. Test end to end with authorized recipients. Obtain approval before merging or changing Render. Never run database-reset tests on staging or production.
 

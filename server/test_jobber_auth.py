@@ -75,5 +75,28 @@ class OAuthTests(unittest.TestCase):
         action=self.admin.get(path+"/drafts").json["actions"]["jobber"]
         self.assertEqual(action["account"],"expected")
         self.assertNotIn("rotated",str(action))
-        self.assertEqual(self.admin.post(self.url,json={"disconnect":True},headers=self.headers).status_code,200)
+        graphql.return_value={"appDisconnect":{"app":{"name":"test"},"userErrors":[]}}
+        self.assertTrue(self.admin.post(self.url,json={"disconnect":True},headers=self.headers).json["revoked"])
         self.assertNotIn("jobber",self.admin.get(path+"/drafts").json["actions"])
+
+    def test_provider_disconnect(self):
+        import hmac
+        def notify(when,valid=True):
+            data=json.dumps(dict(data=dict(webHookEvent=dict(topic="APP_DISCONNECT",
+                accountId="expected",occurredAt=when)))).encode()
+            sig=base64.b64encode(hmac.digest(b"secret",data,"sha256")).decode()
+            return self.public.post("/jobber/webhook",data=data,content_type="application/json",
+                headers={"X-Jobber-Hmac-SHA256":sig if valid else "invalid"}).status_code
+        with self.app.app.app_context():
+            db=self.app.d()
+            db.run("DELETE FROM jobber_link_times WHERE account=?",("expected",))
+            db.run("INSERT INTO jobber_link_times VALUES(?,?)",("expected",1600000000))
+            auth.save(db,self.cid,"expected",dict(access_token="demo",refresh_token="fixture"))
+        self.assertEqual(notify("2026-01-01T00:00:00Z",False),403)
+        self.assertEqual(notify("2019-01-01T00:00:00Z"),200)
+        with self.app.app.app_context():
+            self.assertTrue(auth.connected(self.app.d(),self.cid))
+        for _ in range(2):
+            self.assertEqual(notify("2026-01-01T00:00:00Z"),200)
+        with self.app.app.app_context():
+            self.assertFalse(auth.connected(self.app.d(),self.cid))

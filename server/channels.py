@@ -219,6 +219,33 @@ def register(app,d,current):
     def checkout_cancel():
         return "Checkout closed. Contact your Khadija coordinator if you need assistance."
 
+    @app.post("/api/leads/<lid>/payment-status")
+    def payment_status(lid):
+        user=current()
+        if not user:
+            return jsonify(error="Unauthorized"),401
+        csrf=request.headers.get("X-CSRF-Token","")
+        db=d()
+        if not csrf.isascii() or not hmac.compare_digest(csrf,user["csrf"]) or not configured(db,"checkout"):
+            return jsonify(error="Forbidden"),403
+        row=db.run("""SELECT state,external_id FROM contractor_actions
+                      WHERE lead_id=? AND kind='checkout'""",(lid,)).fetchone()
+        if not row or not row["external_id"]:
+            return jsonify(error="No saved checkout session."),409
+        if row["state"]=="Paid":
+            return jsonify(state="Paid")
+        db.commit()
+        import stripe
+        try:
+            session=stripe.checkout.Session.retrieve(row["external_id"],api_key=os.environ["STRIPE_SECRET_KEY"])
+            if session["id"]!=row["external_id"]:
+                raise ValueError()
+            state=apply_session(db,session,session["livemode"],session["status"])
+        except Exception:
+            db.c.rollback()
+            return jsonify(error="Could not verify the session. Check Stripe before further action."),502
+        return jsonify(state=state)
+
     @app.post("/stripe/webhook")
     def payment():
         db=d()
@@ -229,35 +256,46 @@ def register(app,d,current):
         try:
             event=stripe.Webhook.construct_event(request.get_data(),request.headers.get("Stripe-Signature",""),
                                                 os.environ["STRIPE_WEBHOOK_SECRET"])
-        except (ValueError,stripe.SignatureVerificationError,KeyError):
+            statuses={"checkout.session.expired":"expired","checkout.session.completed":"complete"}
+            if event["type"] not in statuses:
+                return "",200
+            apply_session(db,event["data"]["object"],event["livemode"],statuses[event["type"]])
+        except (TypeError,ValueError,stripe.SignatureVerificationError,KeyError):
             return "",400
-        if event["type"]=="checkout.session.expired":
-            expired=event["data"]["object"]
-            if bool(event["livemode"])!=os.environ["STRIPE_SECRET_KEY"].startswith(("sk_live_","rk_live_")):
-                return "",400
-            db.run("""UPDATE contractor_actions SET state='Expired',checkout_url=NULL
-                WHERE external_id=? AND kind='checkout' AND state='Awaiting payment'""",(expired["id"],))
-            db.commit()
-            return "",200
-        if event["type"]!="checkout.session.completed":
-            return "",200
-        s=event["data"]["object"]
-        if s["payment_status"]!="paid" or s["mode"]!="payment" or s["currency"]!="usd":
-            return "",400
-        row=db.run("""SELECT r.* FROM contractor_actions a JOIN lead_reservations r ON r.lead_id=a.lead_id
-                      WHERE a.kind='checkout' AND a.external_id=? FOR UPDATE OF a""",(s["id"],)).fetchone()
-        if not row:
+        except LookupError:
             return "",409
-        if (s["amount_total"]!=row["amount_cents"] or s["client_reference_id"]!=row["lead_id"]
-                or s["metadata"]["contractor_id"]!=row["contractor_id"]
-                or bool(event["livemode"])!=os.environ["STRIPE_SECRET_KEY"].startswith(("sk_live_","rk_live_"))):
-            return "",400
-        db.run("""INSERT INTO stripe_receipts(session_id,lead_id,amount_cents,received)
-                  VALUES(?,?,?,?) ON CONFLICT(session_id) DO NOTHING""",
-               (s["id"],row["lead_id"],row["amount_cents"],time.time()))
-        db.run("UPDATE contractor_actions SET state='Paid',checkout_url=NULL WHERE external_id=?",(s["id"],))
-        db.commit()
         return "",200
+
+
+def apply_session(db,s,live,status):
+    """Shared verification for signed Stripe events and authenticated retrieval."""
+    if type(live) is not bool or live!=os.environ["STRIPE_SECRET_KEY"].startswith(("sk_live_","rk_live_")):
+        raise ValueError()
+    row=db.run("""SELECT r.*,a.state AS payment_state FROM contractor_actions a
+                  JOIN lead_reservations r ON r.lead_id=a.lead_id
+                  WHERE a.kind='checkout' AND a.external_id=? FOR UPDATE OF a""",(s["id"],)).fetchone()
+    if not row:
+        raise LookupError()
+    if (s["mode"]!="payment" or s["currency"]!="usd" or s["amount_total"]!=row["amount_cents"]
+            or s["client_reference_id"]!=row["lead_id"] or s["metadata"]["lead_id"]!=row["lead_id"]
+            or s["metadata"]["contractor_id"]!=row["contractor_id"]):
+        raise ValueError()
+    if row["payment_state"]=="Paid" or status=="open":
+        db.commit()
+        return row["payment_state"]
+    if status=="expired":
+        db.run("""UPDATE contractor_actions SET state='Expired',checkout_url=NULL
+              WHERE external_id=? AND kind='checkout' AND state='Awaiting payment'""",(s["id"],))
+        db.commit()
+        return "Expired"
+    if status!="complete" or s["payment_status"]!="paid":
+        raise ValueError()
+    db.run("""INSERT INTO stripe_receipts(session_id,lead_id,amount_cents,received)
+              VALUES(?,?,?,?) ON CONFLICT(session_id) DO NOTHING""",
+           (s["id"],row["lead_id"],row["amount_cents"],time.time()))
+    db.run("UPDATE contractor_actions SET state='Paid',checkout_url=NULL WHERE external_id=? AND kind='checkout'",(s["id"],))
+    db.commit()
+    return "Paid"
 
 
 def message_status(message_id):
