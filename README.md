@@ -1,6 +1,25 @@
-# Khadija Lead Generation Corp. – Platform
+# Khadija AI | Roofing lead generation
 
-Lead generation and management platform for roofing contractors. This repo holds the **Day 1 prototypes** (static HTML, sample data, no backend, no cost).
+[Open the hosted dashboard](https://khadija-admin.onrender.com/login) · [Engineering handover](server/HANDOVER.md) · [Provider setup](server/RELEASE.md)
+
+## Manager review · December 15, 2026
+
+The application lives in **server/**. The static files at the repository root are the original design prototypes.
+
+1. Sign in with an authorized account and review contractor settings and monthly budget.
+2. Preview a dedicated landing page and review its copy before publishing.
+3. Review incoming requests. Admin qualification counts against the budget. Over-budget delivery is held.
+4. Review lead activity, appointments and contractor performance.
+
+Use the isolated demo described in the handover for fictional leads and payment rehearsals. Keep real customer data out of demonstrations.
+
+## Verification and launch limits
+
+77 automated tests passed with temporary PostgreSQL. A Stripe sandbox payment recorded $50 paid with $450 remaining on a $500 example budget. Resend email and Twilio SMS were tested separately.
+
+Live provider delivery, Jobber synchronization, Stripe webhook reconciliation and production billing need hosted configuration and end-to-end verification. AI drafts require review. Continuous advertising, backlink outreach and autonomous campaign management remain outside the verified workflow.
+
+## Original static prototype documentation
 
 ## Contents
 
@@ -22,7 +41,7 @@ No build step. Open `index.html` in a browser, or run `python3 -m http.server` i
 - **Config-driven landing pages:** each page has one `CONFIG` object at the top of its script. A new contractor is a copy of a page plus a new `CONFIG`.
 - **No real data:** forms store and send nothing. All pages carry `noindex`.
 
-## Deploy (free)
+## Static prototype hosting only
 
 Cloudflare Pages, Netlify or GitHub Pages: no build command, publish directory is the repo root.
 
