@@ -128,7 +128,7 @@ def details(db,lid):
         if kind=="sms":
             phone=recipient(row)
             if phone:
-                actions[kind]=dict(to=phone,body=f"Khadija: New qualified roofing request {lid[:8]}. Open your contractor portal. Reply STOP to opt out.")
+                actions[kind]=dict(to=phone,body="sms_customer_support")
         elif kind=="jobber":
             preview=jobber.preview(row,db)
             if preview:
@@ -293,6 +293,9 @@ def message_status(message_id):
 
 
 def deliver(db,lid,kind,actor,approval=None):
+    import sms_once
+    if lid!=sms_once.LID or kind!='sms' or actor!='automatic':
+        return jsonify(error='Private SMS pilot only'),403
     db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
     db.run("SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?) FOR UPDATE",(lid,))
     row,actions=details(db,lid)
