@@ -75,8 +75,6 @@ with app.app_context():
     import marketplace_launch
     if d().pg and os.environ.get("RENDER_EXTERNAL_HOSTNAME")==marketplace_launch.HOST:
         marketplace_launch.publish(d())
-        import sms_once
-        sms_once.seed(d())
 
 def audit(db, email, event, ip):
     db.run("INSERT INTO audit VALUES(?,?,?,?)", (time.time(), email, event, ip)); db.commit()
