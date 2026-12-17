@@ -173,6 +173,9 @@ def register(app,d,current):
         if not token.isascii() or not hmac.compare_digest(token,user["csrf"]):
             return jsonify(error="Forbidden"),403
         db=d()
+        from marketplace_launch import demo_lead
+        if demo_lead(db,lid):
+            return {"error":"Demo budget only. Live delivery and checkout are disabled."},403
         if kind not in ("sms","checkout","jobber") or not configured(db,kind):
             return jsonify(error="Integration disabled."),403
         db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))

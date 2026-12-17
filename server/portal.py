@@ -46,7 +46,7 @@ def directory(db):
             continue
         options.update(services)
         if valid and zipcode in areas and (not service or service in services):
-            results.append(dict(name=page["company"]["name"], tagline=page["company"].get("tagline"),
+            results.append(dict(name=page["company"]["name"], logo=page["company"].get("logo"), tagline=page["company"].get("tagline"),
                                 services=services, slug=row["slug"]))
     return render_template("market.html", options=sorted(options),
                            results=results, zipcode=zipcode[:5], service=service,

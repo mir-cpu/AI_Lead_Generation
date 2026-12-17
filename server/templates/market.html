@@ -54,7 +54,7 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 {% if not valid %}<p role="alert">Enter a five-digit ZIP code.</p>{% else %}
 <small>Search results</small><h2>{{ results|length }} {{ 'company' if results|length==1 else 'companies' }} serving {{ zipcode }}</h2>
 {% for row in results %}
-<article class="card row"><div><h3>{{ row.name }}</h3>{% if row.tagline %}<p>{{ row.tagline }}</p>{% endif %}<p>{{ row.services|join(' · ') }}</p></div>
+<article class="card row"><div>{% if row.logo %}<img src="{{ row.logo }}" alt="" style="max-height:86px;max-width:200px;margin-bottom:10px">{% endif %}<h3>{{ row.name }}</h3>{% if row.tagline %}<p>{{ row.tagline }}</p>{% endif %}<p>{{ row.services|join(' · ') }}</p></div>
 <a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=zipcode,service=service) }}">View company →</a></article>
 {% else %}<p>No published companies match your search. {% if service %}<a href="/find-roofers?zip={{ zipcode }}#results">See all services in {{ zipcode }}</a>{% else %}Check the ZIP code or <a href="#search">try another search</a>.{% endif %}</p>{% endfor %}
 {% endif %}</section>

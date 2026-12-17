@@ -118,7 +118,10 @@ def generate_content(contractor):
             "name": c["name"],
             "slug": c["slug"],
             "license": c["license"],
-            "tagline": c["tagline"]
+            "tagline": c["tagline"],
+            "logo": ("/static/roofers/"+c["slug"]+".png"
+                     if c["slug"] in ("moran","abrc") and c.get("logo_url") ==
+                     "https://khadija-admin.onrender.com/static/roofers/"+c["slug"]+".png" else "")
         },
 
         "branding": {

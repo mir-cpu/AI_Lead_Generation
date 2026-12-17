@@ -191,6 +191,7 @@
 
 <header>
     <div>
+        {% if company.logo %}<img src="{{ company.logo }}" alt="" style="background:white;padding:8px;max-width:210px;max-height:106px;border-radius:10px">{% endif %}
         <h2>{{ company.name }}</h2>
         {% if company.tagline %}
             <div>{{ company.tagline }}</div>

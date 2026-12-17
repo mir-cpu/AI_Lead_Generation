@@ -53,6 +53,9 @@ def register(app,d,current,drafts):
         db=d()
         if not db.pg:
             return jsonify(error="Live delivery requires PostgreSQL."),403
+        from marketplace_launch import demo_lead
+        if demo_lead(db,lid):
+            return {"error":"Demo budget only. Live delivery and checkout are disabled."},403
         preview=drafts(lid)
         if isinstance(preview,tuple):
             return preview
