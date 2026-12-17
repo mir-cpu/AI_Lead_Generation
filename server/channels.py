@@ -293,6 +293,9 @@ def message_status(message_id):
 
 
 def deliver(db,lid,kind,actor,approval=None):
+    import crm_once
+    if lid!=crm_once.LID or kind!='jobber' or actor!='automatic':
+        return jsonify(error='Private CRM pilot only'),403
     db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
     db.run("SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?) FOR UPDATE",(lid,))
     row,actions=details(db,lid)
