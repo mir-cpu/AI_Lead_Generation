@@ -228,7 +228,7 @@ for (const lead of leads) {
     }
     if (lead.delivery) {
         const panel=el('details','',card);
-        const heading=el('summary','Email drafts · '+lead.delivery+(lead.hold_reason?' · '+lead.hold_reason:''),panel);
+        const heading=el('summary','Delivery & payments · '+lead.delivery+(lead.hold_reason?' · '+lead.hold_reason:''),panel);
         heading.style.cursor='pointer';
         const contents=el('div','',panel);
         const path='/api/leads/'+encodeURIComponent(lead.id);
@@ -238,7 +238,10 @@ for (const lead of leads) {
             try {
                 const info=await api(path+'/drafts');
                 contents.replaceChildren();
-                el('p',info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
+                for(const [kind,state] of Object.entries(info.automation||{})){
+                    el('p','Automatic '+kind+' · '+state,contents,'muted');
+                }
+                el('p',info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
                 el('p',info.state+' · '+info.updated.slice(0,16).replace('T',' ')+' UTC · '+money(info.amount_cents),contents);
                 for(const mail of info.messages){
                     el('h3',mail.kind+' · '+(mail.to||'Recipient missing'),contents);
@@ -315,7 +318,7 @@ for (const lead of leads) {
                     simulate.disabled=true;
                     try {
                         const result=await api(path+'/simulate','POST',{});
-                        heading.textContent='Email drafts · '+result.state+(result.reason?' · '+result.reason:'');
+                        heading.textContent='Delivery & payments · '+result.state+(result.reason?' · '+result.reason:'');
                         if(token===epoch) await panel.ontoggle();
                     } catch(error){note.textContent=error.message;simulate.disabled=false}
                 });
@@ -333,7 +336,7 @@ for (const lead of leads) {
     feedback.setAttribute('role','status');
     const save = button('Save status',controls,async()=>{
         if(select.value==='Qualified' && !lead.reserved_cents &&
-           !confirm('Reserve the current lead price against this contractor’s budget? If funds are insufficient, delivery will be held.')) return;
+           !confirm('Qualify this lead and reserve the lead price? Configured contractor notifications, Jobber and checkout may run automatically. Over-budget delivery is held.')) return;
         select.disabled = save.disabled = true;
         feedback.textContent = 'Saving…';
         try {

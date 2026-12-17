@@ -1,4 +1,4 @@
-"""Manual contractor notifications and per-lead Stripe Checkout. Off by default."""
+"""Contractor notifications and per-lead Stripe Checkout. Off by default."""
 import jobber_auth
 import jobber
 import base64
@@ -128,7 +128,7 @@ def details(db,lid):
         if kind=="sms":
             phone=recipient(row)
             if phone:
-                actions[kind]=dict(to=phone,body=f"Khadija: New qualified roofing request {lid[:8]}. Check with your lead coordinator. Reply STOP to opt out.")
+                actions[kind]=dict(to=phone,body=f"Khadija: New qualified roofing request {lid[:8]}. Open your contractor portal. Reply STOP to opt out.")
         elif kind=="jobber":
             preview=jobber.preview(row,db)
             if preview:
@@ -178,41 +178,10 @@ def register(app,d,current):
             return {"error":"Demo budget only. Live delivery and checkout are disabled."},403
         if kind not in ("sms","checkout","jobber") or not configured(db,kind):
             return jsonify(error="Integration disabled."),403
-        db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
-        db.run("SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?) FOR UPDATE",(lid,))
-        row,actions=details(db,lid)
-        action=actions.get(kind)
-        if not action or action.get("state") or request.get_json(silent=True)!=action:
-            return jsonify(error="Refresh this lead and review eligibility."),409
-        if kind=="jobber":
-            duplicate=db.run("""SELECT 1 FROM contractor_actions a
-                JOIN leads l ON l.id=a.lead_id JOIN quote_details q ON q.lead_id=l.id
-                WHERE a.kind='jobber' AND l.contractor_id=? AND lower(q.email)=lower(?) LIMIT 1""",
-                (row["contractor_id"],action["email"])).fetchone()
-            if duplicate:
-                return jsonify(error="This email already has a Jobber attempt for this contractor. Check Jobber first."),409
-        db.run("""INSERT INTO contractor_actions(lead_id,kind,actor,created,state)
-                  VALUES(?,?,?,?,'Pending')""",(lid,kind,user["email"],time.time()))
-        db.commit()
-        try:
-            if kind=="sms":
-                external,url=sms(action["to"],action["body"]),None
-            elif kind=="jobber":
-                external,url=jobber.create(row["contractor_id"],action,db),None
-            else:
-                external,url=checkout(row)
-            if not external:
-                raise ValueError()
-        except Exception:
-            db.c.rollback()
-            db.run("UPDATE contractor_actions SET state='Needs review' WHERE lead_id=? AND kind=?",(lid,kind))
-            db.commit()
-            return jsonify(error="Check the provider before retrying. No automatic retry."),502
-        state={"sms":"Accepted","checkout":"Awaiting payment","jobber":"Client created"}[kind]
-        db.run("""UPDATE contractor_actions SET state=?,external_id=?,checkout_url=?
-                  WHERE lead_id=? AND kind=?""",(state,external,url,lid,kind))
-        db.commit()
-        return jsonify(state=state,checkout_url=url)
+        approval=request.get_json(silent=True)
+        if not isinstance(approval,dict):
+            return jsonify(error="Review the action first."),409
+        return deliver(db,lid,kind,user["email"],approval)
 
     @app.get("/checkout/return")
     def checkout_return():
@@ -321,3 +290,41 @@ def message_status(message_id):
         return state.capitalize()
     finally:
         conn.close()
+
+
+def deliver(db,lid,kind,actor,approval=None):
+    db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
+    db.run("SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?) FOR UPDATE",(lid,))
+    row,actions=details(db,lid)
+    action=actions.get(kind)
+    if not action or action.get("state") or (approval is not None and approval!=action):
+        return jsonify(error="Refresh this lead and review eligibility."),409
+    if kind=="jobber":
+        duplicate=db.run("""SELECT 1 FROM contractor_actions a
+            JOIN leads l ON l.id=a.lead_id JOIN quote_details q ON q.lead_id=l.id
+            WHERE a.kind='jobber' AND l.contractor_id=? AND lower(q.email)=lower(?) LIMIT 1""",
+            (row["contractor_id"],action["email"])).fetchone()
+        if duplicate:
+            return jsonify(error="This email already has a Jobber attempt for this contractor. Check Jobber first."),409
+    db.run("""INSERT INTO contractor_actions(lead_id,kind,actor,created,state)
+              VALUES(?,?,?,?,'Pending')""",(lid,kind,actor,time.time()))
+    db.commit()
+    try:
+        if kind=="sms":
+            external,url=sms(action["to"],action["body"]),None
+        elif kind=="jobber":
+            external,url=jobber.create(row["contractor_id"],action,db),None
+        else:
+            external,url=checkout(row)
+        if not external:
+            raise ValueError()
+    except Exception:
+        db.c.rollback()
+        db.run("UPDATE contractor_actions SET state='Needs review' WHERE lead_id=? AND kind=?",(lid,kind))
+        db.commit()
+        return jsonify(error="Check the provider before retrying. No automatic retry."),502
+    state={"sms":"Accepted","checkout":"Awaiting payment","jobber":"Client created"}[kind]
+    db.run("""UPDATE contractor_actions SET state=?,external_id=?,checkout_url=?
+              WHERE lead_id=? AND kind=?""",(state,external,url,lid,kind))
+    db.commit()
+    return jsonify(state=state,checkout_url=url)

@@ -8,6 +8,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import jobber_auth
 import operations
 import appointments
+import dispatch
 import portal
 from business import init_business, register
 from landing_pages import (
@@ -70,6 +71,7 @@ with app.app_context():
     operations.init(d())
     appointments.init(d())
     portal.init(d())
+    dispatch.init(d())
     import marketplace_launch
     if d().pg and os.environ.get("RENDER_EXTERNAL_HOSTNAME")==marketplace_launch.HOST:
         marketplace_launch.publish(d())
@@ -169,6 +171,8 @@ growth.search_routes(app,d)
 portal.register(app,d,current,rate_limited,SECURE,hash_pw,check_pw,DUMMY)
 @app.after_request
 def headers(r):
+    if r.status_code < 400:
+        dispatch.wake(app,d)
     r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
                       "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP})
     return r

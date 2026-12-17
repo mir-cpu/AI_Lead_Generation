@@ -48,7 +48,10 @@ document.querySelector('#login').onsubmit=async e=>{
 <h2>{{ l.customer_name }}</h2><a href="tel:{{ l.phone }}">{{ l.phone }}</a> · <a href="mailto:{{ l.email }}">{{ l.email }}</a>
 <p>{{ l.message }}</p>
 {% if l.starts %}<p>Appointment · {{ l.state }} · <time data-start="{{ l.starts }}"></time></p>{% endif %}
-<div class="line"><div>Lead fee · {{ '${:,.2f}'.format(l.amount_cents/100) }} · {{ l.payment or 'No checkout' }}</div>
+<div class="line"><div>Lead fee · {{ '${:,.2f}'.format(l.amount_cents/100) }} · {{ l.payment or 'No checkout' }}
+{% if l.payment=='Awaiting payment' and l.checkout_url and l.checkout_url.startswith('https://checkout.stripe.com/') %}
+<a href="{{ l.checkout_url }}" target="_blank" rel="noopener noreferrer">Pay securely with Stripe</a>
+{% endif %}</div>
 <form method="post"><input type="hidden" name="csrf" value="{{ c.csrf }}"><input type="hidden" name="lead" value="{{ l.id }}">
 <label>Follow-up<select name="stage">{% for s in stages %}<option {{ 'selected' if s==l.stage }}>{{ s }}</option>{% endfor %}</select></label><button>Save</button></form></div></article>
 {% else %}<article>No qualified leads yet. New requests appear here after approval and budget checks.</article>{% endfor %}

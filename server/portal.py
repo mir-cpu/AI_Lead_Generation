@@ -199,7 +199,7 @@ def register(app, d, current, limited, secure, hash_pw, check_pw, dummy):
             LEFT JOIN stripe_receipts s ON s.lead_id=r.lead_id
             WHERE r.contractor_id=? AND r.month=?""",(cid,month)).fetchone()
         leads = db.run("""SELECT l.id,l.customer_name,l.service,l.created_at,q.phone,q.email,
-            q.zip,q.message,r.amount_cents,p.stage,a.starts,a.state,b.state AS payment """+
+            q.zip,q.message,r.amount_cents,p.stage,a.starts,a.state,b.state AS payment,b.checkout_url """+
             eligible.replace("WHERE l.contractor_id", """LEFT JOIN portal_progress p ON p.lead_id=l.id
             LEFT JOIN appointments a ON a.lead_id=l.id AND a.cid=l.contractor_id
             LEFT JOIN contractor_actions b ON b.lead_id=l.id AND b.kind='checkout'

@@ -1,4 +1,4 @@
-"""Optional, manually approved transactional email. No background sends."""
+"""Transactional email with durable attempt tracking."""
 import hashlib
 import hmac
 import http.client
@@ -59,38 +59,45 @@ def register(app,d,current,drafts):
         preview=drafts(lid)
         if isinstance(preview,tuple):
             return preview
-        mail=next(m for m in preview.get_json()["messages"] if m["kind"]==kind)
         data=request.get_json(silent=True)
-        if not isinstance(data,dict) or data.get("approve")!=mail or not mail["to"]:
+        if not isinstance(data,dict) or not isinstance(data.get("approve"),dict):
             return jsonify(error="Refresh and confirm the exact draft."),409
-        recipients=list(dict.fromkeys(x.strip() for x in mail["to"].split(",")))
-        if (kind=="Customer" and len(recipients)!=1) or not all(map(address,recipients)):
-            return jsonify(error="Review recipient addresses."),400
-        row=db.run("""SELECT c.status,c.notification_emails,c.name,l.status AS stage,o.company,o.state
-           FROM contractors c JOIN leads l ON l.contractor_id=c.id JOIN demo_outbox o ON o.lead_id=l.id
-           JOIN quote_permissions a ON a.lead_id=l.id JOIN lead_reservations b ON b.lead_id=l.id WHERE l.id=? FOR UPDATE OF c,l,o""",(lid,)).fetchone()
-        if (not row or row["status"]!="active" or row["stage"]!="Qualified" or row["state"]!="Draft"
-                or row["company"]!=row["name"] or (kind=="Contractor" and row["notification_emails"]!=mail["to"])):
-            return jsonify(error="Requires a qualified, consented lead with current contractor details."),409
-        payload=json.dumps({"from":os.environ["KHADIJA_FROM_EMAIL"],"to":recipients,
-                           "subject":mail["subject"],"text":mail["body"]},sort_keys=True)
-        digest=hashlib.sha256(payload.encode()).hexdigest()
-        inserted=db.run("""INSERT INTO email_attempts(lead_id,kind,digest,actor,started,state)
-              VALUES(?,?,?,?,?,'Pending') ON CONFLICT(lead_id,kind) DO NOTHING""",
-              (lid,kind,digest,session["email"],time.time()))
-        db.commit()
-        if not inserted.rowcount:
-            return jsonify(error="Already attempted. Check the provider before further action."),409
-        try:
-            receipt=submit(payload,"khadija/"+lid+"/"+kind)
-        except (OSError,ValueError,http.client.HTTPException):
-            receipt=None
-        accepted=isinstance(receipt,str) and bool(receipt)
-        state="Accepted" if accepted else "Needs review"
-        db.run("UPDATE email_attempts SET state=?,provider_id=? WHERE lead_id=? AND kind=?",
-               (state,receipt if accepted else None,lid,kind))
-        db.commit()
-        if not accepted:
-            return jsonify(error="Acceptance unconfirmed. Check the provider. Do not resend."),502
-        return jsonify(state=state)
+        return deliver(db,lid,kind,session["email"],preview.get_json(),data["approve"])
+
+
+def deliver(db,lid,kind,actor,preview,approval=None):
+    """Manual and queued requests share a single durable attempt per recipient type."""
+    mail=next(m for m in preview["messages"] if m["kind"]==kind)
+    if (approval is not None and approval!=mail) or not mail["to"]:
+        return jsonify(error="Refresh and confirm the exact draft."),409
+    recipients=list(dict.fromkeys(x.strip() for x in mail["to"].split(",")))
+    if (kind=="Customer" and len(recipients)!=1) or not all(map(address,recipients)):
+        return jsonify(error="Review recipient addresses."),400
+    row=db.run("""SELECT c.status,c.notification_emails,c.name,l.status AS stage,o.company,o.state
+       FROM contractors c JOIN leads l ON l.contractor_id=c.id JOIN demo_outbox o ON o.lead_id=l.id
+       JOIN quote_permissions a ON a.lead_id=l.id JOIN lead_reservations b ON b.lead_id=l.id WHERE l.id=? FOR UPDATE OF c,l,o""",(lid,)).fetchone()
+    if (not row or row["status"]!="active" or row["stage"]!="Qualified" or row["state"]!="Draft"
+            or row["company"]!=row["name"] or (kind=="Contractor" and row["notification_emails"]!=mail["to"])):
+        return jsonify(error="Requires a qualified, consented lead with current contractor details."),409
+    payload=json.dumps({"from":os.environ["KHADIJA_FROM_EMAIL"],"to":recipients,
+                       "subject":mail["subject"],"text":mail["body"]},sort_keys=True)
+    digest=hashlib.sha256(payload.encode()).hexdigest()
+    inserted=db.run("""INSERT INTO email_attempts(lead_id,kind,digest,actor,started,state)
+          VALUES(?,?,?,?,?,'Pending') ON CONFLICT(lead_id,kind) DO NOTHING""",
+          (lid,kind,digest,actor,time.time()))
+    db.commit()
+    if not inserted.rowcount:
+        return jsonify(error="Already attempted. Check the provider before further action."),409
+    try:
+        receipt=submit(payload,"khadija/"+lid+"/"+kind)
+    except (OSError,ValueError,http.client.HTTPException):
+        receipt=None
+    accepted=isinstance(receipt,str) and bool(receipt)
+    state="Accepted" if accepted else "Needs review"
+    db.run("UPDATE email_attempts SET state=?,provider_id=? WHERE lead_id=? AND kind=?",
+           (state,receipt if accepted else None,lid,kind))
+    db.commit()
+    if not accepted:
+        return jsonify(error="Acceptance unconfirmed. Check the provider. Do not resend."),502
+    return jsonify(state=state)
 

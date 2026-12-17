@@ -65,32 +65,7 @@ def register_delivery(app, d, current):
     def drafts(lid):
         if not current():
             return jsonify(error="Unauthorized"),401
-        row = d().run("""SELECT o.*,l.customer_name,l.service,q.email,q.phone,q.zip,q.message
-            FROM demo_outbox o JOIN leads l ON l.id=o.lead_id
-            JOIN quote_details q ON q.lead_id=l.id WHERE l.id=?""",(lid,)).fetchone()
-        if not row:
-            return jsonify(error="No drafts for this request."),404
-        meeting=d().run("SELECT starts,state FROM appointments WHERE lead_id=?",(lid,)).fetchone()
-        scheduling="No appointment has been scheduled."
-        if meeting:
-            from datetime import datetime,timezone
-            when=datetime.fromtimestamp(meeting["starts"],timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-            scheduling=f"Appointment for {when} · {meeting['state']}."
-            if meeting["state"]=="Requested":
-                scheduling+=" This time still needs confirmation."
-        attempts={a["kind"]:a["state"] for a in d().run(
-            "SELECT kind,state FROM email_attempts WHERE lead_id=?",(lid,)).fetchall()}
-        _,actions=channels.details(d(),lid)
-        live=live_mail.enabled() and d().pg
-        return jsonify(actions=actions,live=live,external=live or any(channels.configured(d(),k) for k in ("sms","checkout","jobber")),attempts=attempts,state=row["state"], reason=row["reason"], updated=row["updated_at"],
-            amount_cents=row["amount_cents"], messages=[
-                dict(kind="Contractor", to=row["recipients"], subject="New roofing quote request",
-                     body=(f"Reference {lid}\n{row['service']} in {row['zip']}\n"
-                           f"{row['customer_name']}\n{row['phone']}\n{row['email']}\n\n{row['message']}\n\n{scheduling}")),
-                dict(kind="Customer", to=row["email"], subject="Your roofing request was received",
-                     body=(f"Hello {row['customer_name']},\n\nWe saved your {row['service']} request "
-                           f"for {row['company']}. Our team will review it before follow-up. "
-                           f"{scheduling}\n\nReference {lid}"))])
+        return preview(d(),lid)
 
     live_mail.register(app,d,current,drafts)
     channels.register(app,d,current)
@@ -135,3 +110,35 @@ def register_delivery(app, d, current):
             (state,reason,now,0 if reason else price,month,session["email"],row["notification_emails"],lid))
         db.commit()
         return jsonify(state=state,reason=reason)
+
+
+def preview(db,lid):
+    row = db.run("""SELECT o.*,l.customer_name,l.service,q.email,q.phone,q.zip,q.message
+        FROM demo_outbox o JOIN leads l ON l.id=o.lead_id
+        JOIN quote_details q ON q.lead_id=l.id WHERE l.id=?""",(lid,)).fetchone()
+    if not row:
+        return jsonify(error="No drafts for this request."),404
+    meeting=db.run("SELECT starts,state FROM appointments WHERE lead_id=?",(lid,)).fetchone()
+    scheduling="No appointment has been scheduled."
+    if meeting:
+        from datetime import datetime,timezone
+        when=datetime.fromtimestamp(meeting["starts"],timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        scheduling=f"Appointment for {when} · {meeting['state']}."
+        if meeting["state"]=="Requested":
+            scheduling+=" This time still needs confirmation."
+    attempts={a["kind"]:a["state"] for a in db.run(
+        "SELECT kind,state FROM email_attempts WHERE lead_id=?",(lid,)).fetchall()}
+    from marketplace_launch import demo_lead
+    from dispatch import status
+    demo=demo_lead(db,lid)
+    actions={} if demo else channels.details(db,lid)[1]
+    live=live_mail.enabled() and db.pg and not demo
+    return jsonify(automation=status(db,lid),demo=demo,actions=actions,live=live,external=live or not demo and any(channels.configured(db,k) for k in ("sms","checkout","jobber")),attempts=attempts,state=row["state"], reason=row["reason"], updated=row["updated_at"],
+        amount_cents=row["amount_cents"], messages=[
+            dict(kind="Contractor", to=row["recipients"], subject="New roofing quote request",
+                 body=(f"Reference {lid}\n{row['service']} in {row['zip']}\n"
+                       f"{row['customer_name']}\n{row['phone']}\n{row['email']}\n\n{row['message']}\n\n{scheduling}")),
+            dict(kind="Customer", to=row["email"], subject="Your roofing request was received",
+                 body=(f"Hello {row['customer_name']},\n\nWe saved your {row['service']} request "
+                       f"for {row['company']}. Our team will review it before follow-up. "
+                       f"{scheduling}\n\nReference {lid}"))])

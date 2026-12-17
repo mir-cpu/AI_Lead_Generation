@@ -542,7 +542,12 @@ def register_landing_pages(app, d, current):
                                 previous=body["previous"],status=status))
         db.run("INSERT INTO audit VALUES(?,?,?,?)",
                (time.time(),session["email"],event,request.remote_addr))
+        import dispatch
+        if status=="Qualified":
+            dispatch.enqueue(db,lead_id)
         db.commit()
+        if status=="Qualified":
+            dispatch.wake(app,d,force=True)
         return jsonify(status=status,reason=reason)
 
     @app.get("/api/leads")

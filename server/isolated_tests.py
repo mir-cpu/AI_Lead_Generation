@@ -1,5 +1,6 @@
 """One disposable database per test process, including unittest discovery."""
 import os
+os.environ.pop("KHADIJA_AUTO_CHANNELS",None)
 os.environ.pop("KHADIJA_AUTO_DRAFT_IDS",None)
 os.environ.pop("KHADIJA_REFERRAL_SITES",None)
 os.environ.pop("KHADIJA_AD_ACCOUNTS",None)

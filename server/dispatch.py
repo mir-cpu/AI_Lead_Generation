@@ -1,0 +1,148 @@
+"""Qualification outbox. External work is off unless explicitly enabled per contractor."""
+import hashlib
+import json
+import os
+import threading
+import time
+
+import channels
+import live_mail
+from marketplace_launch import demo_lead
+
+ORDER = ("email", "sms", "jobber", "checkout")
+_lock = threading.Lock()
+_pending = threading.Event()
+_next_check = 0
+
+
+def init(db):
+    db.run("""CREATE TABLE IF NOT EXISTS qualification_tasks(
+        lead_id TEXT REFERENCES leads(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL, fingerprint TEXT NOT NULL, state TEXT NOT NULL,
+        created DOUBLE PRECISION NOT NULL, updated DOUBLE PRECISION NOT NULL,
+        PRIMARY KEY(lead_id,kind))""")
+    db.run("CREATE INDEX IF NOT EXISTS task_state ON qualification_tasks(state,created)")
+    db.commit()
+
+
+def status(db,lid):
+    return {r["kind"]:r["state"] for r in db.run(
+        "SELECT kind,state FROM qualification_tasks WHERE lead_id=?", (lid,))}
+
+
+def policy(cid):
+    try:
+        config=json.loads(os.getenv("KHADIJA_AUTO_CHANNELS","{}"))
+        kinds=config.get(cid)
+    except (ValueError,AttributeError):
+        return ()
+    if not isinstance(kinds,list) or any(k not in ORDER for k in kinds):
+        return ()
+    return [k for k in ORDER if k in kinds]
+
+
+def target(db,lid,kind):
+    # Bind the queue item to the approved contractor, destination and reserved price.
+    row=db.run("""SELECT c.id,c.notification_emails,c.contact_email,c.contact_phone,
+              r.amount_cents FROM leads l JOIN contractors c ON c.id=l.contractor_id
+              JOIN lead_reservations r ON r.lead_id=l.id AND r.contractor_id=c.id
+              JOIN quote_permissions p ON p.lead_id=l.id
+              JOIN demo_outbox o ON o.lead_id=l.id AND o.company=c.name
+              WHERE l.id=? AND c.status='active' AND l.status='Qualified' AND o.state='Draft'""",
+              (lid,)).fetchone()
+    if not row or kind not in policy(row["id"]) or demo_lead(db,lid):
+        return None
+    if kind=="email":
+        if not live_mail.enabled() or not row["notification_emails"]:
+            return None
+        dest=row["notification_emails"]
+    else:
+        if not channels.configured(db,kind):
+            return None
+        action=channels.details(db,lid)[1].get(kind)
+        if not action or action.get("state"):
+            return None
+        dest=action
+    return hashlib.sha256(json.dumps([row["id"],kind,row["amount_cents"],dest],
+                                     sort_keys=True).encode()).hexdigest()
+
+
+def enqueue(db,lid):
+    if not db.pg or not os.getenv("KHADIJA_AUTO_CHANNELS"):
+        return
+    row=db.run("SELECT contractor_id FROM lead_reservations WHERE lead_id=?",(lid,)).fetchone()
+    if not row or demo_lead(db,lid):
+        return
+    for kind in policy(row["contractor_id"]):
+        key=target(db,lid,kind)
+        now=time.time()
+        db.run("""INSERT INTO qualification_tasks VALUES(?,?,?,?,?,?)
+                  ON CONFLICT(lead_id,kind) DO NOTHING""",
+               (lid,kind,key or "", "Queued" if key else "Not ready",now,now))
+
+
+def process_one(db):
+    import delivery
+    now=time.time()
+    db.run("""UPDATE qualification_tasks SET state='Needs review',updated=?
+              WHERE state='Processing' AND updated<?""",(now,now-600))
+    task=db.run("""SELECT * FROM qualification_tasks WHERE state='Queued'
+                   ORDER BY created LIMIT 1 FOR UPDATE SKIP LOCKED""").fetchone()
+    if not task:
+        db.commit()
+        return False
+    lid,kind=task["lead_id"],task["kind"]
+    db.run("UPDATE qualification_tasks SET state='Processing',updated=? WHERE lead_id=? AND kind=?",
+           (now,lid,kind))
+    db.commit()
+    state="Needs review"
+    try:
+        db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
+        db.run("""SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?)
+                  FOR UPDATE""",(lid,))
+        if time.time()-task["created"]>3600 or target(db,lid,kind)!=task["fingerprint"]:
+            state="Skipped"
+        else:
+            if kind=="email":
+                preview=delivery.preview(db,lid).get_json()
+                result=live_mail.deliver(db,lid,"Contractor","automatic",preview)
+            else:
+                result=channels.deliver(db,lid,kind,"automatic")
+            if not isinstance(result,tuple):
+                state=result.get_json()["state"]
+    except Exception:
+        db.c.rollback()
+    db.run("UPDATE qualification_tasks SET state=?,updated=? WHERE lead_id=? AND kind=?",
+           (state,time.time(),lid,kind))
+    db.commit()
+    return True
+
+
+def wake(app,d,force=False):
+    """Drain committed work without delaying the admin response. Resume on later traffic."""
+    global _next_check
+    if not os.getenv("KHADIJA_AUTO_CHANNELS") or (not force and time.monotonic()<_next_check):
+        return
+    if force:
+        _pending.set()
+    if not _lock.acquire(blocking=False):
+        return
+    _pending.clear()
+    _next_check=time.monotonic()+30
+    def run():
+        try:
+            with app.app_context():
+                db=d()
+                if db.pg:
+                    while process_one(db):
+                        pass
+        except Exception:
+            app.logger.error("Qualification queue stopped. Check task states before intervening.")
+        finally:
+            _lock.release()
+            if _pending.is_set():
+                wake(app,d,force=True)
+    try:
+        threading.Thread(target=run,daemon=True).start()
+    except RuntimeError:
+        _lock.release()
