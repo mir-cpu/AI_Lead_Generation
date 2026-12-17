@@ -93,10 +93,6 @@ def checkout(row):
     import stripe
     lid=row["lead_id"]
     # The contractor gets a hosted link. Never include homeowner details.
-    import pay_once
-    if (lid!=pay_once.LID or row["contractor_id"]!=pay_once.CID or row["amount_cents"]!=100
-            or not os.environ["STRIPE_SECRET_KEY"].startswith("sk_test_")):
-        raise ValueError()
     session=stripe.checkout.Session.create(
         api_key=os.environ["STRIPE_SECRET_KEY"],idempotency_key="khadija-"+lid,
         mode="payment",payment_method_types=["card"],customer_email=row["contact_email"],
@@ -104,7 +100,7 @@ def checkout(row):
         line_items=[{"quantity":1,"price_data":{"currency":"usd","unit_amount":row["amount_cents"],
                     "product_data":{"name":"Khadija qualified lead "+lid[:8]}}}],
         success_url=BASE+"/checkout/return",cancel_url=BASE+"/checkout/cancel")
-    if session.livemode or not session.id.startswith("cs_test_") or not session.url.startswith("https://checkout.stripe.com/"):
+    if not session.url.startswith("https://checkout.stripe.com/"):
         raise ValueError()
     return session.id,session.url
 
@@ -297,9 +293,6 @@ def message_status(message_id):
 
 
 def deliver(db,lid,kind,actor,approval=None):
-    import pay_once
-    if lid!=pay_once.LID or kind!='checkout' or actor!='automatic':
-        return jsonify(error='Private sandbox only'),403
     db.run("SELECT id FROM leads WHERE id=? FOR UPDATE",(lid,))
     db.run("SELECT id FROM contractors WHERE id=(SELECT contractor_id FROM leads WHERE id=?) FOR UPDATE",(lid,))
     row,actions=details(db,lid)
