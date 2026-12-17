@@ -68,9 +68,6 @@ def register(app,d,current,drafts):
 def deliver(db,lid,kind,actor,preview,approval=None):
     """Manual and queued requests share a single durable attempt per recipient type."""
     mail=next(m for m in preview["messages"] if m["kind"]==kind)
-    import pilot_once
-    if lid!=pilot_once.LID or actor!='automatic' or kind!='Contractor' or not pilot_once.approved(mail['to']):
-        return jsonify(error='Private test only'),403
     if (approval is not None and approval!=mail) or not mail["to"]:
         return jsonify(error="Refresh and confirm the exact draft."),409
     recipients=list(dict.fromkeys(x.strip() for x in mail["to"].split(",")))
