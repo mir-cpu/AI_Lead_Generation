@@ -46,3 +46,22 @@ class MarketplaceLaunch(unittest.TestCase):
             db.run("UPDATE contractors SET status='paused' WHERE slug='abrc'")
             launch.publish(db)
         self.assertEqual(public.get('/roofing/abrc').status_code,404)
+
+    def test_reuse_moran_draft(self):
+        f=fixtures.BusinessTests()
+        f.setUp()
+        self.addCleanup(f.doCleanups)
+        f.data.update(slug="moran",name="Moran Roofing",license="382400")
+        cid=f.create().json["id"]
+
+        f.client.patch('/api/contractors/'+cid,headers=f.headers,json={"status":"active"})
+        response=f.client.post('/api/landing-pages/generate',headers=f.headers,json={"contractor_id":cid})
+        self.assertIn('page_id',response.json)
+        with fixtures.srv.app.app_context():
+            db=fixtures.srv.d()
+            db.run("DELETE FROM audit WHERE event=?",(launch.EVENT,))
+            launch.publish(db)
+            self.assertEqual(db.run("SELECT id FROM contractors WHERE slug='moran'").fetchone()["id"],cid)
+            self.assertEqual(db.run("SELECT COUNT(*) n FROM landing_page_versions WHERE landing_page_id=?",
+                (response.json['page_id'],)).fetchone()['n'],2)
+        self.assertEqual(f.client.get('/roofing/moran').status_code,200)
