@@ -10,7 +10,7 @@ details{border-block:1px solid #dae7df;margin:14px 0;padding:12px 0}summary{colo
 .row{flex-wrap:wrap;gap:10px}.row>*{min-width:0}button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){.row.actions button{flex:1 0 40%}.row select{width:100%}aside{min-width:0}}
 </style></head><body><div class="app"><aside><div class="brand"><svg viewBox="0 0 120 55" width="110" height="50" aria-hidden="true"><path d="M5 48 53 8 103 48 89 48 53 19 18 48ZM67 8 115 48 104 48 60 12Z" fill="#e0bb69"/></svg>KHADIJA INC.<small>AI Lead Generation Platform</small></div><nav id="nav" aria-label="Modules"></nav></aside><main id="view"></main></div><script>
-'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports','Appointments','Operations'])button(name,nav,()=>render(name));
+'use strict';const view=document.getElementById('view'),nav=document.getElementById('nav');let csrf='',moduleName='Dashboard',epoch=0;const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};const button=(text,parent,fn,cls)=>{const b=el('button',text,parent,cls);b.type='button';b.onclick=fn;return b};const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);async function api(path,method='GET',data){const r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(data?{body:JSON.stringify(data)}:{})});if(r.status===401){location='/login';throw Error('Session expired')}const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}function selectModule(name){moduleName=name;for(const b of nav.children)b.setAttribute('aria-current',String(b.textContent===name))}for(const name of ['Dashboard','Contractors','Leads','Landing Pages','Reports','Appointments','AI Growth Center','Operations'])button(name,nav,()=>render(name));
 function renderGrowth(d){
     const panel=el('section','',view,'card');
     el('h2','Traffic and conversion',panel);
@@ -86,6 +86,51 @@ function renderGrowth(d){
     }
 }
 
+function showAcquisition(data){
+ const root=el('div','',view);
+ const status=el('p','',root);status.setAttribute('role','status');
+ async function run(body){
+   if(root.inert)return;
+   root.inert=true;
+   try{await api('/api/acquisition','POST',body);if(root.isConnected)await render()}
+   catch(e){status.textContent=e.message;status.scrollIntoView();root.inert=false}
+ }
+ function card(title){
+   const box=el('section','',root);
+   box.style.cssText='padding:20px;margin:15px 0;background:white;border:1px solid #d7e3e9;border-radius:15px;overflow-wrap:anywhere';
+   el('h2',title,box);return box
+ }
+ const box=card('Find your next market');
+ el('p','Ranked by estimated matches per visit using a Bayesian model. New markets start tied, with wider coverage first. Drafts use local templates. No ad spend or automatic posting.',box);
+ if(data.opportunities.length){
+   const choices=el('select','',box);choices.setAttribute('aria-label','Market');choices.style.maxWidth='100%';
+   data.opportunities.forEach((p,i)=>el('option',p.area+' · '+p.service+' · '+p.count+' eligible · '+p.matches+' matches / '+p.views+' visits',choices).value=i);
+   const channel=el('select','',box);channel.setAttribute('aria-label','Channel');
+   for(const m of ['social','organic','referral'])el('option',m,channel);
+   button('Create draft',box,()=>{const p=data.opportunities[choices.value];run({action:'draft',area:p.area,service:p.service,medium:channel.value})});
+ }else el('p','No published service has available budget.',box);
+ const wait=card('Waiting for coverage · '+data.pending.length);
+ for(const p of data.pending){
+   const line=el('p',p.created.slice(0,10)+' · '+p.area+' · '+p.service+' ',wait);
+   button('Retry match',line,()=>run({action:'retry',id:p.id}));
+   button('Remove',line,()=>{if(confirm('Delete this unmatched request and its contact details?'))run({action:'remove',id:p.id})});
+ }
+ el('h2','Campaigns · '+data.campaigns.length,root);
+ el('p','Visits count tracked page loads. Requests count the Match me form only. Review assigned requests in Leads.',root);
+ for(const c of data.campaigns){
+   const row=card(c.area+' · '+c.service+' · '+c.medium);
+   el('p',c.copy_text,row);
+   if(!c.link){button('Approve and create link',row,()=>run({action:'approve',id:c.id}));continue}
+   const link=location.origin+c.link;
+   el('p',c.visits+' visits · '+c.requests+' requests · '+c.matches+' matches · '+c.qualified+' qualified',row);
+   const a=el('a','Preview tracked page',row);a.href=link;a.target='_blank';a.rel='noopener';
+   button('Copy post and link',row,async e=>{
+     const text=c.copy_text+' '+link;
+     try{await navigator.clipboard.writeText(text);e.target.textContent='Copied'}
+     catch{prompt('Copy this post',text)}
+   });
+ }
+}
 async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if(name==='Appointments'){
     const contractors=await api('/api/contractors');
     if(token!==epoch)return;
@@ -126,6 +171,11 @@ async function render(name=moduleName,offset=0){const token=++epoch;selectModule
         }catch(e){notice.textContent=e.message}
     }
     who.onchange=load;await load();return;
+}
+if(name==='AI Growth Center'){
+ const data=await api('/api/acquisition');
+ if(token===epoch){msg.remove();showAcquisition(data)}
+ return;
 }
 if(name==='Operations'){
     const data=await api('/api/operations');

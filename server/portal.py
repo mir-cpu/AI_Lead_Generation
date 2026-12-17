@@ -32,23 +32,15 @@ def directory(db):
     service = request.args.get("service", "").strip()
     options, results = set(), []
     valid = bool(re.fullmatch("[0-9]{5}", zipcode))
-    rows = db.run("""SELECT c.slug,c.services,c.service_areas,v.content_json
-        FROM contractors c JOIN landing_pages p ON p.contractor_id=c.id
-        JOIN landing_page_versions v ON v.landing_page_id=p.id
-        WHERE c.status='active' AND p.status='published' AND v.is_published=1
-        ORDER BY c.slug""")
-    for row in rows:
-        page = json.loads(row["content_json"])
-        services = sorted({s["name"] for s in page["services"]} &
-                          {s.strip() for s in row["services"].split(",")})
-        areas = set(page["service_areas"]) & {s.strip() for s in row["service_areas"].split(",")}
-        if not areas or not services:
-            continue
-        options.update(services)
-        if valid and zipcode in areas and (not service or service in services):
-            results.append(dict(name=page["company"]["name"], logo=page["company"].get("logo"), tagline=page["company"].get("tagline"),
-                                services=services, slug=row["slug"]))
-    return render_template("market.html", options=sorted(options),
+    import acquisition
+    for row in acquisition.inventory(db):
+        options.update(row["services"])
+        if valid and zipcode in row["areas"] and (not service or service in row["services"]):
+            company = row["company"]
+            results.append(dict(name=company["name"],logo=company.get("logo"),tagline=company.get("tagline"),
+                                services=row["services"],slug=row["slug"]))
+    tracked = acquisition.campaign(db,zipcode,service,True)
+    return render_template("market.html", options=sorted(options), tracked=tracked,
                            results=results, zipcode=zipcode[:5], service=service,
                            searched="zip" in request.args, valid=valid)
 

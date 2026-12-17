@@ -72,6 +72,8 @@ with app.app_context():
     appointments.init(d())
     portal.init(d())
     dispatch.init(d())
+    import acquisition
+    acquisition.init(d())
     import marketplace_launch
     if d().pg and os.environ.get("RENDER_EXTERNAL_HOSTNAME")==marketplace_launch.HOST:
         marketplace_launch.publish(d())
@@ -168,6 +170,7 @@ jobber_auth.register(app,d,current)
 operations.register(app,d,current)
 appointments.register(app,d)
 growth.search_routes(app,d)
+acquisition.register(app,d,current)
 portal.register(app,d,current,rate_limited,SECURE,hash_pw,check_pw,DUMMY)
 @app.after_request
 def headers(r):

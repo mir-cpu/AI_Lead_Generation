@@ -19,7 +19,7 @@ section{padding-top:65px;scroll-margin:20px}.steps{display:grid;grid-template-co
 .card{padding:24px;border-radius:15px;background:white;border:1px solid #d7e1db;margin:12px 0;overflow-wrap:anywhere}.card h3{margin-top:0}.card p+p{margin-top:8px}details{border-top:1px solid #cfdcd5;padding:19px 0}summary{cursor:pointer;font-size:19px;font-weight:650}details p{margin:12px 0 0;max-width:78ch}
 footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-size:14px;flex-wrap:wrap}.note{margin-top:20px;font-size:15px}
 @media(max-width:780px){.links a:not(.pill){display:none}.pill{font-size:13px;padding:8px 12px}.brand{font-size:21px}nav{gap:6px}.links{min-width:0}.copy{width:100%}.hero .wrap{display:flex;flex-direction:column;padding:34px 0 0}.scene{position:relative;display:block;width:85%;max-width:350px;right:0;order:2;margin:-4% auto 0}.hero p{font-size:16px}form,.steps{grid-template-columns:1fr;gap:10px}form{padding:18px;margin-top:-32px;grid-template-columns:minmax(0,1fr)}.btn{white-space:normal}.row{align-items:stretch;flex-direction:column;gap:12px}section{padding-top:42px}footer,.links{gap:12px}h1{font-size:48px}.steps article{padding:16px 0}}
-</style>
+.match{background:#eef9f5;border:1px solid #a8d4c7;border-radius:16px;padding:20px;margin-bottom:24px}.match summary{color:#115444;font-size:19px;font-weight:bold;cursor:pointer}.match form{background:transparent}</style>
 </head>
 <body>
 <nav class="wrap" aria-label="Main">
@@ -53,6 +53,20 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <section id="results" aria-label="Search results">
 {% if not valid %}<p role="alert">Enter a five-digit ZIP code.</p>{% else %}
 <small>Search results</small><h2>{{ results|length }} {{ 'company' if results|length==1 else 'companies' }} serving {{ zipcode }}</h2>
+{% if options %}
+<details class="match" {% if tracked %}open{% endif %}><summary>Match me with one roofer in {{ zipcode }}</summary>
+<p>We check service, coverage and availability. If nobody is available, we’ll keep your request for later review.</p>
+<form action="/match-request" method="post" style="margin:0;box-shadow:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));padding:12px 0;gap:16px">
+<input type="hidden" name="zip" value="{{ zipcode }}">
+{% if tracked %}<input type="hidden" name="campaign" value="{{ tracked }}">{% endif %}
+<label>Service<select name="service" required><option value="">Choose a service</option>{% for opt in options %}<option {% if service==opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select></label>
+<label>Full name<input name="name" autocomplete="name" required maxlength="100"></label>
+<label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
+<label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+<label style="grid-column:1/-1">Project details (optional)<input name="message" maxlength="1000"></label>
+<label style="grid-column:1/-1;display:block;font-weight:400"><input type="checkbox" style="width:auto;height:auto;display:inline" name="agree" value="yes" required> {{ match_consent }}</label>
+<button>Request a match →</button></form></details>
+{% endif %}
 {% for row in results %}
 <article class="card row"><div>{% if row.logo %}<img src="{{ row.logo }}" alt="" style="max-height:86px;max-width:200px;margin-bottom:10px">{% endif %}<h3>{{ row.name }}</h3>{% if row.tagline %}<p>{{ row.tagline }}</p>{% endif %}<p>{{ row.services|join(' · ') }}</p></div>
 <a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=zipcode,service=service) }}">View company →</a></article>
@@ -65,7 +79,7 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <article><b>03</b><h3>Request a quote</h3><p>Describe the issue and share your contact details with the company you choose.</p></article></div></section>
 <section id="questions"><small>Common questions</small><h2>Before you request a quote</h2>
 <details><summary>Do I need an account?</summary><p>No. Search and request a quote without signing in or entering payment details.</p></details>
-<details><summary>Who receives my information?</summary><p>Khadija reviews your request and routes it to your selected roofing company. Your request is not broadcast to other contractors.</p></details>
+<details><summary>Who receives my information?</summary><p>Khadija reviews your request and routes it to your selected or matched roofing company. Your request is not broadcast to other contractors.</p></details>
 <details><summary>Does submitting a request book a visit?</summary><p>No. Wait for confirmation from the roofing company before planning for a visit.</p></details>
 <details><summary>How should I choose a roofer?</summary><p>Ask for proof of insurance, check any required local licenses and compare written estimates. A directory listing does not certify qualifications.</p></details>
 </section>
