@@ -107,6 +107,13 @@ function showAcquisition(data){
    const a=el('a',label,search);a.href=path;a.target='_blank';a.rel='noopener';a.style.marginRight='18px'
  }
  el('p','Approved campaigns appear automatically on the marketplace and feed while coverage is available. Visits include previews and crawlers.',search);
+ const guides=card('Homeowner guide performance');
+ el('p','Page views include crawlers. Requests include direct quotes and Match me submissions. A request can also count toward a campaign.',guides);
+ if(!data.guides.length)el('p','No guide activity recorded yet.',guides);
+ for(const g of data.guides){
+   el('strong',g.service,guides);
+   el('p',g.views+' page views · '+g.requests+' requests · '+g.assigned+' assigned · '+g.qualified+' qualified',guides);
+ }
  const box=card('Find your next market');
  el('p','Ranked by estimated matches per visit using a Bayesian model. New markets start tied, with wider coverage first. Drafts use local templates. No ad spend or automatic posting.',box);
  if(data.opportunities.length){
@@ -123,7 +130,7 @@ function showAcquisition(data){
    button('Remove',line,()=>{if(confirm('Delete this unmatched request and its contact details?'))run({action:'remove',id:p.id})});
  }
  el('h2','Campaigns · '+data.campaigns.length,root);
- el('p','Visits count tracked page loads. Requests count the Match me form only. Review assigned requests in Leads.',root);
+ el('p','Visits count tracked page loads. Requests include tracked direct quotes and Match me submissions. Review assigned requests in Leads.',root);
  for(const c of data.campaigns){
    const row=card(c.area+' · '+c.service+' · '+c.medium);
    el('p',c.copy_text,row);

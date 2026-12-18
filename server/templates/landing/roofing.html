@@ -393,6 +393,10 @@
 <script>
     {% if live_version %}
     const medium = new URLSearchParams({utm_medium:new URLSearchParams(location.search).get('utm_medium') || ''});
+    for(const key of ['guide','campaign']){
+        const value=new URLSearchParams(location.search).get(key);
+        if(value)medium.set(key,value);
+    }
     const partner=new URLSearchParams(location.search).get('partner');
     if(partner && /^[a-z0-9.-]{3,100}$/i.test(partner))medium.set('partner',partner);
     function recordEvent(kind){

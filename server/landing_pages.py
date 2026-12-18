@@ -621,6 +621,8 @@ def register_landing_pages(app, d, current):
         if body.get("slot") and not appointments.reserve(db,row["id"],lead_id,body["slot"]):
             db.c.rollback()
             return jsonify(error="This time is unavailable. Choose another time or leave it blank."),409
+        import organic
+        organic.record_quote(db,lead_id,data)
         prepare(db, lead_id, row["id"], now)
         growth.count(db,row["id"],"quote",row["vid"])
         db.commit()

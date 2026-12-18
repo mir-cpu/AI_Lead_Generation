@@ -21,13 +21,13 @@ button{background:#115848;color:white;cursor:pointer}footer{padding:28px 0}p{max
 <section><h2>Compare the scope of work</h2><p>{{ page.compare }}</p></section>
 <section><h2>Find {{ page.service|lower }} near you</h2>
 <form action="/find-roofers#results">
-<input type="hidden" name="service" value="{{ page.service }}">
+<input type="hidden" name="guide" value="{{ slug }}"><input type="hidden" name="service" value="{{ page.service }}">
 <label>Property ZIP <select name="zip" required><option value="">Choose ZIP</option>{% for area in page.areas %}<option>{{ area }}</option>{% endfor %}</select></label>
 <button>Compare roofers →</button></form>
-{% for offer in page.offers %}<p><a href="{{ offer.link }}">Request a match in {{ offer.area }} →</a></p>{% endfor %}
+{% for offer in page.offers %}<p><a href="{{ offer.link|replace("#results","&guide=" ~ slug ~ "#results") }}">Request a match in {{ offer.area }} →</a></p>{% endfor %}
 </section>
 <section><h2>Companies offering this service</h2>
-{% for c in page.rows %}<p><a href="/roofing/{{ c.slug }}">{{ c.company.name }}</a><br>ZIP codes served · {{ c.areas|sort|join(', ') }}</p>{% endfor %}</section>
+{% for c in page.rows %}<p><a href="/roofing/{{ c.slug }}?guide={{ slug }}&amp;service={{ page.service|urlencode }}&amp;utm_medium=organic">{{ c.company.name }}</a><br>ZIP codes served · {{ c.areas|sort|join(', ') }}</p>{% endfor %}</section>
 {% else %}
 <header><small>KHADIJA · HOMEOWNER LIBRARY</small><h1>Plan your roofing project</h1><p>Choose your project to see what to ask, how to compare estimates and which companies serve your area.</p></header>
 {% for slug,guide in pages.items() %}<section><h2><a href="/guides/{{ slug }}">{{ guide.title }}</a></h2><p>{{ guide.intro }}</p>

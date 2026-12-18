@@ -50,3 +50,26 @@ class OrganicTests(unittest.TestCase):
             organic.notify(db)
             send.assert_called_once()
 
+
+    def test_guide_sources(self):
+        t = self.t
+        t.action(action="draft",area="94550",service="Roof Repair",medium="organic")
+        key = t.state()["campaigns"][0]["id"]
+        t.action(action="approve",id=key)
+        self.assertIn("guide=roof-repair", self.web.get("/guides/roof-repair").text)
+        page = self.web.get("/find-roofers",query_string=dict(zip="94550",service="Roof Repair",
+                            guide="roof-repair",campaign=key))
+        self.assertIn('name="guide" value="roof-repair"',page.text)
+        self.assertIn('guide=roof-repair',page.text)
+        self.web.post("/match-request",data=dict(t.data,guide="roof-repair",campaign=key))
+        srv = fixtures.fixtures.srv
+        with srv.app.app_context():
+            vid = srv.d().run("SELECT id FROM landing_page_versions WHERE is_published=1").fetchone()["id"]
+        data = dict(t.data,consent=True,version=vid,message="Roof leak",phone="4085550103")
+        data.pop("agree")
+        result = self.web.post("/roofing/test-roofing?guide=roof-repair&campaign="+key,json=data)
+        self.assertEqual(result.status_code,201)
+        state=t.state()
+        self.assertEqual(state["campaigns"][0]["requests"],2)
+        report=next(g for g in state["guides"] if g["service"]=="Roof Repair")
+        self.assertEqual((report["requests"],report["assigned"]),(2,2))

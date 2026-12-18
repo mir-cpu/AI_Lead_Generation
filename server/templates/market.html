@@ -59,6 +59,7 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <p>We check service, coverage and availability. If nobody is available, we’ll keep your request for later review.</p>
 <form action="/match-request" method="post" style="margin:0;box-shadow:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));padding:12px 0;gap:16px">
 <input type="hidden" name="zip" value="{{ zipcode }}">
+{% if guide %}<input type="hidden" name="guide" value="{{ guide }}">{% endif %}
 {% if tracked %}<input type="hidden" name="campaign" value="{{ tracked }}">{% endif %}
 <label>Service<select name="service" required><option value="">Choose a service</option>{% for opt in options %}<option {% if service==opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select></label>
 <label>Full name<input name="name" autocomplete="name" required maxlength="100"></label>
@@ -70,7 +71,7 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 {% endif %}
 {% for row in results %}
 <article class="card row"><div>{% if row.logo %}<img src="{{ row.logo }}" alt="" style="max-height:86px;max-width:200px;margin-bottom:10px">{% endif %}<h3>{{ row.name }}</h3>{% if row.tagline %}<p>{{ row.tagline }}</p>{% endif %}<p>{{ row.services|join(' · ') }}</p></div>
-<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=zipcode,service=service) }}">View company →</a></article>
+<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=zipcode,service=service,guide=guide or None,campaign=tracked or None,utm_medium="organic" if guide else None) }}">View company →</a></article>
 {% else %}<p>No published companies match your search. {% if service %}<a href="/find-roofers?zip={{ zipcode }}#results">See all services in {{ zipcode }}</a>{% else %}Check the ZIP code or <a href="#search">try another search</a>.{% endif %}</p>{% endfor %}
 {% endif %}</section>
 {% elif not options %}<p class="note">No contractors are listed yet. Please check back as companies join.</p>{% endif %}

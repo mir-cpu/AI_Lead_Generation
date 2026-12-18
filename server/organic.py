@@ -37,6 +37,18 @@ GUIDES = {
     "inspection": ("Roof Inspection & Maintenance", "What should a roof inspection include?",
         "Tell the inspector whether you need a maintenance plan, an assessment after weather damage or a report for a property purchase. Include known leaks and roof age.",
         "Ask for dated photos and a written list of findings grouped by urgency. Confirm whether the fee includes a return visit or an estimate for recommended work."),
+    "attic-insulation": ("Attic Insulation", "Comparing attic insulation proposals",
+        "Share the approximate attic size, rooms with uneven temperatures and any recent roof or ventilation work. Include any existing insulation records.",
+        "Ask how the estimate separates preparation, removal, air sealing and new material. Compare the specified material, installed depth and final inspection."),
+    "storm-damage": ("Insurance Claims & Storm Damage", "Documenting storm damage for a roofing estimate",
+        "List the date of the storm, when you first saw damage and which rooms or exterior surfaces were affected. Gather earlier roof records and any photos you already have.",
+        "Request dated photos, an itemized scope and separate estimates for temporary work and permanent repairs. Ask which documents the company provides after the job."),
+    "urgent-repairs": ("Emergency Roof Repair & Leak Response", "What to ask when a roof starts leaking",
+        "Describe the location, when the leak began and whether water is still coming in. Tell the company about access restrictions and previous repairs.",
+        "Call the company directly to confirm response time and minimum charges. A marketplace request does not dispatch a crew. Ask what temporary work covers and when permanent repairs can be quoted."),
+    "multi-family": ("Multi-Family/HOA", "Planning roof work across multiple homes",
+        "List the affected buildings, number of units and who coordinates resident access. Include any limits on working hours or use of shared parking.",
+        "Request a building-by-building scope, a proposed work sequence and a resident notice schedule. Compare how each estimate handles shared costs and additional work."),
     "re-roofing": ("Re-Roofing", "Planning a re-roofing project",
         "Describe the existing roof covering, any known layers and when the roof was last worked on. Include the approximate building size and your preferred project dates.",
         "Ask whether the proposal involves an overlay or full removal, how the underlying deck will be inspected and what warranty applies to each option."),
@@ -71,7 +83,7 @@ def featured(db, companies=None):
             continue
         seen.add(pair)
         query = urlencode(dict(zip=row["area"],service=row["service"],
-                               campaign=row["id"],utm_medium=row["medium"]))
+                               campaign=row["id"],utm_medium="organic"))
         offers.append(dict(service=row["service"],area=row["area"],link="/find-roofers?"+query+"#results"))
     return offers
 
@@ -128,9 +140,48 @@ def notify(db):
     db.commit()
 
 
+def source(service):
+    slug = request.values.get("guide","")
+    return slug if slug in GUIDES and GUIDES[slug][0]==service else ""
+
+
+def record_quote(db,lid,data):
+    slug = source(data["service"])
+    campaign = acquisition.campaign(db,data["zip"],data["service"])
+    if slug or campaign:
+        db.run("INSERT INTO quote_sources(lead_id,guide,campaign) VALUES(?,?,?)",
+               (lid,slug,campaign))
+
+
+def report(db):
+    counts = {r["guide"]:r["views"] for r in db.run("SELECT guide,views FROM guide_views")}
+    totals = {r["guide"]:r for r in db.run("""SELECT q.guide,COUNT(*) AS requests,
+        COUNT(q.lead_id) AS assigned,COUNT(r.lead_id) AS qualified
+        FROM (SELECT s.guide,s.lead_id FROM quote_sources s
+              UNION ALL SELECT g.guide,m.lead_id FROM guide_requests g
+              JOIN market_requests m ON m.id=g.request_id) q
+        LEFT JOIN lead_reservations r ON r.lead_id=q.lead_id GROUP BY q.guide""")}
+    result = []
+    for slug in sorted(counts.keys() | totals.keys()):
+        if slug in GUIDES:
+            row = totals.get(slug)
+            result.append(dict(service=GUIDES[slug][0],views=counts.get(slug,0),
+                requests=row["requests"] if row else 0,assigned=row["assigned"] if row else 0,
+                qualified=row["qualified"] if row else 0))
+    return result
+
+
 def register(app,d):
     with app.app_context():
         db = d()
+        db.run("""CREATE TABLE IF NOT EXISTS guide_views(
+            guide TEXT PRIMARY KEY,views BIGINT NOT NULL)""")
+        db.run("""CREATE TABLE IF NOT EXISTS guide_requests(
+            request_id TEXT PRIMARY KEY REFERENCES market_requests(id) ON DELETE CASCADE,
+            guide TEXT NOT NULL)""")
+        db.run("""CREATE TABLE IF NOT EXISTS quote_sources(
+            lead_id TEXT PRIMARY KEY REFERENCES leads(id) ON DELETE CASCADE,
+            guide TEXT NOT NULL,campaign TEXT REFERENCES campaigns(id))""")
         db.run("""CREATE TABLE IF NOT EXISTS search_distribution(
             id INTEGER PRIMARY KEY, verification TEXT NOT NULL, sent TEXT DEFAULT '{}',
             result TEXT DEFAULT 'Pending', checked BIGINT DEFAULT 0, next_run BIGINT DEFAULT 0)""")
@@ -149,7 +200,11 @@ def register(app,d):
         pages = catalog(d())
         if slug and slug not in pages:
             abort(404)
-        return render_template("guides.html",pages=pages,page=pages.get(slug),
+        if slug and request.method=="GET":
+            d().run("""INSERT INTO guide_views(guide,views) VALUES(?,1)
+                     ON CONFLICT(guide) DO UPDATE SET views=guide_views.views+1""",(slug,))
+            d().commit()
+        return render_template("guides.html",slug=slug,pages=pages,page=pages.get(slug),
                                canonical=origin()+request.path)
 
     @app.get("/roofing-feed.xml")
@@ -185,7 +240,7 @@ def register(app,d):
     def schedule(response):
         nonlocal next_check
         if (request.method=="GET" and response.status_code==200 and
-                request.path in ("/","/guides/","/api/acquisition","/admin","/sitemap.xml","/find-roofers")
+                (request.path.startswith("/guides/") or request.path in ("/","/api/acquisition","/admin","/sitemap.xml","/find-roofers","/roofing-feed.xml"))
                 and os.getenv("RENDER_EXTERNAL_HOSTNAME")==HOST and origin()=="https://"+HOST
                 and time.monotonic() >= next_check):
             next_check = time.monotonic()+60

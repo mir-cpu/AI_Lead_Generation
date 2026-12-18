@@ -98,7 +98,10 @@ def overview(db):
     visits = Counter()
     for row in db.run("""SELECT c.*, COUNT(m.id) AS requests,
         COUNT(m.lead_id) AS matches, SUM(CASE WHEN r.lead_id IS NULL THEN 0 ELSE 1 END) AS qualified
-        FROM campaigns c LEFT JOIN market_requests m ON m.campaign=c.id
+        FROM campaigns c LEFT JOIN (
+            SELECT id,lead_id,campaign FROM market_requests UNION ALL
+            SELECT lead_id AS id,lead_id,campaign FROM quote_sources
+        ) m ON m.campaign=c.id
         LEFT JOIN lead_reservations r ON r.lead_id=m.lead_id
         GROUP BY c.id ORDER BY c.created DESC"""):
         c = dict(row)
@@ -117,7 +120,8 @@ def overview(db):
     pending = [dict(r) for r in db.run("""SELECT id,area,service,created FROM market_requests
                                          WHERE lead_id IS NULL ORDER BY created""")]
     distribution = db.run("SELECT result,checked FROM search_distribution WHERE id=1").fetchone()
-    return jsonify(distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
+    import organic
+    return jsonify(guides=organic.report(db),distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
 
 
 def register(app,d,current):
@@ -146,6 +150,10 @@ def register(app,d,current):
             VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING""",
             (key,area,service,now,json.dumps(data),CONSENT,campaign(db,area,service)))
         item = db.run("SELECT * FROM market_requests WHERE id=?", (key,)).fetchone()
+        import organic
+        slug = organic.source(service)
+        if added.rowcount and slug:
+            db.run("INSERT INTO guide_requests(request_id,guide) VALUES(?,?)",(key,slug))
         matched = assign(db,item) if added.rowcount else bool(item["lead_id"])
         db.commit()
         return redirect("/match-received" if matched else "/match-waiting",303)
