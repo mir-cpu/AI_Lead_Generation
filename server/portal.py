@@ -41,8 +41,10 @@ def directory(db):
                                 services=row["services"],slug=row["slug"]))
     tracked = acquisition.campaign(db,zipcode,service,True)
     import organic
+    import local_search
+    cities = {} if "zip" in request.args else local_search.markets(db)["cities"]
     featured = [] if "zip" in request.args else organic.featured(db)
-    return render_template("market.html",featured=featured, public_root=organic.origin(), guide=organic.source(service), options=sorted(options), tracked=tracked,
+    return render_template("market.html",featured=featured,cities=cities, public_root=organic.origin(), guide=organic.source(service), options=sorted(options), tracked=tracked,
                            results=results, zipcode=zipcode[:5], service=service,
                            searched="zip" in request.args, valid=valid)
 

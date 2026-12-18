@@ -114,6 +114,22 @@ function showAcquisition(data){
    el('strong',g.service,guides);
    el('p',g.views+' page views · '+g.requests+' requests · '+g.assigned+' assigned · '+g.qualified+' qualified',guides);
  }
+ const faqBox=card('Homeowner FAQ drafts');
+ el('p','Templates use current coverage. Review drafts with the biggest gap between page views and requests first. Views include previews and bots. Changed coverage requires a new review.',faqBox);
+ for(const item of data.faqs){
+   const row=el('details','',faqBox);
+   row.style.cssText='padding:12px 0;border-top:1px solid #d7e3e9';
+   const title=el('summary',(item.live?'Published':'Draft')+' · '+item.service+' · '+item.coverage+' ZIP codes',row);
+   title.style.cursor='pointer';
+   el('p',item.views+' views · '+item.requests+' requests',row);
+   el('strong',item.question,row);
+   el('p',item.answer,row);el('p',item.local,row);
+   const link=el('a','Open guide',row);link.href='/guides/'+item.slug;link.target='_blank';link.rel='noopener';
+   button(item.live?'Withdraw FAQ':'Approve and publish FAQ',row,()=>{
+     if(confirm(item.live?'Remove this answer from the guide and feed?':'Publish this answer on the public guide and RSS feed?'))
+       run({action:item.live?'withdraw_faq':'publish_faq',id:item.slug,revision:item.revision})
+   });
+ }
  const box=card('Find your next market');
  el('p','Ranked by estimated matches per visit using a Bayesian model. New markets start tied, with wider coverage first. Drafts use local templates. No ad spend or automatic posting.',box);
  if(data.opportunities.length){

@@ -79,7 +79,9 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 {% else %}<p>No published companies match your search. {% if service %}<a href="/find-roofers?zip={{ zipcode }}#results">See all services in {{ zipcode }}</a>{% else %}Check the ZIP code or <a href="#search">try another search</a>.{% endif %}</p>{% endfor %}
 {% endif %}</section>
 {% elif not options %}<p class="note">No contractors are listed yet. Please check back as companies join.</p>{% endif %}
-{% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2><p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
+{% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers serving {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a></p>{% endfor %}
+{% if 'Roof Repair' in options %}<p><a href="/guides/roof-repair">Roof leaking? Prepare a repair request</a></p>{% endif %}
+<p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
 <p><a href="/guides/">Compare project costs and scope by service →</a></p>
 {% for offer in featured %}<p><a href="{{ offer.link }}">Find {{ offer.service|lower }} in {{ offer.area }} →</a></p>{% endfor %}

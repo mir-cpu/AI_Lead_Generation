@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 
 from flask import abort, render_template, request, Response
 import acquisition
+import guide_content
 import local_search
 import growth
 from marketplace_launch import HOST
@@ -68,6 +69,7 @@ def catalog(db):
         for page in pages.values():
             if page["service"] == offer["service"]:
                 page["offers"].append(offer)
+    guide_content.generate(db,pages)
     return pages
 
 
@@ -95,7 +97,7 @@ def manifest(db):
     urls.update(local_search.paths(local_search.markets(db)))
     for slug,page in pages.items():
         urls["/guides/"+slug] = [page["title"],page["intro"],page["compare"],page["areas"],
-            [c["vid"] for c in page["rows"]],page["offers"]]
+            [c["vid"] for c in page["rows"]],page["offers"],page["faq"]["revision"] if page.get("faq",{}).get("live") else None]
     for c in acquisition.inventory(db):
         urls["/roofing/"+c["slug"]] = c["vid"]
     return {path:hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()
@@ -177,6 +179,7 @@ def register(app,d):
     local_search.register(app,d)
     with app.app_context():
         db = d()
+        guide_content.init(db)
         db.run("""CREATE TABLE IF NOT EXISTS guide_views(
             guide TEXT PRIMARY KEY,views BIGINT NOT NULL)""")
         db.run("""CREATE TABLE IF NOT EXISTS guide_requests(
@@ -225,7 +228,9 @@ def register(app,d):
             for tag,value in (("title",title),("link",base+link),("guid",base+link),("description",summary)):
                 ET.SubElement(node,tag).text = value
         for slug,page in catalog(d()).items():
-            item(page["title"],"/guides/"+slug,page["intro"])
+            faq = page.get("faq",{})
+            summary = page["intro"] + (" " + faq["question"] + " " + faq["answer"] if faq.get("live") else "")
+            item(page["title"],"/guides/"+slug,summary)
         for offer in featured(d()):
             item(offer["service"]+" in "+offer["area"],offer["link"],
                  "Compare roofing companies or request a match in your ZIP code.")

@@ -121,7 +121,9 @@ def overview(db):
                                          WHERE lead_id IS NULL ORDER BY created""")]
     distribution = db.run("SELECT result,checked FROM search_distribution WHERE id=1").fetchone()
     import organic
-    return jsonify(guides=organic.report(db),distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
+    import guide_content
+    metrics = organic.report(db)
+    return jsonify(faqs=guide_content.queue(organic.catalog(db),metrics),guides=metrics,distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
 
 
 def register(app,d,current):
@@ -183,7 +185,12 @@ def register(app,d,current):
         if not isinstance(body,dict) or not all(isinstance(v,str) and "\x00" not in v for v in body.values()):
             return jsonify(error="Invalid action"),400
         action,key = body.get("action"),body.get("id","")
-        if action=="draft":
+        if action in ("publish_faq","withdraw_faq"):
+            import guide_content, organic
+            if not guide_content.review(db,organic.catalog(db),key,body.get("revision"),
+                                        user["email"],utc_now(),action=="publish_faq"):
+                return jsonify(error="Coverage changed. Refresh and review the new draft."),409
+        elif action=="draft":
             area,service,medium = (body.get(k) for k in ("area","service","medium"))
             if medium not in ("social","organic","referral") or not any(
                     c["ready"] and area in c["areas"] and service in c["services"] for c in inventory(db)):
