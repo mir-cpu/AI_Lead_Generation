@@ -33,5 +33,5 @@ button{background:#115848;color:white;cursor:pointer}footer{padding:28px 0}p{max
 {% for slug,guide in pages.items() %}<section><h2><a href="/guides/{{ slug }}">{{ guide.title }}</a></h2><p>{{ guide.intro }}</p>
 <strong>{{ guide.areas|length }} ZIP codes covered</strong></section>{% else %}<p>Check back as companies publish their services.</p>{% endfor %}
 {% endif %}
-<footer><a href="/">Search all services</a> · <a href="/roofing-feed.xml">Subscribe via RSS</a></footer>
+<footer>{% if pages %}<a href="/areas/">Local service areas</a> · {% endif %}<a href="/">Search all services</a> · <a href="/roofing-feed.xml">Subscribe via RSS</a></footer>
 </main></body></html>

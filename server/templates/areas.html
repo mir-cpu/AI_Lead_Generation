@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{% set place = city.name ~ ', CA' if city else 'your ZIP code' %}
+<title>Roofing contractors in {{ place }} | Khadija</title>
+<meta name="description" content="Compare roofing companies serving {{ place }}. Check services by ZIP code and request a quote from a contractor you choose.">
+<link rel="canonical" href="{{ canonical }}">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#143e37;font:17px/1.55 system-ui}
+main,nav{max-width:1000px;padding:22px;margin:auto}nav,.row{display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap}
+a{color:#126353;text-underline-offset:4px}header{background:#073e36;color:white;border-radius:22px;padding:clamp(24px,5vw,52px)}
+small{font-weight:700;letter-spacing:2px;color:#ffd584}h1,h2{font:normal clamp(32px,5vw,54px)/1.12 Georgia;margin:14px 0}
+h2{font-size:30px}h3{margin:0}section{margin-top:32px;scroll-margin:16px}
+article{background:white;border:1px solid #cdded7;border-radius:16px;padding:22px;margin:14px 0}
+.btn{background:#105b4c;color:white;border-radius:9px;padding:10px 16px;display:inline-block;text-decoration:none}
+.chip{display:inline-block;background:#e3f0e7;border-radius:10px;padding:7px 12px;margin:4px 4px 4px 0}
+p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inherit;border-radius:9px;max-width:100%;margin:4px 0}button{cursor:pointer}
+</style></head><body>
+<nav><a href="/"><strong>Khadija</strong> · Find a roofer</a><a href="/guides/">Homeowner guides</a></nav>
+<main><header><small>ROOFING DIRECTORY</small><h1>{{ 'Roofers serving ' ~ place if city else 'Find roofing companies by ZIP code' }}</h1>
+<p>Choose your property ZIP to compare services and request a quote. Listings show service coverage. Confirm scheduling with the company.</p></header>
+{% if city %}
+<section><h2>Planning work in {{ city.name }}</h2><p>{{ city.tip }}</p>
+<a href="{{ city.url }}">{{ city.label }} ↗</a> · <a href="/areas/">All ZIP codes</a></section>
+{% else %}
+<section><h2>Local project guides</h2>{% for key,v in cities.items() %}<a class="chip" href="/areas/{{ key }}">{{ v.name }} · {{ v.zips|join(' / ') }}</a>{% else %}Choose a ZIP below.{% endfor %}</section>
+{% endif %}
+<section><h2>Jump to your ZIP</h2>{% for z in areas %}<a class="chip" href="#zip-{{ z }}">{{ z }}</a>{% endfor %}</section>
+{% for z,rows in areas.items() %}
+<section id="zip-{{ z }}"><h2>{{ z }} · {{ rows|length }} {{ 'company' if rows|length==1 else 'companies' }}</h2>
+<form action="/find-roofers#results"><input type="hidden" name="zip" value="{{ z }}"><input type="hidden" name="utm_medium" value="organic">
+<label>Service in {{ z }} <select name="service" required><option value="">Choose a service</option>{% for service in services[z] %}<option>{{ service }}</option>{% endfor %}</select></label>
+<button class="btn">Compare and request a match →</button></form>
+{% for row in rows %}<article><h3>{{ row.name }}</h3><p>{% for s in row.services %}{% if s in guides %}<a href="/guides/{{ guides[s] }}">{{ s }}</a>{% else %}{{ s }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</p>
+<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=z,utm_medium='organic') }}">Request a quote in {{ z }} →</a></article>{% endfor %}</section>
+{% endfor %}<a href="/">Search another ZIP</a></main></body></html>

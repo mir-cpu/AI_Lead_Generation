@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{% if request.path == '/' and not searched %}
+{% if request.host == 'khadija-admin.onrender.com' %}<meta name="google-site-verification" content="2VGkSyCpfgG1G3uuCM9HueQVGok-_lra4J0qNmRMNqQ" />{% endif %}
+{% if public_root %}<link rel="canonical" href="{{ public_root }}/">{% endif %}
+{% endif %}
 <link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Local roofing guides">
 <title>Find a roofer near you | Khadija</title>
 <meta name="description" content="Search by ZIP code, compare roofing services and request a quote from the company you choose.">
@@ -71,10 +75,11 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 {% endif %}
 {% for row in results %}
 <article class="card row"><div>{% if row.logo %}<img src="{{ row.logo }}" alt="" style="max-height:86px;max-width:200px;margin-bottom:10px">{% endif %}<h3>{{ row.name }}</h3>{% if row.tagline %}<p>{{ row.tagline }}</p>{% endif %}<p>{{ row.services|join(' · ') }}</p></div>
-<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=zipcode,service=service,guide=guide or None,campaign=tracked or None,utm_medium="organic" if guide else None) }}">View company →</a></article>
+<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=zipcode,service=service,guide=guide or None,campaign=tracked or None,utm_medium="organic" if guide or request.args.get("utm_medium")=="organic" else None) }}">View company →</a></article>
 {% else %}<p>No published companies match your search. {% if service %}<a href="/find-roofers?zip={{ zipcode }}#results">See all services in {{ zipcode }}</a>{% else %}Check the ZIP code or <a href="#search">try another search</a>.{% endif %}</p>{% endfor %}
 {% endif %}</section>
 {% elif not options %}<p class="note">No contractors are listed yet. Please check back as companies join.</p>{% endif %}
+{% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2><p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
 <p><a href="/guides/">Compare project costs and scope by service →</a></p>
 {% for offer in featured %}<p><a href="{{ offer.link }}">Find {{ offer.service|lower }} in {{ offer.area }} →</a></p>{% endfor %}

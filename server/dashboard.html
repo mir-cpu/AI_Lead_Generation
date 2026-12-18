@@ -103,7 +103,7 @@ function showAcquisition(data){
  const search=card('Organic distribution');
  const dist=data.distribution;
  el('p','IndexNow · '+dist.result+(dist.checked?' · '+new Date(dist.checked*1000).toLocaleString():'')+'. Searches and indexing are not guaranteed.',search);
- for(const [label,path] of [['Homeowner guides','/guides/'],['RSS feed','/roofing-feed.xml'],['Search sitemap','/sitemap.xml']]){
+ for(const [label,path] of [['Local coverage','/areas/'],['Homeowner guides','/guides/'],['RSS feed','/roofing-feed.xml'],['Search sitemap','/sitemap.xml']]){
    const a=el('a',label,search);a.href=path;a.target='_blank';a.rel='noopener';a.style.marginRight='18px'
  }
  el('p','Approved campaigns appear automatically on the marketplace and feed while coverage is available. Visits include previews and crawlers.',search);

@@ -146,7 +146,8 @@ def search_routes(app,d):
                 WHERE c.status='active' AND p.status='published' AND v.is_published=1
                 ORDER BY c.slug""").fetchall()
             ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+"/"
-            for path in ["/guides/"]+["/guides/"+s for s in organic.catalog(d())]:
+            import local_search
+            for path in list(local_search.paths(local_search.markets(d())))+["/guides/"]+["/guides/"+s for s in organic.catalog(d())]:
                 ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+path
             for row in rows:
                 ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+"/roofing/"+row["slug"]
@@ -157,5 +158,5 @@ def search_routes(app,d):
         origin=organic.origin()
         body="User-agent: *\nDisallow: /\n"
         if origin:
-            body+="Allow: /$\nAllow: /guides/\nAllow: /roofing-feed.xml\nAllow: /find-roofers\nAllow: /*.txt$\nAllow: /roofing/\nAllow: /sitemap.xml\nSitemap: "+origin+"/sitemap.xml\n"
+            body+="Allow: /$\nAllow: /areas/\nAllow: /guides/\nAllow: /roofing-feed.xml\nAllow: /find-roofers\nAllow: /*.txt$\nAllow: /roofing/\nAllow: /sitemap.xml\nSitemap: "+origin+"/sitemap.xml\n"
         return Response(body,mimetype="text/plain")

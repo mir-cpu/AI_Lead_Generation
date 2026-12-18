@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 
 from flask import abort, render_template, request, Response
 import acquisition
+import local_search
 import growth
 from marketplace_launch import HOST
 
@@ -91,6 +92,7 @@ def featured(db, companies=None):
 def manifest(db):
     pages = catalog(db)
     urls = {"/":[list(pages),featured(db)],"/guides/":list(pages)}
+    urls.update(local_search.paths(local_search.markets(db)))
     for slug,page in pages.items():
         urls["/guides/"+slug] = [page["title"],page["intro"],page["compare"],page["areas"],
             [c["vid"] for c in page["rows"]],page["offers"]]
@@ -172,6 +174,7 @@ def report(db):
 
 
 def register(app,d):
+    local_search.register(app,d)
     with app.app_context():
         db = d()
         db.run("""CREATE TABLE IF NOT EXISTS guide_views(
@@ -240,7 +243,7 @@ def register(app,d):
     def schedule(response):
         nonlocal next_check
         if (request.method=="GET" and response.status_code==200 and
-                (request.path.startswith("/guides/") or request.path in ("/","/api/acquisition","/admin","/sitemap.xml","/find-roofers","/roofing-feed.xml"))
+                (request.path.startswith(("/guides/","/areas/")) or request.path in ("/","/api/acquisition","/admin","/sitemap.xml","/find-roofers","/roofing-feed.xml"))
                 and os.getenv("RENDER_EXTERNAL_HOSTNAME")==HOST and origin()=="https://"+HOST
                 and time.monotonic() >= next_check):
             next_check = time.monotonic()+60

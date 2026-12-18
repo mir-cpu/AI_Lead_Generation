@@ -1,0 +1,41 @@
+import unittest
+from unittest.mock import patch
+import test_acquisition as fixtures
+import organic
+
+
+class LocalSearchTests(unittest.TestCase):
+    def setUp(self):
+        t = fixtures.AcquisitionTests()
+        t.setUp()
+        self.t = t
+        self.web = t.web
+        env = patch.dict("os.environ",KHADIJA_PUBLIC_ORIGIN="https://roof.example.test",RENDER_EXTERNAL_HOSTNAME="")
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_google_tag(self):
+        self.assertNotIn("google-site-verification",self.web.get("/").text)
+        html = self.web.get("/",base_url="https://khadija-admin.onrender.com").text
+        self.assertEqual(html.count("google-site-verification"),1)
+        self.assertIn("google-site-verification",html.split("</head>")[0])
+
+    def test_coverage(self):
+        self.assertIn("/areas/",self.web.get("/").text)
+        self.assertIn("95112",self.web.get("/areas/").text)
+        city = self.web.get("/areas/livermore")
+        self.assertEqual(city.status_code,200)
+        for value in ("94550","Test Roofing","/roofing/test-roofing","/guides/roof-repair","/areas/livermore"):
+            self.assertIn(value,city.text)
+        for value in ("95112","94551","@example.com","monthly_budget"):
+            self.assertNotIn(value,city.text)
+        self.assertEqual(self.web.get("/areas/pleasanton").status_code,404)
+        self.assertIn("/areas/livermore",self.web.get("/sitemap.xml").text)
+        self.assertIn("Allow: /areas/",self.web.get("/robots.txt").text)
+        srv=fixtures.fixtures.srv
+        with srv.app.app_context():
+            self.assertIn("/areas/livermore",organic.manifest(srv.d()))
+        self.t.admin.patch("/api/contractors/"+self.t.cid,json=dict(status="paused"),headers=self.t.f.headers)
+        self.assertEqual(self.web.get("/areas/livermore").status_code,404)
+        self.assertNotIn("/areas/",self.web.get("/sitemap.xml").text)
+
