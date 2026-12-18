@@ -133,10 +133,11 @@ def public_origin():
 
 def search_routes(app,d):
     from xml.etree import ElementTree as ET
+    import organic
 
     @app.get("/sitemap.xml")
     def sitemap():
-        origin=public_origin()
+        origin=organic.origin()
         root=ET.Element("urlset",xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
         if origin:
             rows=d().run("""SELECT DISTINCT c.slug FROM contractors c
@@ -145,14 +146,16 @@ def search_routes(app,d):
                 WHERE c.status='active' AND p.status='published' AND v.is_published=1
                 ORDER BY c.slug""").fetchall()
             ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+"/"
+            for path in ["/guides/"]+["/guides/"+s for s in organic.catalog(d())]:
+                ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+path
             for row in rows:
                 ET.SubElement(ET.SubElement(root,"url"),"loc").text=origin+"/roofing/"+row["slug"]
         return Response(ET.tostring(root,encoding="utf-8",xml_declaration=True),mimetype="application/xml")
 
     @app.get("/robots.txt")
     def robots():
-        origin=public_origin()
+        origin=organic.origin()
         body="User-agent: *\nDisallow: /\n"
         if origin:
-            body+="Allow: /$\nAllow: /roofing/\nAllow: /sitemap.xml\nSitemap: "+origin+"/sitemap.xml\n"
+            body+="Allow: /$\nAllow: /guides/\nAllow: /roofing-feed.xml\nAllow: /find-roofers\nAllow: /*.txt$\nAllow: /roofing/\nAllow: /sitemap.xml\nSitemap: "+origin+"/sitemap.xml\n"
         return Response(body,mimetype="text/plain")

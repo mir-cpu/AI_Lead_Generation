@@ -116,7 +116,8 @@ def overview(db):
                           matches=stats[p]) for p in sorted(capacity,key=lambda p:(-score(p),-capacity[p],p))]
     pending = [dict(r) for r in db.run("""SELECT id,area,service,created FROM market_requests
                                          WHERE lead_id IS NULL ORDER BY created""")]
-    return jsonify(opportunities=opportunities,campaigns=campaigns,pending=pending)
+    distribution = db.run("SELECT result,checked FROM search_distribution WHERE id=1").fetchone()
+    return jsonify(distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
 
 
 def register(app,d,current):

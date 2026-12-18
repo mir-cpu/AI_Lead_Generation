@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ page.title if page else 'Roofing guides and local estimates' }} | Khadija</title>
+<meta name="description" content="{{ page.intro if page else 'Compare roofing estimates, prepare a quote request and find roofing companies by ZIP code.' }}">
+<link rel="canonical" href="{{ canonical }}">
+<link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Khadija roofing updates">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#133f37;font:17px/1.65 system-ui}
+main,nav{max-width:900px;margin:auto;padding:24px}nav{display:flex;justify-content:space-between;gap:15px}
+a{color:#146453;text-underline-offset:4px}header{background:#063e36;color:white;padding:clamp(24px,5vw,54px);border-radius:22px}
+h1,h2{font:normal clamp(32px,5vw,52px)/1.12 Georgia;margin:14px 0}h2{font-size:30px}
+section{padding:24px 0;border-bottom:1px solid #ccd9d4}small{color:#ffd584;letter-spacing:2px}
+button,select{padding:13px 16px;font:inherit;border:1px solid #175c50;border-radius:9px;max-width:100%;margin:5px 0}
+button{background:#115848;color:white;cursor:pointer}footer{padding:28px 0}p{max-width:68ch}
+</style></head><body>
+<nav><a href="/"><strong>Khadija</strong> · Find a roofer</a><a href="/guides/">All guides</a></nav>
+<main>
+{% if page %}
+<header><small>HOMEOWNER GUIDE</small><h1>{{ page.title }}</h1><p>{{ page.intro }}</p></header>
+<section><h2>Compare the scope of work</h2><p>{{ page.compare }}</p></section>
+<section><h2>Find {{ page.service|lower }} near you</h2>
+<form action="/find-roofers#results">
+<input type="hidden" name="service" value="{{ page.service }}">
+<label>Property ZIP <select name="zip" required><option value="">Choose ZIP</option>{% for area in page.areas %}<option>{{ area }}</option>{% endfor %}</select></label>
+<button>Compare roofers →</button></form>
+{% for offer in page.offers %}<p><a href="{{ offer.link }}">Request a match in {{ offer.area }} →</a></p>{% endfor %}
+</section>
+<section><h2>Companies offering this service</h2>
+{% for c in page.rows %}<p><a href="/roofing/{{ c.slug }}">{{ c.company.name }}</a><br>ZIP codes served · {{ c.areas|sort|join(', ') }}</p>{% endfor %}</section>
+{% else %}
+<header><small>KHADIJA · HOMEOWNER LIBRARY</small><h1>Plan your roofing project</h1><p>Choose your project to see what to ask, how to compare estimates and which companies serve your area.</p></header>
+{% for slug,guide in pages.items() %}<section><h2><a href="/guides/{{ slug }}">{{ guide.title }}</a></h2><p>{{ guide.intro }}</p>
+<strong>{{ guide.areas|length }} ZIP codes covered</strong></section>{% else %}<p>Check back as companies publish their services.</p>{% endfor %}
+{% endif %}
+<footer><a href="/">Search all services</a> · <a href="/roofing-feed.xml">Subscribe via RSS</a></footer>
+</main></body></html>

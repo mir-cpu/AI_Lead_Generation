@@ -40,7 +40,9 @@ def directory(db):
             results.append(dict(name=company["name"],logo=company.get("logo"),tagline=company.get("tagline"),
                                 services=row["services"],slug=row["slug"]))
     tracked = acquisition.campaign(db,zipcode,service,True)
-    return render_template("market.html", options=sorted(options), tracked=tracked,
+    import organic
+    featured = [] if "zip" in request.args else organic.featured(db)
+    return render_template("market.html",featured=featured, options=sorted(options), tracked=tracked,
                            results=results, zipcode=zipcode[:5], service=service,
                            searched="zip" in request.args, valid=valid)
 

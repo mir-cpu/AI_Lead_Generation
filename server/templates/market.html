@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Local roofing guides">
 <title>Find a roofer near you | Khadija</title>
 <meta name="description" content="Search by ZIP code, compare roofing services and request a quote from the company you choose.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
@@ -73,6 +74,10 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 {% else %}<p>No published companies match your search. {% if service %}<a href="/find-roofers?zip={{ zipcode }}#results">See all services in {{ zipcode }}</a>{% else %}Check the ZIP code or <a href="#search">try another search</a>.{% endif %}</p>{% endfor %}
 {% endif %}</section>
 {% elif not options %}<p class="note">No contractors are listed yet. Please check back as companies join.</p>{% endif %}
+<section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
+<p><a href="/guides/">Compare project costs and scope by service →</a></p>
+{% for offer in featured %}<p><a href="{{ offer.link }}">Find {{ offer.service|lower }} in {{ offer.area }} →</a></p>{% endfor %}
+</section>
 <section id="steps"><small>How it works</small><h2>From search to quote</h2>
 <div class="steps"><article><b>01</b><h3>Search your area</h3><p>Use the ZIP code of the property where you need roofing work.</p></article>
 <article><b>02</b><h3>Compare companies</h3><p>Review the services each company offers and open the profile that fits your project.</p></article>

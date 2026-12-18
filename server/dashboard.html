@@ -100,6 +100,13 @@ function showAcquisition(data){
    box.style.cssText='padding:20px;margin:15px 0;background:white;border:1px solid #d7e3e9;border-radius:15px;overflow-wrap:anywhere';
    el('h2',title,box);return box
  }
+ const search=card('Organic distribution');
+ const dist=data.distribution;
+ el('p','IndexNow · '+dist.result+(dist.checked?' · '+new Date(dist.checked*1000).toLocaleString():'')+'. Searches and indexing are not guaranteed.',search);
+ for(const [label,path] of [['Homeowner guides','/guides/'],['RSS feed','/roofing-feed.xml'],['Search sitemap','/sitemap.xml']]){
+   const a=el('a',label,search);a.href=path;a.target='_blank';a.rel='noopener';a.style.marginRight='18px'
+ }
+ el('p','Approved campaigns appear automatically on the marketplace and feed while coverage is available. Visits include previews and crawlers.',search);
  const box=card('Find your next market');
  el('p','Ranked by estimated matches per visit using a Bayesian model. New markets start tied, with wider coverage first. Drafts use local templates. No ad spend or automatic posting.',box);
  if(data.opportunities.length){
@@ -120,7 +127,7 @@ function showAcquisition(data){
  for(const c of data.campaigns){
    const row=card(c.area+' · '+c.service+' · '+c.medium);
    el('p',c.copy_text,row);
-   if(!c.link){button('Approve and create link',row,()=>run({action:'approve',id:c.id}));continue}
+   if(!c.link){button('Approve and publish',row,()=>run({action:'approve',id:c.id}));continue}
    const link=location.origin+c.link;
    el('p',c.visits+' visits · '+c.requests+' requests · '+c.matches+' matches · '+c.qualified+' qualified',row);
    const a=el('a','Preview tracked page',row);a.href=link;a.target='_blank';a.rel='noopener';
