@@ -1,0 +1,29 @@
+<section id="compare">
+<h2>Compare two roof replacement quotes</h2>
+<p>One estimate may include disposal while another lists it separately. Enter each written total and only the extra costs you know are missing. These figures stay in your browser.</p>
+<div style="display:flex;flex-wrap:wrap;gap:18px">
+{% for letter in ['A','B'] %}
+<fieldset style="flex:1 1 230px;min-width:0;border:1px solid #adc9be;border-radius:12px">
+<legend>Quote {{ letter }} · USD</legend>
+{% for key,name in [('total','Written total'),('extra','Confirmed extras')] %}
+<label style="display:block">{{ name }}<input id="{{ key }}{{ letter }}" type="number" min="{{ '0.01' if key=='total' else '0' }}" step="0.01" max="99999999" {% if key=='total' %}required{% else %}value="0"{% endif %} style="display:block;padding:10px;width:100%;font:inherit;border:1px solid #689688;border-radius:6px;margin:4px 0 12px"></label>
+{% endfor %}
+</fieldset>
+{% endfor %}
+</div>
+<button type="button" id="calculate">Compare totals</button>
+<p id="difference" role="status"></p>
+<p>For example, a $12,000 bid plus $850 for disposal costs $350 more than a $12,500 bid that includes disposal. Confirm both cover the same materials, flashing, ventilation and cleanup before choosing.</p>
+<script>
+document.getElementById('calculate').onclick=()=>{
+ const money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+ const inputs=['totalA','extraA','totalB','extraB'].map(id=>document.getElementById(id));
+ const result=document.getElementById('difference');
+ result.textContent='';
+ for(const input of inputs)if(!input.reportValidity())return;
+ const [a,b,c,d]=inputs.map(el=>Math.round(Number(el.value)*100));
+ const gap=a+b-c-d;
+ result.textContent='A totals '+money(a+b)+'. B totals '+money(c+d)+'. '+(gap===0?'The totals match.':'Quote '+(gap>0?'B':'A')+' is lower by '+money(Math.abs(gap))+'.');
+};
+</script>
+</section>

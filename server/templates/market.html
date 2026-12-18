@@ -7,8 +7,15 @@
 {% if public_root %}<link rel="canonical" href="{{ public_root }}/">{% endif %}
 {% endif %}
 <link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Local roofing guides">
-<title>Find a roofer near you | Khadija</title>
-<meta name="description" content="Search by ZIP code, compare roofing services and request a quote from the company you choose.">
+{% set title = "Khadija Roofing Marketplace | Find a Roofer Near You" %}
+{% if not searched and cities %}{% set title = "Khadija Roofing Marketplace | " ~ (cities.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
+<title>{{ title }}</title>
+<meta property="og:title" content="{{ title }}">
+<meta property="og:site_name" content="Khadija Roofing Marketplace">
+{% if public_root and not searched %}
+<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"Khadija Roofing Marketplace","alternateName":"Khadija","url":public_root ~ "/"}|tojson }}</script>
+{% endif %}
+<meta name="description" content="Compare roofers{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
 <style>
 *{box-sizing:border-box}body{margin:0;color:#113c36;font:17px/1.55 system-ui,sans-serif;background:#faf9f4}
@@ -46,8 +53,8 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <path fill="#1e7160" d="M0 430q0-75 66-61 55-85 103 13 63-28 82 48zm370 0q15-82 98-38 43-91 132-34v72Z"/>
 <path stroke="#144a42" fill="none" stroke-width="4" d="M301 109q12-8 23 2 9-13 23-10m42-13q10-6 16 2 5-8 13-8"/>
 </svg>
-<div class="copy"><small>Local roofing directory</small><h1>Find a roofer<br><em>near you.</em></h1>
-<p>From a small leak to a new roof, choose a local company and ask for a quote directly.</p></div>
+<div class="copy"><small>Khadija Roofing Marketplace</small><h1>Find a roofer<br><em>near you.</em></h1>
+<p>Compare local roofing companies by ZIP code. Choose a roofer or ask us to match you with one.</p></div>
 </div></div>
 <main class="wrap">
 <form action="/find-roofers#results" id="search">
@@ -82,8 +89,16 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 {% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers serving {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a></p>{% endfor %}
 {% if 'Roof Repair' in options %}<p><a href="/guides/roof-repair">Roof leaking? Prepare a repair request</a></p>{% endif %}
 <p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
+{% if listings and not searched %}
+<section><small>Company profiles</small><h2>Meet the roofers</h2>
+<p>Check the company’s services and coverage before requesting a quote.</p>
+{% for c in listings %}<article class="card row"><div><h3><a href="{{ url_for('public_landing_page',slug=c.slug) }}">{{ c.company.name }}</a></h3>
+<p>{{ c.services|join(' · ') }}</p></div></article>{% endfor %}
+</section>
+{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
-<p><a href="/guides/">Compare project costs and scope by service →</a></p>
+{% if 'Roof Replacement' in options %}<p><a href="/guides/roof-replacement#compare">Compare two roof replacement estimates →</a></p>{% endif %}
+<p><a href="/guides/">Browse all roofing guides →</a></p>
 {% for offer in featured %}<p><a href="{{ offer.link }}">Find {{ offer.service|lower }} in {{ offer.area }} →</a></p>{% endfor %}
 </section>
 <section id="steps"><small>How it works</small><h2>From search to quote</h2>

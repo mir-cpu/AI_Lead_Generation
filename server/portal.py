@@ -33,7 +33,8 @@ def directory(db):
     options, results = set(), []
     valid = bool(re.fullmatch("[0-9]{5}", zipcode))
     import acquisition
-    for row in acquisition.inventory(db):
+    listings = list(acquisition.inventory(db))
+    for row in listings:
         options.update(row["services"])
         if valid and zipcode in row["areas"] and (not service or service in row["services"]):
             company = row["company"]
@@ -44,7 +45,7 @@ def directory(db):
     import local_search
     cities = {} if "zip" in request.args else local_search.markets(db)["cities"]
     featured = [] if "zip" in request.args else organic.featured(db)
-    return render_template("market.html",featured=featured,cities=cities, public_root=organic.origin(), guide=organic.source(service), options=sorted(options), tracked=tracked,
+    return render_template("market.html",featured=featured,cities=cities,listings=listings, public_root=organic.origin(), guide=organic.source(service), options=sorted(options), tracked=tracked,
                            results=results, zipcode=zipcode[:5], service=service,
                            searched="zip" in request.args, valid=valid)
 

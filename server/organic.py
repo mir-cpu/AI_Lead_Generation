@@ -30,7 +30,7 @@ GUIDES = {
     "roof-replacement": ("Roof Replacement", "How to compare roof replacement estimates",
         "Start with the age of the roof, the current material and any past leaks. Mention solar panels, skylights or an attached garage so each estimate covers the same work.",
         "Compare tear-off, disposal, underlayment, ventilation and flashing. Ask how the price changes if the crew finds damaged decking and who handles permits."),
-    "commercial-roofing": ("Commercial Roofing", "Planning work on an occupied building",
+    "commercial-roofing": ("Commercial Roofing", "Commercial roofing on an occupied building",
         "Give the approximate roof area, building use and access hours. Share maintenance records and any warranty documents available to the property manager.",
         "Ask each bidder to describe staging, tenant disruption, drainage work and how they document the finished roof. Compare service response times separately from installation costs."),
     "gutters": ("Gutters & Downspouts", "Requesting a gutter and drainage estimate",
@@ -45,10 +45,10 @@ GUIDES = {
     "storm-damage": ("Insurance Claims & Storm Damage", "Documenting storm damage for a roofing estimate",
         "List the date of the storm, when you first saw damage and which rooms or exterior surfaces were affected. Gather earlier roof records and any photos you already have.",
         "Request dated photos, an itemized scope and separate estimates for temporary work and permanent repairs. Ask which documents the company provides after the job."),
-    "urgent-repairs": ("Emergency Roof Repair & Leak Response", "What to ask when a roof starts leaking",
+    "urgent-repairs": ("Emergency Roof Repair & Leak Response", "Emergency roof repair for a leaking roof",
         "Describe the location, when the leak began and whether water is still coming in. Tell the company about access restrictions and previous repairs.",
         "Call the company directly to confirm response time and minimum charges. A marketplace request does not dispatch a crew. Ask what temporary work covers and when permanent repairs can be quoted."),
-    "multi-family": ("Multi-Family/HOA", "Planning roof work across multiple homes",
+    "multi-family": ("Multi-Family/HOA", "Multi-family roofing estimates for HOA projects",
         "List the affected buildings, number of units and who coordinates resident access. Include any limits on working hours or use of shared parking.",
         "Request a building-by-building scope, a proposed work sequence and a resident notice schedule. Compare how each estimate handles shared costs and additional work."),
     "re-roofing": ("Re-Roofing", "Planning a re-roofing project",
@@ -95,9 +95,14 @@ def manifest(db):
     pages = catalog(db)
     urls = {"/":[list(pages),featured(db)],"/guides/":list(pages)}
     urls.update(local_search.paths(local_search.markets(db)))
+    # Include editorial changes as well as inventory updates in search notifications.
+    for path in list(urls):
+        urls[path] = ["marketplace-20261218",urls[path]]
+    urls["/"].append([(c["slug"],c["vid"],c["services"]) for c in acquisition.inventory(db)])
     for slug,page in pages.items():
         urls["/guides/"+slug] = [page["title"],page["intro"],page["compare"],page["areas"],
             [c["vid"] for c in page["rows"]],page["offers"],page["faq"]["revision"] if page.get("faq",{}).get("live") else None]
+        if slug in ("roof-repair","roof-replacement"): urls["/guides/"+slug].append("comparison-20261218")
     for c in acquisition.inventory(db):
         urls["/roofing/"+c["slug"]] = c["vid"]
     return {path:hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()

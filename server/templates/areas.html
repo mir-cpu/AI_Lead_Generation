@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {% set place = city.name ~ ', CA' if city else 'your ZIP code' %}
-<title>Roofing contractors in {{ place }} | Khadija</title>
-<meta name="description" content="Compare roofing companies serving {{ place }}. Check services by ZIP code and request a quote from a contractor you choose.">
+<title>{{ 'Roofers in ' ~ place ~ ' | Compare Services and Quotes' if city else 'Roofing Companies by ZIP Code' }} | Khadija</title>
+<meta name="description" content="Compare roofing companies serving {{ place }}{% if city %} in {{ areas|join(" and ") }}{% endif %}. Check services, review profiles and request a quote.">
 <link rel="canonical" href="{{ canonical }}">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#143e37;font:17px/1.55 system-ui}
@@ -20,11 +20,25 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 <main><header><small>ROOFING DIRECTORY</small><h1>{{ 'Roofers serving ' ~ place if city else 'Find roofing companies by ZIP code' }}</h1>
 <p>Choose your property ZIP to compare services and request a quote. Listings show service coverage. Confirm scheduling with the company.</p></header>
 {% if city %}
-<section><h2>Planning work in {{ city.name }}</h2><p>{{ city.tip }}</p>
+<section><h2>Planning work in {{ city.name }}</h2>
+{% if city.name == 'Livermore' %}
+<p>For a leak in {{ areas|join(' or ') }}, describe when water appeared and whether it returned after an earlier repair. Ask for the cost of finding the source separately from the repair itself.</p>
+<p>Comparing a patch with a full reroof? Ask for two written scopes so you can see what each option leaves in place.</p>
+{% elif city.name == 'Pleasanton' %}
+<p>For a project in {{ areas|join(' or ') }}, tell each roofer whether the work covers the house, a garage or both. Ask for separate amounts so you can compare the same buildings across bids.</p>
+<p>For a shared roof, identify who can authorize access and who should receive the proposal before scheduling an inspection.</p>
+{% endif %}
+<p>Check the address with the city before relying on ZIP coverage for permit decisions.</p><p>{{ city.tip }}</p>
 <a href="{{ city.url }}">{{ city.label }} ↗</a> · <a href="/areas/">All ZIP codes</a></section>
 {% else %}
 <section><h2>Local project guides</h2>{% for key,v in cities.items() %}<a class="chip" href="/areas/{{ key }}">{{ v.name }} · {{ v.zips|join(' / ') }}</a>{% else %}Choose a ZIP below.{% endfor %}</section>
 {% endif %}
+{% if city %}<section><h2>Choose a service in {{ city.name }}</h2>
+<p>For each project below, select your ZIP to see companies that list the service.</p>
+{% for s in ['Roof Repair','Roof Replacement','Roof Inspection & Maintenance','Gutters & Downspouts'] %}
+{% set matches = namespace(zips=[]) %}{% for z,opts in services.items() %}{% if s in opts %}{% set matches.zips=matches.zips+[z] %}{% endif %}{% endfor %}
+{% if matches.zips %}<div><strong>{{ s }}</strong> {% for z in matches.zips %}<a class="chip" href="{{ url_for('find_roofers',zip=z,service=s,utm_medium='organic',_anchor='results') }}">{{ z }} →</a>{% endfor %}</div>{% endif %}
+{% endfor %}</section>{% endif %}
 <section><h2>Jump to your ZIP</h2>{% for z in areas %}<a class="chip" href="#zip-{{ z }}">{{ z }}</a>{% endfor %}</section>
 {% for z,rows in areas.items() %}
 <section id="zip-{{ z }}"><h2>{{ z }} · {{ rows|length }} {{ 'company' if rows|length==1 else 'companies' }}</h2>

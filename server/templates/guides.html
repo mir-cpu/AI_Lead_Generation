@@ -18,6 +18,13 @@ button{background:#115848;color:white;cursor:pointer}footer{padding:28px 0}p{max
 <main>
 {% if page %}
 <header><small>HOMEOWNER GUIDE</small><h1>{{ page.title }}</h1><p>{{ page.intro }}</p></header>
+{% if slug == 'roof-replacement' %}{% include "estimate_compare.html" %}{% endif %}
+{% if slug == 'roof-repair' %}
+<section><h2>What should I write in a roof leak request?</h2>
+<p>Use a timeline and a room name. For example, “A stain appeared above the kitchen window after Saturday’s rain. It stopped dripping that evening. The same area was patched last year.”</p>
+<p>Ask whether the first visit includes a written diagnosis, what the visit costs and whether that cost is credited toward repairs. If a replacement is proposed, ask for the reason in writing.</p>
+{% if 'roof-replacement' in pages %}<a href="/guides/roof-replacement#compare">Compare two written estimates →</a>{% endif %}</section>
+{% endif %}
 <section><h2>Compare the scope of work</h2><p>{{ page.compare }}</p></section>
 {% if page.faq and page.faq.live %}
 <section><small style="color:#146453">HOMEOWNER QUESTION</small><h2>{{ page.faq.question }}</h2>
