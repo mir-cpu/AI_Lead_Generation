@@ -296,12 +296,28 @@ async function gmailPanel(box){
  el('p','Use a Google OAuth web client with Gmail API enabled. Authorized redirect URI: '+g.callback,pane);
  const label=el('label','Google web client JSON ',pane);
  const file=el('input','',label);file.type='file';file.accept='.json';
+ const direct=el('details','',pane);
+ el('summary','Or enter the Google web client credentials',direct);
+ const idField=el('input','',el('label','Google client ID ',direct));
+ const keyField=el('input','',el('label','Google client secret ',direct));
+ keyField.type='password';keyField.autocomplete='off';idField.autocomplete='off';
+ keyField.spellcheck=idField.spellcheck=false;
+ 
  const connect=el('button','Connect Gmail',pane);connect.type='button';
  connect.onclick=async()=>{
  try{
- const f=file.files[0];if(!f||f.size>16384)throw Error('Choose your downloaded Google OAuth web client JSON file.');
- const web=JSON.parse(await f.text()).web;
+ const f=file.files[0];
+ let web;
+ if(f){
+ if(idField.value||keyField.value)throw Error('Choose either the JSON file or the two credential fields.');
+ if(f.size>16384)throw Error('Choose a valid Google web client JSON file.');
+ web=JSON.parse(await f.text()).web;
  if(!web?.redirect_uris?.includes(g.callback))throw Error('The web client must include the redirect URI shown above.');
+ }else{
+ web={client_id:idField.value.trim(),client_secret:keyField.value.trim()};
+ if(!web.client_id.endsWith('.apps.googleusercontent.com')||web.client_secret.length<10)throw Error('Choose the JSON file or enter both Google web client fields.');
+ keyField.value='';
+ }
  connect.disabled=true;
  const x=await api('/api/gmail','POST',{action:'connect',id:web.client_id,secret:web.client_secret});
  location.assign(x.url)
