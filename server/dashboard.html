@@ -267,8 +267,50 @@ if (name === 'Landing Pages') {
 }
 if(name==='Leads'){el('h2',d.lead_count+' recorded leads',view);
 const mailBox=el('div','',view);
-api('/api/homeowner-email').then(m=>{
- const note=el('p',m.message+' Demo listings stay excluded.',mailBox,'muted');
+gmailPanel(mailBox).catch(()=>el('p','Gmail status unavailable.',mailBox));
+async function gmailPanel(box){
+ const g=await api('/api/gmail');
+ box.replaceChildren();
+ const pane=el('details','',box,'card');
+ el('summary','Gmail confirmations · '+g.mode,pane);
+ pane.open=location.search.includes('gmail=') || ['connected','tested','checking'].includes(g.mode);
+ if(g.sender)el('p',g.sender,pane);
+ const note=el('p',location.search.includes('gmail=failed')?'Authorization was not completed. Try again.':'',pane,'muted');
+ function action(label,verb,ask){
+ const b=el('button',label,pane);b.type='button';
+ b.onclick=async()=>{
+ if(!confirm(ask))return;b.disabled=true;
+ try{await api('/api/gmail','POST',{action:verb,sender:g.sender});history.replaceState(null,'','/admin?gmail=settings');await gmailPanel(box)}
+ catch(e){note.textContent=e.message;b.disabled=false}
+ };
+ }
+ if(g.mode==='connected')action('Send one test to myself','test','Send a sample only to '+g.sender+'?');
+ if(g.mode==='tested'||g.mode==='paused')action('Enable automatic Gmail','activate','Send a confirmation to the homeowner on each new eligible qualification, including labeled demo messages for ABRC and Moran?');
+ if(g.mode==='active')action('Pause Gmail','pause','Pause automatic Gmail confirmations?');
+ if(g.sender)action('Remove Gmail connection','disconnect','Remove stored Gmail authorization? You can also revoke access in Google Account settings.');
+ if(g.mode==='active'){
+ el('p','New eligible qualifications email the homeowner. ABRC and Moran send demo confirmations only. Review any unconfirmed attempts before retrying.',box);
+ return;
+ }
+ if(g.ready){
+ el('p','Use a Google OAuth web client with Gmail API enabled. Authorized redirect URI: '+g.callback,pane);
+ const label=el('label','Google web client JSON ',pane);
+ const file=el('input','',label);file.type='file';file.accept='.json';
+ const connect=el('button','Connect Gmail',pane);connect.type='button';
+ connect.onclick=async()=>{
+ try{
+ const f=file.files[0];if(!f||f.size>16384)throw Error('Choose your downloaded Google OAuth web client JSON file.');
+ const web=JSON.parse(await f.text()).web;
+ if(!web?.redirect_uris?.includes(g.callback))throw Error('The web client must include the redirect URI shown above.');
+ connect.disabled=true;
+ const x=await api('/api/gmail','POST',{action:'connect',id:web.client_id,secret:web.client_secret});
+ location.assign(x.url)
+ }catch(e){note.textContent=e.message;connect.disabled=false}
+ };
+ }else el('p','Gmail requires encrypted storage and an HTTPS callback.',pane);
+ const m=await api('/api/homeowner-email');
+ {
+ const note=el('p','Resend: '+m.message+' Demo listings stay excluded from Resend.',mailBox,'muted');
  if(m.test){
  const check=el('button','Test email to private pilot',mailBox);
  check.onclick=async()=>{
@@ -278,7 +320,8 @@ api('/api/homeowner-email').then(m=>{
  catch(e){note.textContent=e.message}
  };
  }
-}).catch(()=>el('p','Email settings unavailable.',mailBox));
+}}
+
 const [leads,statuses] = await Promise.all([api('/api/leads?offset='+offset), api('/api/leads/statuses')]);
 if (token !== epoch) return;
 const pages = el('div','',view,'row');
@@ -336,9 +379,9 @@ for (const lead of leads) {
                 const info=await api(path+'/drafts');
                 contents.replaceChildren();
                 for(const [kind,state] of Object.entries(info.automation||{})){
-                    el('p','Automatic '+(kind==='homeowner'?'homeowner confirmation':kind)+' · '+state,contents,'muted');
+                    el('p','Automatic '+(kind==='gmail'?'Gmail confirmation':kind==='homeowner'?'homeowner confirmation':kind)+' · '+state,contents,'muted');
                 }
-                el('p',info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
+                el('p',info.gmail?(info.demo?'Gmail sends a labeled demo confirmation to the homeowner only. Billing is locked.':'Automatic Gmail confirmation enabled for the homeowner.'):info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
                 el('p',info.state+' · '+info.updated.slice(0,16).replace('T',' ')+' UTC · '+money(info.amount_cents),contents);
                 for(const mail of info.messages){
                     el('h3',mail.kind+' · '+(mail.to||'Recipient missing'),contents);
@@ -433,7 +476,7 @@ for (const lead of leads) {
     feedback.setAttribute('role','status');
     const save = button('Save status',controls,async()=>{
         if(select.value==='Qualified' && !lead.reserved_cents &&
-           !confirm('Qualify this lead and reserve the lead price? Configured contractor notifications, Jobber and checkout may run automatically. Over-budget delivery is held.')) return;
+           !confirm('Qualify this lead and reserve the lead price? If enabled, a homeowner confirmation will be emailed. Moran and ABRC confirmations are labeled as demos. Other configured notifications, Jobber and checkout may also run. Over-budget delivery is held.')) return;
         select.disabled = save.disabled = true;
         feedback.textContent = 'Saving…';
         try {
@@ -961,5 +1004,5 @@ function edit(c){++epoch;selectModule('Contractors');view.replaceChildren();el('
  }
  }
 }
-const steps=el('div','',view,'steps');const indicators=['Business Information','Configuration','Review & Activate'].map((s,i)=>{const n=el('div','',steps,'step');el('b',String(i+1),n);el('span',s,n);return n});const form=el('form','',view,'card'),panels=[],inputs={};let step=0,busy=false;const original=c||{};for(let g=0;g<2;g++){const panel=el('section','',form);panels.push(panel);if(g===0){const ai=el('div','',panel,'ai');el('h2','✦ Start with your company website',ai);el('p','AI website import is planned for Phase 3. Enter business information manually for now.',ai);const row=el('div','',ai,'row');const url=el('input','',row);url.type='url';url.placeholder='https://companywebsite.com';url.setAttribute('aria-label','Website for future AI import');url.value=original.website_url||'';const b=button('✦ Import with AI',row,()=>{});b.disabled=true;url.oninput=()=>{inputs.website_url.value=url.value}}el('p','Fields marked * are required.',panel,'required-note');const grid=el('div','',panel,'grid');for(const [key,label,type] of groups[g]){const l=el('label',label,grid);if(requiredFields.has(key))el('span','*',l,'required-mark');const i=el(type==='select'?'select':'input','',l);inputs[key]=i;i.required=requiredFields.has(key);i.addEventListener('input',()=>{i.setCustomValidity('');i.classList.remove('field-invalid')});if(type==='select'){for(const s of ['paused','active','inactive'])el('option',s,i);i.value=original[key]||'paused'}else{i.type=type;i.maxLength=500;i.value=original[key]??({primary_color:'#0f2a4a',secondary_color:'#c9962b'}[key]||'');if(type==='number'){i.value=original[key]===undefined?'':(original[key]/100).toFixed(2);i.min=key==='lead_price_cents'?'0.01':'0';i.max='1000000';i.step='0.01';i.required=true}if(['name','slug'].includes(key))i.required=true;if(key==='slug'){i.maxLength=80;i.pattern='[a-z0-9]+(-[a-z0-9]+)*'}}}}inputs.name.addEventListener('input',()=>{if(!c&&!inputs.slug.dataset.manual)inputs.slug.value=inputs.name.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'')});inputs.slug.oninput=()=>inputs.slug.dataset.manual='1';const review=el('section','',form);panels.push(review);const msg=el('p','',form,'error');msg.setAttribute('role','alert');const actions=el('div','',form,'row actions');const left=el('div','',actions,'row');const back=button('Cancel',left,()=>step?show(step-1):render('Contractors'),'secondary');const draft=button('Save as paused',left,()=>save(true),'secondary');const next=button('Continue →',actions,()=>{if(step<2){if(valid(step))show(step+1)}else save(false)});form.noValidate=true;form.onsubmit=e=>{e.preventDefault();next.click()};function valid(g){for(const [key,label] of groups[g]){const i=inputs[key],v=i.value.trim();i.setCustomValidity('');if(requiredFields.has(key)&&!v)i.setCustomValidity(label+' is required.');else if(key==='website_url'&&v){try{const u=new URL(v);if(u.protocol!=='https:'||!u.hostname||u.username||u.password)throw Error()}catch{ i.setCustomValidity('Enter a valid HTTPS website URL.')}}else if(key==='service_areas'&&v&&!/^\d{5}(\s*,\s*\d{5})*$/.test(v))i.setCustomValidity('Enter five-digit ZIP codes separated by commas.');else if(key==='services'&&v&&!v.split(',').some(x=>x.trim()))i.setCustomValidity('Enter at least one roofing service.');else if(key==='contact_phone'&&v&&(!/^[0-9+().\-\s]{7,30}$/.test(v)||v.replace(/\D/g,'').length<7))i.setCustomValidity('Enter a valid business phone number.');else if(key==='notification_emails'&&v&&!v.split(',').every(x=>/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(x.trim())))i.setCustomValidity('Enter valid email addresses separated by commas.');if(!i.checkValidity()){show(g);i.classList.add('field-invalid');i.reportValidity();return false}i.classList.remove('field-invalid')}return true}function show(n){step=n;panels.forEach((p,i)=>p.hidden=i!==n);indicators.forEach((p,i)=>p.classList.toggle('current',i===n));back.textContent=n?'Back':'Cancel';next.textContent=n===2?'Save contractor':'Continue →';if(n===2){review.replaceChildren();el('h2','Review contractor details',review);el('p','Review the settings before saving. Active status does not publish a landing page yet.',review,'muted');const grid=el('div','',review,'grid');for(const [key,label] of groups.flat()){const x=el('div','',grid);el('strong',label,x);el('p',inputs[key].value||'Not provided',x)}}}async function save(paused){if(busy||!valid(0)||!valid(1))return;const body={};for(const [key,i] of Object.entries(inputs))body[key]=key.endsWith('_cents')?Math.round(Number(i.value)*100):i.value;if(paused)body.status='paused';busy=true;next.disabled=draft.disabled=back.disabled=true;msg.textContent='Saving…';try{await api('/api/contractors'+(c?'/'+c.id:''),c?'PATCH':'POST',body);await render('Contractors')}catch(e){msg.textContent=e.message;busy=false;next.disabled=draft.disabled=back.disabled=false}}show(0)}render();
+const steps=el('div','',view,'steps');const indicators=['Business Information','Configuration','Review & Activate'].map((s,i)=>{const n=el('div','',steps,'step');el('b',String(i+1),n);el('span',s,n);return n});const form=el('form','',view,'card'),panels=[],inputs={};let step=0,busy=false;const original=c||{};for(let g=0;g<2;g++){const panel=el('section','',form);panels.push(panel);if(g===0){const ai=el('div','',panel,'ai');el('h2','✦ Start with your company website',ai);el('p','AI website import is planned for Phase 3. Enter business information manually for now.',ai);const row=el('div','',ai,'row');const url=el('input','',row);url.type='url';url.placeholder='https://companywebsite.com';url.setAttribute('aria-label','Website for future AI import');url.value=original.website_url||'';const b=button('✦ Import with AI',row,()=>{});b.disabled=true;url.oninput=()=>{inputs.website_url.value=url.value}}el('p','Fields marked * are required.',panel,'required-note');const grid=el('div','',panel,'grid');for(const [key,label,type] of groups[g]){const l=el('label',label,grid);if(requiredFields.has(key))el('span','*',l,'required-mark');const i=el(type==='select'?'select':'input','',l);inputs[key]=i;i.required=requiredFields.has(key);i.addEventListener('input',()=>{i.setCustomValidity('');i.classList.remove('field-invalid')});if(type==='select'){for(const s of ['paused','active','inactive'])el('option',s,i);i.value=original[key]||'paused'}else{i.type=type;i.maxLength=500;i.value=original[key]??({primary_color:'#0f2a4a',secondary_color:'#c9962b'}[key]||'');if(type==='number'){i.value=original[key]===undefined?'':(original[key]/100).toFixed(2);i.min=key==='lead_price_cents'?'0.01':'0';i.max='1000000';i.step='0.01';i.required=true}if(['name','slug'].includes(key))i.required=true;if(key==='slug'){i.maxLength=80;i.pattern='[a-z0-9]+(-[a-z0-9]+)*'}}}}inputs.name.addEventListener('input',()=>{if(!c&&!inputs.slug.dataset.manual)inputs.slug.value=inputs.name.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'')});inputs.slug.oninput=()=>inputs.slug.dataset.manual='1';const review=el('section','',form);panels.push(review);const msg=el('p','',form,'error');msg.setAttribute('role','alert');const actions=el('div','',form,'row actions');const left=el('div','',actions,'row');const back=button('Cancel',left,()=>step?show(step-1):render('Contractors'),'secondary');const draft=button('Save as paused',left,()=>save(true),'secondary');const next=button('Continue →',actions,()=>{if(step<2){if(valid(step))show(step+1)}else save(false)});form.noValidate=true;form.onsubmit=e=>{e.preventDefault();next.click()};function valid(g){for(const [key,label] of groups[g]){const i=inputs[key],v=i.value.trim();i.setCustomValidity('');if(requiredFields.has(key)&&!v)i.setCustomValidity(label+' is required.');else if(key==='website_url'&&v){try{const u=new URL(v);if(u.protocol!=='https:'||!u.hostname||u.username||u.password)throw Error()}catch{ i.setCustomValidity('Enter a valid HTTPS website URL.')}}else if(key==='service_areas'&&v&&!/^\d{5}(\s*,\s*\d{5})*$/.test(v))i.setCustomValidity('Enter five-digit ZIP codes separated by commas.');else if(key==='services'&&v&&!v.split(',').some(x=>x.trim()))i.setCustomValidity('Enter at least one roofing service.');else if(key==='contact_phone'&&v&&(!/^[0-9+().\-\s]{7,30}$/.test(v)||v.replace(/\D/g,'').length<7))i.setCustomValidity('Enter a valid business phone number.');else if(key==='notification_emails'&&v&&!v.split(',').every(x=>/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(x.trim())))i.setCustomValidity('Enter valid email addresses separated by commas.');if(!i.checkValidity()){show(g);i.classList.add('field-invalid');i.reportValidity();return false}i.classList.remove('field-invalid')}return true}function show(n){step=n;panels.forEach((p,i)=>p.hidden=i!==n);indicators.forEach((p,i)=>p.classList.toggle('current',i===n));back.textContent=n?'Back':'Cancel';next.textContent=n===2?'Save contractor':'Continue →';if(n===2){review.replaceChildren();el('h2','Review contractor details',review);el('p','Review the settings before saving. Active status does not publish a landing page yet.',review,'muted');const grid=el('div','',review,'grid');for(const [key,label] of groups.flat()){const x=el('div','',grid);el('strong',label,x);el('p',inputs[key].value||'Not provided',x)}}}async function save(paused){if(busy||!valid(0)||!valid(1))return;const body={};for(const [key,i] of Object.entries(inputs))body[key]=key.endsWith('_cents')?Math.round(Number(i.value)*100):i.value;if(paused)body.status='paused';busy=true;next.disabled=draft.disabled=back.disabled=true;msg.textContent='Saving…';try{await api('/api/contractors'+(c?'/'+c.id:''),c?'PATCH':'POST',body);await render('Contractors')}catch(e){msg.textContent=e.message;busy=false;next.disabled=draft.disabled=back.disabled=false}}show(0)}if(location.search.includes("gmail="))render("Leads");else render();
 </script></body></html>

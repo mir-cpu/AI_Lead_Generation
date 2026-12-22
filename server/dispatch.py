@@ -5,6 +5,7 @@ import os
 import threading
 import time
 
+import gmail_sender
 import channels
 import live_mail
 from marketplace_launch import demo_lead
@@ -50,9 +51,17 @@ def target(db,lid,kind):
               JOIN demo_outbox o ON o.lead_id=l.id AND o.company=c.name
               WHERE l.id=? AND c.status='active' AND l.status='Qualified' AND o.state='Draft'""",
               (lid,)).fetchone()
-    if not row or demo_lead(db,lid):
+    if not row:
         return None
-    if kind=="homeowner":
+    if kind=="gmail":
+        sender=gmail_sender.active(db)
+        if (not sender or not live_mail.address(row["homeowner"]) or
+                row["slug"]=="khadija-private-pilot-1217"):
+            return None
+        dest=[sender,row["homeowner"],demo_lead(db,lid)]
+    elif demo_lead(db,lid):
+        return None
+    elif kind=="homeowner":
         if (not live_mail.homeowner_ready() or not live_mail.address(row["homeowner"])
                 or row["slug"]=="khadija-private-pilot-1217"):
             return None
@@ -78,10 +87,13 @@ def enqueue(db,lid):
     if not db.pg:
         return
     row=db.run("SELECT contractor_id FROM lead_reservations WHERE lead_id=?",(lid,)).fetchone()
-    if not row or demo_lead(db,lid):
+    if not row:
         return
-    kinds=list(policy(row["contractor_id"]))
-    if live_mail.homeowner_ready():
+    demo=demo_lead(db,lid)
+    kinds=[] if demo else list(policy(row["contractor_id"]))
+    if gmail_sender.active(db):
+        kinds.append("gmail")
+    elif not demo and live_mail.homeowner_ready():
         kinds.append("homeowner")
     for kind in kinds:
         key=target(db,lid,kind)
@@ -113,7 +125,15 @@ def process_one(db):
         if time.time()-task["created"]>3600 or target(db,lid,kind)!=task["fingerprint"]:
             state="Skipped"
         else:
-            if kind in ("email","homeowner"):
+            if kind=="gmail":
+                grant=gmail_sender.connection(db,True)
+                if grant and grant["mode"]=="active" and target(db,lid,kind)==task["fingerprint"]:
+                    preview=delivery.preview(db,lid).get_json()
+                    result=live_mail.deliver(db,lid,"Customer","automatic",preview,
+                                             gmail=gmail_sender.unseal(grant))
+                else:
+                    result=({},409)
+            elif kind in ("email","homeowner"):
                 preview=delivery.preview(db,lid).get_json()
                 result=live_mail.deliver(db,lid,"Customer" if kind=="homeowner" else "Contractor","automatic",preview)
             else:
@@ -131,8 +151,11 @@ def process_one(db):
 def wake(app,d,force=False):
     """Drain committed work without delaying the admin response. Resume on later traffic."""
     global _next_check
-    if (not os.getenv("KHADIJA_AUTO_CHANNELS") and not live_mail.homeowner_ready()) or (not force and time.monotonic()<_next_check):
+    if not force and time.monotonic()<_next_check:
         return
+    if not os.getenv("KHADIJA_AUTO_CHANNELS") and not live_mail.homeowner_ready():
+        if not d().pg or not gmail_sender.active(d()):
+            return
     if force:
         _pending.set()
     if not _lock.acquire(blocking=False):
@@ -151,7 +174,8 @@ def wake(app,d,force=False):
         finally:
             _lock.release()
             if _pending.is_set():
-                wake(app,d,force=True)
+                with app.app_context():
+                    wake(app,d,force=True)
     try:
         threading.Thread(target=run,daemon=True).start()
     except RuntimeError:

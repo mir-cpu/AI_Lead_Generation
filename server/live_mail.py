@@ -1,4 +1,5 @@
 """Transactional email with durable attempt tracking."""
+import gmail_sender
 import hashlib
 import hmac
 import http.client
@@ -19,6 +20,7 @@ def address(email):
 
 
 def init(db):
+    gmail_sender.init(db)
     db.run("""CREATE TABLE IF NOT EXISTS email_attempts(
         lead_id TEXT NOT NULL REFERENCES leads(id) ON DELETE CASCADE, kind TEXT NOT NULL,
         digest TEXT NOT NULL, actor TEXT NOT NULL, started DOUBLE PRECISION NOT NULL,
@@ -53,6 +55,7 @@ def confirmation(company,reference,scheduling):
 
 
 def register(app,d,current,drafts):
+    gmail_sender.register(app,d,current)
     @app.route("/api/homeowner-email",methods=["GET","POST"])
     def homeowner_check():
         session=current()
@@ -119,7 +122,7 @@ def register(app,d,current,drafts):
         return deliver(db,lid,kind,session["email"],preview.get_json(),data["approve"])
 
 
-def deliver(db,lid,kind,actor,preview,approval=None):
+def deliver(db,lid,kind,actor,preview,approval=None,gmail=None):
     """Manual and queued requests share a single durable attempt per recipient type."""
     mail=next(m for m in preview["messages"] if m["kind"]==kind)
     if (approval is not None and approval!=mail) or not mail["to"]:
@@ -133,7 +136,12 @@ def deliver(db,lid,kind,actor,preview,approval=None):
     if (not row or row["status"]!="active" or row["stage"]!="Qualified" or row["state"]!="Draft"
             or row["company"]!=row["name"] or (kind=="Contractor" and row["notification_emails"]!=mail["to"])):
         return jsonify(error="Requires a qualified, consented lead with current contractor details."),409
-    payload=json.dumps({"from":os.environ["KHADIJA_FROM_EMAIL"],"to":recipients,
+    if gmail:
+        if kind!="Customer" or actor!="automatic":
+            return jsonify(error="Gmail is restricted to homeowner confirmations."),403
+        from marketplace_launch import demo_lead
+        mail=gmail_sender.message(demo_lead(db,lid),row["company"],lid)
+    payload=json.dumps({"from":gmail["email"] if gmail else os.environ["KHADIJA_FROM_EMAIL"],"to":recipients,
                        "subject":mail["subject"],"text":mail["body"]},sort_keys=True)
     digest=hashlib.sha256(payload.encode()).hexdigest()
     inserted=db.run("""INSERT INTO email_attempts(lead_id,kind,digest,actor,started,state)
@@ -143,8 +151,9 @@ def deliver(db,lid,kind,actor,preview,approval=None):
     if not inserted.rowcount:
         return jsonify(error="Already attempted. Check the provider before further action."),409
     try:
-        receipt=submit(payload,"khadija/"+lid+"/"+kind)
-    except (OSError,ValueError,http.client.HTTPException):
+        receipt=(gmail_sender.send(gmail,recipients[0],mail) if gmail else
+                 submit(payload,"khadija/"+lid+"/"+kind))
+    except gmail_sender.ERRORS:
         receipt=None
     accepted=isinstance(receipt,str) and bool(receipt)
     state="Accepted" if accepted else "Needs review"
