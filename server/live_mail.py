@@ -39,7 +39,61 @@ def submit(payload,key):
         conn.close()
 
 
+def homeowner_ready():
+    sender=os.getenv("KHADIJA_FROM_EMAIL","").lower()
+    return bool(enabled() and os.getenv("KHADIJA_HOMEOWNER_EMAIL","0")=="1"
+                and not sender.endswith("@resend.dev"))
+
+
+def confirmation(company,reference,scheduling):
+    return dict(subject="Your roofing request has been qualified",
+                body=f"Hello,\n\nKhadija reviewed and qualified your request for {company}. "
+                     f"The contractor can now follow up with you. {scheduling}\n\n"
+                     f"Reference {reference}\nKhadija Roofing Marketplace")
+
+
 def register(app,d,current,drafts):
+    @app.route("/api/homeowner-email",methods=["GET","POST"])
+    def homeowner_check():
+        session=current()
+        if not session:
+            return jsonify(error="Unauthorized"),401
+        db=d()
+        sender=os.getenv("KHADIJA_FROM_EMAIL","").lower()
+        test=bool(db.pg and os.getenv("RESEND_API_KEY") and sender=="onboarding@resend.dev")
+        if request.method=="GET":
+            message=("Homeowner email is enabled for new qualified production requests."
+                     if db.pg and homeowner_ready() else
+                     "Homeowner email paused. Verify a sending domain in Resend and configure the live sender."
+                     if test else "Homeowner email paused. Check the live sender, KHADIJA_LIVE_EMAIL and KHADIJA_HOMEOWNER_EMAIL settings.")
+            return jsonify(message=message,test=test)
+        token=request.headers.get("X-CSRF-Token","")
+        if not token.isascii() or not hmac.compare_digest(token,session["csrf"]):
+            return jsonify(error="Forbidden"),403
+        if not test or request.get_json(silent=True)!={"check":True}:
+            return jsonify(error="Test sender unavailable."),403
+        # Only the test account owner can receive this generic check via resend.dev.
+        pilot=db.run("SELECT contact_email FROM contractors WHERE slug=? FOR UPDATE",
+                     ("khadija-private-pilot-1217",)).fetchone()
+        if not pilot or not address(pilot["contact_email"]):
+            return jsonify(error="Private pilot unavailable."),409
+        day=time.strftime("%Y-%m-%d",time.gmtime())
+        event="homeowner_email_check:"+day
+        if db.run("SELECT 1 FROM audit WHERE event=?",(event,)).fetchone():
+            return jsonify(error="Already attempted today. Check Resend."),409
+        db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),session["email"],event,request.remote_addr))
+        db.commit()
+        message=confirmation("Khadija Test Contractor","TEST","No appointment was scheduled.")
+        payload=json.dumps(dict({"from":sender},to=[pilot["contact_email"]],
+                    subject="[Test] "+message["subject"],text="Delivery test only. No real request.\n\n"+message["body"]))
+        try:
+            receipt=submit(payload,"khadija/homeowner-check/"+day)
+        except (OSError,ValueError,http.client.HTTPException):
+            receipt=None
+        if not receipt:
+            return jsonify(error="Send unconfirmed. Check Resend before retrying."),502
+        return jsonify(message="Test accepted by Resend. Check the private pilot inbox.")
+
     @app.post("/api/leads/<lid>/email/<kind>")
     def send_email(lid,kind):
         session=current()

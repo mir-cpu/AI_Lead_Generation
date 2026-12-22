@@ -266,6 +266,19 @@ if (name === 'Landing Pages') {
     return;
 }
 if(name==='Leads'){el('h2',d.lead_count+' recorded leads',view);
+const mailBox=el('div','',view);
+api('/api/homeowner-email').then(m=>{
+ const note=el('p',m.message+' Demo listings stay excluded.',mailBox,'muted');
+ if(m.test){
+ const check=el('button','Test email to private pilot',mailBox);
+ check.onclick=async()=>{
+ if(!confirm('Send one sample confirmation to the private pilot inbox? No customer information is included.'))return;
+ check.disabled=true;
+ try{note.textContent=(await api('/api/homeowner-email','POST',{check:true})).message}
+ catch(e){note.textContent=e.message}
+ };
+ }
+}).catch(()=>el('p','Email settings unavailable.',mailBox));
 const [leads,statuses] = await Promise.all([api('/api/leads?offset='+offset), api('/api/leads/statuses')]);
 if (token !== epoch) return;
 const pages = el('div','',view,'row');
@@ -323,7 +336,7 @@ for (const lead of leads) {
                 const info=await api(path+'/drafts');
                 contents.replaceChildren();
                 for(const [kind,state] of Object.entries(info.automation||{})){
-                    el('p','Automatic '+kind+' · '+state,contents,'muted');
+                    el('p','Automatic '+(kind==='homeowner'?'homeowner confirmation':kind)+' · '+state,contents,'muted');
                 }
                 el('p',info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
                 el('p',info.state+' · '+info.updated.slice(0,16).replace('T',' ')+' UTC · '+money(info.amount_cents),contents);
@@ -924,6 +937,10 @@ const requiredFields=new Set(['name','license','contact_email','contact_phone','
 function edit(c){++epoch;selectModule('Contractors');view.replaceChildren();el('p','Contractors  ›  '+(c?'Edit Contractor':'Add Contractor'),view,'muted');el('h1',c?'Edit a Contractor':'Add a Contractor',view);el('p','Contractor onboarding in three steps.',view,'muted');if(c){
  const access=el('div','',view);
  const directory=el('a','Find roofers',access);directory.href='/find-roofers';directory.target='_blank';
+ const cred=el('p','Checking portal access…',access,'muted');
+ api('/api/contractors/'+encodeURIComponent(c.id)+'/portal').then(r=>{
+ cred.textContent='Contractor portal · '+r.status+(c.status==='active'?'':' · Activation required');
+ }).catch(()=>{cred.textContent='Portal status unavailable'});
  const output=el('p','',access);output.setAttribute('role','status');
  for(const action of ['issue','revoke']){
  const b=el('button',action==='issue'?'Set up / reset password':'Revoke portal access',access);
@@ -933,7 +950,13 @@ function edit(c){++epoch;selectModule('Contractors');view.replaceChildren();el('
  b.disabled=true;output.textContent='';
  try{const r=await api('/api/contractors/'+encodeURIComponent(c.id)+'/portal','POST',{action});
  output.textContent=r.code?location.origin+'/portal/setup  |  Business email: '+r.email+'  |  Setup code (15 minutes): '+r.code+'  |  Share privately with the verified contractor.':'Access revoked.';
- if(r.code)setTimeout(()=>{if(output.textContent.includes(r.code))output.textContent=''},60000);
+ cred.textContent=r.code?'Setup code issued · valid for 15 minutes':'Access revoked';
+ if(r.code){
+ const copy=el('button','Copy setup code',output);
+ copy.type='button';
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(r.code);copy.textContent='Code copied'}catch{copy.textContent='Select the code above to copy'}};
+ setTimeout(()=>{if(output.textContent.includes(r.code))output.textContent=''},60000);
+ }
  }catch(e){output.textContent=e.message}finally{b.disabled=false}
  }
  }

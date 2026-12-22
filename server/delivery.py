@@ -133,12 +133,14 @@ def preview(db,lid):
     demo=demo_lead(db,lid)
     actions={} if demo else channels.details(db,lid)[1]
     live=live_mail.enabled() and db.pg and not demo
+    customer=live_mail.confirmation(row["company"],lid,scheduling) if db.run(
+        "SELECT 1 FROM leads WHERE id=? AND status='Qualified'",(lid,)).fetchone() else None
     return jsonify(automation=status(db,lid),demo=demo,actions=actions,live=live,external=live or not demo and any(channels.configured(db,k) for k in ("sms","checkout","jobber")),attempts=attempts,state=row["state"], reason=row["reason"], updated=row["updated_at"],
         amount_cents=row["amount_cents"], messages=[
             dict(kind="Contractor", to=row["recipients"], subject="New roofing quote request",
                  body=(f"Reference {lid}\n{row['service']} in {row['zip']}\n"
                        f"{row['customer_name']}\n{row['phone']}\n{row['email']}\n\n{row['message']}\n\n{scheduling}")),
-            dict(kind="Customer", to=row["email"], subject="Your roofing request was received",
+            dict(kind="Customer",to=row["email"],**customer) if customer else dict(kind="Customer", to=row["email"], subject="Your roofing request was received",
                  body=(f"Hello {row['customer_name']},\n\nWe saved your {row['service']} request "
                        f"for {row['company']}. Our team will review it before follow-up. "
                        f"{scheduling}\n\nReference {lid}"))])

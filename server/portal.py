@@ -56,6 +56,17 @@ def register(app, d, current, limited, secure, hash_pw, check_pw, dummy):
     def find_roofers():
         return directory(d())
 
+    @app.get("/api/contractors/<cid>/portal")
+    def access_status(cid):
+        if not current():
+            abort(401)
+        db=d()
+        account=db.run("SELECT 1 FROM portal_credentials WHERE cid=?",(cid,)).fetchone()
+        pending=db.run("SELECT 1 FROM portal_access WHERE cid=? AND phase='invite' AND expires>?",
+                       (cid,time.time())).fetchone()
+        return {"status":"Password created" if account else
+                "Setup code issued" if pending else "Setup needed"}
+
     @app.post("/api/contractors/<cid>/portal")
     def access(cid):
         admin = current()

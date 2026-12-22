@@ -22,7 +22,7 @@ class AutoDelivery(unittest.TestCase):
         self.enterContext(patch("dispatch.wake"))
         self.enterContext(patch.dict(os.environ,
             KHADIJA_AUTO_CHANNELS=json.dumps({self.cid:list(dispatch.ORDER)}),
-            KHADIJA_SMS="1",TWILIO_ACCOUNT_SID="mock",TWILIO_AUTH_TOKEN="mock",TWILIO_FROM="mock",
+            KHADIJA_HOMEOWNER_EMAIL="0",KHADIJA_SMS="1",TWILIO_ACCOUNT_SID="mock",TWILIO_AUTH_TOKEN="mock",TWILIO_FROM="mock",
             KHADIJA_SMS_OPT_INS=json.dumps({self.cid:"+14085550100"}),
             KHADIJA_CHECKOUT="1",STRIPE_SECRET_KEY="sk_test_mock",STRIPE_WEBHOOK_SECRET="whsec_mock",
             KHADIJA_LIVE_EMAIL="1",KHADIJA_FROM_EMAIL="alerts@example.com",RESEND_API_KEY="mock",
@@ -41,6 +41,41 @@ class AutoDelivery(unittest.TestCase):
         with srv.app.app_context():
             while dispatch.process_one(srv.d()):
                 pass
+
+    def test_homeowner(self):
+        os.environ.update(KHADIJA_AUTO_CHANNELS="{}",KHADIJA_HOMEOWNER_EMAIL="1")
+        path=self.quote("Test Homeowner")
+        self.qualify(path)
+        self.assertEqual(self.states(path),{"homeowner":"Queued"})
+        held=self.quote("Held")
+        self.assertEqual(self.qualify(held),"Budget hold")
+        self.assertEqual(self.states(held),{})
+        self.drain()
+        self.assertEqual(self.states(path),{"homeowner":"Accepted"})
+        self.qualify(path,"Qualified")
+        self.drain()
+        self.mail.assert_called_once()
+        payload=json.loads(self.mail.call_args.args[0])
+        self.assertEqual(payload["to"],["user@example.com"])
+        self.assertIn("qualified",payload["subject"])
+        self.assertNotIn("408555",payload["text"])
+
+    def test_homeowner_sender_lock(self):
+        os.environ.update(KHADIJA_AUTO_CHANNELS="{}",KHADIJA_HOMEOWNER_EMAIL="1",
+                          KHADIJA_FROM_EMAIL="onboarding@resend.dev")
+        path=self.quote("Demo")
+        self.qualify(path)
+        self.drain()
+        self.mail.assert_not_called()
+        endpoint="/api/homeowner-email"
+        self.assertEqual(self.public.get(endpoint).status_code,401)
+        self.assertEqual(self.admin.post(endpoint,json={"check":True}).status_code,403)
+        self.change(slug="khadija-private-pilot-1217")
+        send=lambda:self.admin.post(endpoint,json={"check":True},headers=self.headers)
+        self.assertEqual(send().status_code,200)
+        self.assertEqual(send().status_code,409)
+        self.mail.assert_called_once()
+        self.assertEqual(json.loads(self.mail.call_args.args[0])["to"],["contact@example.com"])
 
     def test_qualified_once(self):
         path=self.quote("Jordan Example")

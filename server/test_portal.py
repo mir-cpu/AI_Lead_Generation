@@ -27,6 +27,16 @@ class PortalTests(unittest.TestCase):
         return self.client.post('/portal/sign-in',data={'email':email,'password':password},
                                 headers={'X-Portal':'login'})
 
+    def test_invitation_status(self):
+        self.assertEqual(self.client.get(self.access).status_code,401)
+        status=lambda:self.f.admin.get(self.access).json["status"]
+        self.assertEqual(status(),"Setup needed")
+        code=self.issue()
+        self.assertEqual(status(),"Setup code issued")
+        self.assertEqual(self.enter(code).status_code,200)
+        self.assertEqual(status(),"Password created")
+        self.assertEqual(self.enter(code).status_code,401)
+
     def test_returning_and_reset(self):
         code=self.issue()
         self.assertEqual(self.enter(code,'wrong@example.com').status_code,401)

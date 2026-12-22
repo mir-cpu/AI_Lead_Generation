@@ -10,7 +10,7 @@
 {% set setup = screen=='setup' %}
 <article class="login"><small>CONTRACTOR WORKSPACE</small>
 <h1>{{ 'Set your password' if setup else 'Welcome back' }}</h1>
-<p>{{ 'Use the business email and private setup code from your administrator. The code expires in 15 minutes.' if setup else 'Sign in with your business email and password.' }}</p>
+<p>{{ 'Use the business email and private setup code from your administrator. The code expires in 15 minutes.' if setup else 'Sign in with the business email registered by your administrator and your contractor password. First time here? Use the sign-up link below.' }}</p>
 <form id="login" method="post" action="{{ '/portal/setup' if setup else '/portal/sign-in' }}" style="display:grid;grid-template-columns:minmax(0,1fr)">
 <label>Business email<input type="email" name="email" autocomplete="username" required></label>
 {% if setup %}
@@ -21,15 +21,24 @@
 <label>Password<input type="password" name="password" maxlength="128" autocomplete="current-password" required></label>
 {% endif %}
 <button>{{ 'Save password and sign in' if setup else 'Sign in' }}</button></form>
+<label><input type="checkbox" id="reveal" style="width:auto"> Show password</label>
 <p role="alert" id="error"></p>
 {% if setup %}<a href="/portal">Back to sign in</a>{% else %}
-<a href="/portal/setup">First visit? Set your password</a>
+<a href="/portal/setup">First visit? Sign up with your setup code</a>
 <details><summary style="cursor:pointer;margin-top:16px">Forgot your password?</summary>
 <p>Contact your Khadija administrator for a private reset code, then <a href="/portal/setup">choose a new password</a>.</p></details>
 {% endif %}</article>
 <script>
+const login=document.querySelector('#login');
+document.querySelector('#reveal').onchange=e=>{
+ for(const field of login.querySelectorAll('[name=password],[name=confirm]'))field.type=e.target.checked?'text':'password';
+};
+window.addEventListener('pageshow',()=>{login.querySelector('button').disabled=false});
 document.querySelector('#login').onsubmit=async e=>{
- e.preventDefault();const form=e.target, button=form.querySelector('button');button.disabled=true;
+ e.preventDefault();const form=e.target, button=form.querySelector('button');if(form.elements.confirm && form.elements.confirm.value!==form.elements.password.value){
+ document.querySelector('#error').textContent='The two passwords must match.';return
+ }
+ button.disabled=true;
  try{const r=await fetch(form.action,{method:'POST',headers:{'X-Portal':'login'},body:new FormData(form)});
  if(r.ok){location.replace('/portal');return}
  document.querySelector('#error').textContent=(await r.json()).error

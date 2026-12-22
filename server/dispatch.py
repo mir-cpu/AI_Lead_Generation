@@ -43,16 +43,23 @@ def policy(cid):
 
 def target(db,lid,kind):
     # Bind the queue item to the approved contractor, destination and reserved price.
-    row=db.run("""SELECT c.id,c.notification_emails,c.contact_email,c.contact_phone,
+    row=db.run("""SELECT c.id,c.slug,q.email AS homeowner,c.notification_emails,c.contact_email,c.contact_phone,
               r.amount_cents FROM leads l JOIN contractors c ON c.id=l.contractor_id
               JOIN lead_reservations r ON r.lead_id=l.id AND r.contractor_id=c.id
-              JOIN quote_permissions p ON p.lead_id=l.id
+              JOIN quote_details q ON q.lead_id=l.id JOIN quote_permissions p ON p.lead_id=l.id
               JOIN demo_outbox o ON o.lead_id=l.id AND o.company=c.name
               WHERE l.id=? AND c.status='active' AND l.status='Qualified' AND o.state='Draft'""",
               (lid,)).fetchone()
-    if not row or kind not in policy(row["id"]) or demo_lead(db,lid):
+    if not row or demo_lead(db,lid):
         return None
-    if kind=="email":
+    if kind=="homeowner":
+        if (not live_mail.homeowner_ready() or not live_mail.address(row["homeowner"])
+                or row["slug"]=="khadija-private-pilot-1217"):
+            return None
+        dest=[row["homeowner"],os.environ["KHADIJA_FROM_EMAIL"]]
+    elif kind not in policy(row["id"]):
+        return None
+    elif kind=="email":
         if not live_mail.enabled() or not row["notification_emails"]:
             return None
         dest=row["notification_emails"]
@@ -68,12 +75,15 @@ def target(db,lid,kind):
 
 
 def enqueue(db,lid):
-    if not db.pg or not os.getenv("KHADIJA_AUTO_CHANNELS"):
+    if not db.pg:
         return
     row=db.run("SELECT contractor_id FROM lead_reservations WHERE lead_id=?",(lid,)).fetchone()
     if not row or demo_lead(db,lid):
         return
-    for kind in policy(row["contractor_id"]):
+    kinds=list(policy(row["contractor_id"]))
+    if live_mail.homeowner_ready():
+        kinds.append("homeowner")
+    for kind in kinds:
         key=target(db,lid,kind)
         now=time.time()
         db.run("""INSERT INTO qualification_tasks VALUES(?,?,?,?,?,?)
@@ -103,9 +113,9 @@ def process_one(db):
         if time.time()-task["created"]>3600 or target(db,lid,kind)!=task["fingerprint"]:
             state="Skipped"
         else:
-            if kind=="email":
+            if kind in ("email","homeowner"):
                 preview=delivery.preview(db,lid).get_json()
-                result=live_mail.deliver(db,lid,"Contractor","automatic",preview)
+                result=live_mail.deliver(db,lid,"Customer" if kind=="homeowner" else "Contractor","automatic",preview)
             else:
                 result=channels.deliver(db,lid,kind,"automatic")
             if not isinstance(result,tuple):
@@ -121,7 +131,7 @@ def process_one(db):
 def wake(app,d,force=False):
     """Drain committed work without delaying the admin response. Resume on later traffic."""
     global _next_check
-    if not os.getenv("KHADIJA_AUTO_CHANNELS") or (not force and time.monotonic()<_next_check):
+    if (not os.getenv("KHADIJA_AUTO_CHANNELS") and not live_mail.homeowner_ready()) or (not force and time.monotonic()<_next_check):
         return
     if force:
         _pending.set()
