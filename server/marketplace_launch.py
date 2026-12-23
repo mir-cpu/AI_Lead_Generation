@@ -28,7 +28,8 @@ def company_id(slug):
 
 def demo_lead(db,lid):
     row=db.run("SELECT contractor_id FROM leads WHERE id=?",(lid,)).fetchone()
-    return bool(row and (row["contractor_id"] in {company_id(p["slug"]) for p in PROFILES}
+    import budget
+    return bool(row and (budget.enrolled(db,row["contractor_id"]) or row["contractor_id"] in {company_id(p["slug"]) for p in PROFILES}
                          or db.run("SELECT 1 FROM audit WHERE event=?",
                                    ("demo_marketplace:"+row["contractor_id"],)).fetchone()))
 

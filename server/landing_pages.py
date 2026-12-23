@@ -211,6 +211,9 @@ def register_landing_pages(app, d, current):
         if not contractor:
             return jsonify(error="Contractor not found"), 404
 
+        import budget
+        if budget.blocked(db,contractor_id):
+            return jsonify(error="Verify the monthly Stripe demo budget first."),409
         mode, tone = body.get("mode","template"), body.get("tone","friendly")
         if mode=="hosted_ai" and not ai_copy.hosted_enabled():
             return jsonify(error="Hosted AI is disabled."),403
@@ -386,7 +389,7 @@ def register_landing_pages(app, d, current):
             """, (utc_now(), page_id))
 
             row = db.run("""
-                SELECT v.id, c.status AS contractor_status
+                SELECT v.id, c.id AS cid, c.status AS contractor_status
                 FROM landing_page_versions v
                 JOIN landing_pages p
                     ON p.id=v.landing_page_id
@@ -399,6 +402,10 @@ def register_landing_pages(app, d, current):
                 db.c.rollback()
                 return jsonify(error="Version not found"), 404
 
+            import budget
+            if budget.blocked(db,row["cid"]):
+                db.c.rollback()
+                return jsonify(error="Verify the monthly Stripe demo budget first."),409
             if row["contractor_status"] != "active":
                 db.c.rollback()
                 return jsonify(

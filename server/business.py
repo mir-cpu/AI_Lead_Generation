@@ -1,4 +1,5 @@
 """Business schema and authenticated contractor API (USD amounts in integer cents)."""
+import budget, secrets
 import hmac, re, uuid, os
 from urllib.parse import urlsplit
 from flask import jsonify, request
@@ -25,6 +26,7 @@ def init_business(db):
         amount_cents INTEGER NOT NULL CHECK(amount_cents >= 0))'''):
         db.run(sql)
     migrate_contractor_config(db)
+    budget.init(db)
     db.commit()
 
 FIELDS = (
@@ -203,6 +205,7 @@ def migrate_contractor_config(db):
                 f"{name} TEXT NOT NULL DEFAULT '{default}'"
             )
 def register(app,d,current):
+    budget.register(app,d)
     @app.before_request
     def protect_business():
         if request.path.startswith('/api/contractors') or request.path == '/api/dashboard':
@@ -245,9 +248,19 @@ def register(app,d,current):
 
         if db.run('SELECT id FROM contractors WHERE slug=? AND id<>?',(data['slug'],cid or '')).fetchone(): return jsonify(error='Slug already exists'),409
         new=cid is None; cid=cid or uuid.uuid4().hex
+        prepaid=new and budget.enabled()
+        if prepaid:
+            data["status"]="paused"
+        if not new and budget.enrolled(db,cid):
+            if data["status"]=="active" and budget.blocked(db,cid):
+                return jsonify(error="Verify the monthly Stripe demo budget first."),409
+            if any(data[k]!=old[k] for k in ("monthly_budget_cents","lead_price_cents")):
+                return jsonify(error="Budget is managed through Stripe. Pricing is locked."),409
         try:
             if new: db.run('INSERT INTO contractors (id,'+','.join(FIELDS)+') VALUES ('+','.join('?' for _ in range(len(FIELDS)+1))+')',(cid,*(data[k] for k in FIELDS)))
             else: db.run('UPDATE contractors SET '+','.join(k+'=?' for k in FIELDS)+' WHERE id=?',(*(data[k] for k in FIELDS),cid))
+            if prepaid:
+                db.run("INSERT INTO budget_invites(cid,token) VALUES(?,?)",(cid,secrets.token_urlsafe(32)))
             if not new and (data["status"] != "active" or
                             old["contact_email"].strip().lower() != data["contact_email"].strip().lower()):
                 db.run("DELETE FROM portal_credentials WHERE cid=?", (cid,))

@@ -41,6 +41,9 @@ def reserve(db, lid, actor):
                   WHERE l.id=?""" + (" FOR UPDATE OF c" if db.pg else ""), (lid,)).fetchone()
     if not c or c["status"]!="active":
         return "Contractor must be active."
+    import budget
+    if budget.blocked(db,c["id"]):
+        return "Monthly Stripe sandbox budget pending."
     if db.run("SELECT lead_id FROM lead_reservations WHERE lead_id=?", (lid,)).fetchone():
         return ""
     now=now_utc()
