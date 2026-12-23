@@ -17,6 +17,49 @@ def init(db):
         cents INTEGER NOT NULL, sid TEXT UNIQUE, paid INTEGER NOT NULL DEFAULT 0,
         attempt TEXT NOT NULL, PRIMARY KEY(cid,period))""")
 
+    db.run("""CREATE TABLE IF NOT EXISTS budget_mail(
+        cid TEXT PRIMARY KEY REFERENCES budget_invites(cid) ON DELETE CASCADE,
+        state TEXT NOT NULL)""")
+
+def invite(db,cid):
+    import gmail_sender as gmail
+    row=db.run("""SELECT c.contact_email,c.name,i.token FROM contractors c
+                 JOIN budget_invites i ON i.cid=c.id WHERE c.id=?""",(cid,)).fetchone()
+    sender=gmail.connection(db)
+    if not sender or sender["mode"]!="active":
+        return
+    claim=db.run("""INSERT INTO budget_mail(cid,state) VALUES(?,?)
+                  ON CONFLICT(cid) DO NOTHING RETURNING cid""",(cid,"Sending or unconfirmed")).fetchone()
+    db.commit()
+    if not claim:
+        return
+    link="https://khadija-admin.onrender.com/budget/"+row["token"]
+    try:
+        gmail.send(gmail.unseal(sender),row["contact_email"].strip(),dict(
+            subject="[Demo] Khadija | Choose your monthly roofing lead budget",
+            body=f"""Welcome to Khadija, {row['name']}!
+
+Choose your monthly budget and complete Stripe sandbox checkout using your private link.
+
+{link}
+
+This is a demo. Use Stripe test data only. No money will move and there is no automatic renewal.
+The budget covers the current UTC calendar month. After payment verification, staff can approve your listing.
+Keep this link private. If you did not request onboarding, ignore this email."""))
+    except gmail.ERRORS:
+        return
+    db.run("UPDATE budget_mail SET state=? WHERE cid=?",("Sent via Gmail",cid))
+    db.commit()
+
+def billing(db,cid,period):
+    invite=db.run("SELECT token FROM budget_invites WHERE cid=?",(cid,)).fetchone()
+    if not invite:
+        return None
+    history=db.run("SELECT period,cents,paid FROM budget_payments WHERE cid=? ORDER BY period DESC",(cid,)).fetchall()
+    y,m=map(int,period.split("-"))
+    return dict(token=invite["token"],history=history,paid=bool(history and history[0]["period"]==period and history[0]["paid"]),
+                renewal=f"{y+m//12}-{m%12+1:02d}-01")
+
 def enrolled(db,cid):
     return db.run("SELECT 1 FROM budget_invites WHERE cid=?",(cid,)).fetchone() is not None
 
@@ -44,9 +87,9 @@ def confirm(db,p,s):
 def register(app,d):
     @app.get("/api/contractors/funding")
     def funding():
-        rows=d().run("""SELECT c.name,c.status,i.cid,i.token,p.cents,p.paid
+        rows=d().run("""SELECT c.name,c.status,i.cid,i.token,p.cents,p.paid,m.state AS invitation
             FROM budget_invites i JOIN contractors c ON c.id=i.cid
-            LEFT JOIN budget_payments p ON p.cid=i.cid AND p.period=? ORDER BY c.name""",(month(),)).fetchall()
+            LEFT JOIN budget_mail m ON m.cid=i.cid LEFT JOIN budget_payments p ON p.cid=i.cid AND p.period=? ORDER BY c.name""",(month(),)).fetchall()
         return jsonify([dict(r) for r in rows])
 
     @app.route("/budget/<token>",methods=["GET","POST"])

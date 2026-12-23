@@ -212,5 +212,6 @@ def register(app, d, current, limited, secure, hash_pw, check_pw, dummy):
             LEFT JOIN appointments a ON a.lead_id=l.id AND a.cid=l.contractor_id
             LEFT JOIN contractor_actions b ON b.lead_id=l.id AND b.kind='checkout'
             WHERE l.contractor_id""")+" ORDER BY l.created_at DESC",(cid,)).fetchall()
-        return render_template("access.html",screen="portal",c=c,leads=leads,stages=stages,
+        import budget
+        return render_template("access.html",screen="portal",billing=budget.billing(db,cid,month),c=c,leads=leads,stages=stages,
             month=month,totals=totals,remaining=max(0,c["monthly_budget_cents"]-totals["used"]))

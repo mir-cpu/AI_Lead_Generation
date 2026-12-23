@@ -49,9 +49,20 @@ document.querySelector('#login').onsubmit=async e=>{
 {% else %}
 <div class="line"><small>CONTRACTOR WORKSPACE · {{ month }} UTC</small><form method="post"><input type="hidden" name="csrf" value="{{ c.csrf }}"><button name="logout">Sign out</button></form></div>
 <h1>{{ c.name }}</h1><p>{{ c.services }} · ZIP codes {{ c.service_areas }}</p>
+<section id="billing" aria-labelledby="billingTitle">
+<h2 id="billingTitle">Billing &amp; Payments</h2>
+{% if billing %}<article>
+<strong>Stripe sandbox · {{ "Verified" if billing.paid else "Payment due" }} · {{ month }} UTC</strong>
+<p>Simulated payments only. No automatic renewal. {% if billing.paid %}Next budget available {{ billing.renewal }} UTC.{% endif %}</p>
+<a href="/budget/{{ billing.token }}">{{ "View receipt" if billing.paid else "Pay monthly budget" }}</a>
+<h3>Payment history</h3>
+{% for entry in billing.history %}<p>{{ entry.period }} · {{ '${:,.2f}'.format(entry.cents/100) }} · {{ "Verified" if entry.paid else "Unpaid" }}</p>
+{% else %}<p>No payments yet.</p>{% endfor %}
+</article>{% else %}<p>Your existing plan uses individual lead billing. Monthly Stripe checkout is unavailable for this plan.</p>{% endif %}
+<p>Cost per qualified lead · {{ '${:,.2f}'.format(c.lead_price_cents/100) }}</p>
 <div class="stats">{% for title,amount in [('Monthly budget',c.monthly_budget_cents),('Reserved',totals.used),('Available',remaining),('Paid on these leads',totals.paid)] %}
 <div class="stat">{{ title }}<b>{{ '${:,.2f}'.format(amount/100) }}</b></div>{% endfor %}</div>
-<p>Qualification reserves budget. A reservation alone does not charge your card.</p>
+<p>Qualification reserves budget. A reservation alone does not charge your card.</p></section>
 <h2>Assigned leads · {{ leads|length }}</h2>
 {% for l in leads %}<article><small>{{ l.created_at[:10] }} · {{ l.service }} · {{ l.zip }}</small>
 <h2>{{ l.customer_name }}</h2><a href="tel:{{ l.phone }}">{{ l.phone }}</a> · <a href="mailto:{{ l.email }}">{{ l.email }}</a>

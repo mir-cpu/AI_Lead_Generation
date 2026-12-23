@@ -252,6 +252,8 @@ def register(app,d,current):
         if prepaid:
             data["status"]="paused"
         if not new and budget.enrolled(db,cid):
+            if data["contact_email"].strip().lower()!=old["contact_email"].strip().lower():
+                return jsonify(error="The private billing link is tied to this email. Contact support to change ownership."),409
             if data["status"]=="active" and budget.blocked(db,cid):
                 return jsonify(error="Verify the monthly Stripe demo budget first."),409
             if any(data[k]!=old[k] for k in ("monthly_budget_cents","lead_price_cents")):
@@ -270,6 +272,8 @@ def register(app,d,current):
             db.c.rollback()
             if getattr(e,'sqlstate',None)=='23505' or getattr(e,'sqlite_errorname','')=='SQLITE_CONSTRAINT_UNIQUE': return jsonify(error='Slug already exists'),409
             raise
+        if prepaid:
+            budget.invite(db,cid)
         return jsonify(id=cid,**data),201 if new else 200
 
     @app.get('/api/dashboard')
