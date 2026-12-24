@@ -84,7 +84,11 @@ class GmailTests(unittest.TestCase):
         self.qualify(path,"Qualified")
         self.assertEqual(self.qualify(self.quote("Over budget")),"Budget hold")
         self.drain()
-        self.assertEqual(len(self.mail),1)
+        self.assertEqual(len(self.mail),2)
+        self.assertEqual(self.mail[1]["To"],"contact@example.com")
+        self.assertIn("$0.00 available",self.mail[1].get_content())
+        self.assertNotIn("user@example.com",self.mail[1].get_content())
+        self.assertEqual(self.alert(),"Accepted")
         self.assertEqual(self.mail[0]["To"],"user@example.com")
         self.assertNotIn("[Demo]",self.mail[0]["Subject"])
         self.assertNotIn("408555",self.mail[0].get_content())
@@ -119,7 +123,53 @@ class GmailTests(unittest.TestCase):
         with patch("gmail_sender.send",side_effect=TimeoutError()) as send:
             self.drain()
             self.drain()
-            send.assert_called_once()
+            self.assertEqual(send.call_count,2)
+            self.assertEqual(self.alert(),"Needs review")
         self.assertEqual(self.admin.get(path+"/drafts").json["automation"],{"gmail":"Needs review"})
         self.resend.assert_not_called()
 
+
+    def alert(self):
+        return self.admin.get("/api/dashboard").json["contractors"][0]["budget_alert"]
+
+    def test_partial_balance(self):
+        self.connect()
+        self.change(monthly_budget_cents=11000)
+        self.qualify(self.quote("First"))
+        self.drain()
+        self.assertIsNone(self.alert())
+        self.qualify(self.quote("Second"))
+        self.drain()
+        self.assertIn("$10.00 available",self.mail[-1].get_content())
+        self.assertEqual(self.alert(),"Accepted")
+
+    def test_hold_first(self):
+        self.connect()
+        self.change(monthly_budget_cents=1000)
+        self.assertEqual(self.qualify(self.quote("First")),"Budget hold")
+        self.drain()
+        self.assertEqual(len(self.mail),1)
+        self.assertEqual(self.mail[0]["To"],"contact@example.com")
+
+    def test_replenished_before_send(self):
+        self.connect()
+        self.qualify(self.quote("First"))
+        self.change(monthly_budget_cents=20000)
+        self.drain()
+        self.assertEqual(len(self.mail),1)
+        self.assertEqual(self.alert(),"Skipped")
+
+    def test_sandbox_warning(self):
+        self.connect()
+        path=self.quote("Sandbox")
+        import budget
+        with srv.app.app_context():
+            db=srv.d()
+            db.run("INSERT INTO budget_invites VALUES(?,?)",(self.cid,"fixture"))
+            db.run("INSERT INTO budget_payments VALUES(?,?,?,?,?,?)",(self.cid,budget.month(),5000,"session",1,"attempt"))
+            db.commit()
+        self.qualify(path)
+        self.drain()
+        self.assertEqual(len(self.mail),2)
+        self.assertIn("[Demo]",self.mail[1]["Subject"])
+        self.assertIn("sandbox",self.mail[1].get_content())

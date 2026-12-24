@@ -553,7 +553,7 @@ def register_landing_pages(app, d, current):
         if status=="Qualified":
             dispatch.enqueue(db,lead_id)
         db.commit()
-        if status=="Qualified":
+        if status in ("Qualified","Budget hold"):
             dispatch.wake(app,d,force=True)
         return jsonify(status=status,reason=reason)
 

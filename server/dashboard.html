@@ -537,6 +537,7 @@ for(const f of await api('/api/contractors/funding')){
 }
 const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Paid','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.paid_cents,c.lead_price_cents])el('td',money(x),row);const actions=el('td','',row);
 button('Edit',actions,()=>edit(c),'secondary');
+if(c.budget_alert)el('p','Budget email this month · '+c.budget_alert,actions,'muted');
 if(c.jobber && c.status==='active'){
     const linked=c.jobber==='connected';
     const connect=button(linked?'Unlink Jobber':'Connect Jobber',actions,async()=>{

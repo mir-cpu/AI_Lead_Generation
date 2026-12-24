@@ -1,4 +1,5 @@
 """Qualification outbox. External work is off unless explicitly enabled per contractor."""
+import budget_alert
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ _next_check = 0
 
 
 def init(db):
+    budget_alert.init(db)
     db.run("""CREATE TABLE IF NOT EXISTS qualification_tasks(
         lead_id TEXT REFERENCES leads(id) ON DELETE CASCADE,
         kind TEXT NOT NULL, fingerprint TEXT NOT NULL, state TEXT NOT NULL,
@@ -112,7 +114,7 @@ def process_one(db):
                    ORDER BY created LIMIT 1 FOR UPDATE SKIP LOCKED""").fetchone()
     if not task:
         db.commit()
-        return False
+        return budget_alert.process(db)
     lid,kind=task["lead_id"],task["kind"]
     db.run("UPDATE qualification_tasks SET state='Processing',updated=? WHERE lead_id=? AND kind=?",
            (now,lid,kind))

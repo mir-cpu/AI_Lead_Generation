@@ -50,10 +50,13 @@ def reserve(db, lid, actor):
     month=now[:7]
     used=db.run("""SELECT COALESCE(SUM(amount_cents),0) AS total FROM lead_reservations
                    WHERE contractor_id=? AND month=?""",(c["id"],month)).fetchone()["total"]
+    import budget_alert
     if used+c["lead_price_cents"]>c["monthly_budget_cents"]:
+        budget_alert.queue(db,c,lid,month,c["monthly_budget_cents"]-used)
         return "Monthly budget insufficient. Delivery held. Retry qualification after funds are available."
     db.run("""INSERT INTO lead_reservations(lead_id,contractor_id,amount_cents,month,qualified_at,actor)
               VALUES(?,?,?,?,?,?)""",(lid,c["id"],c["lead_price_cents"],month,now,actor))
+    budget_alert.queue(db,c,lid,month,c["monthly_budget_cents"]-used-c["lead_price_cents"])
     return ""
 
 
