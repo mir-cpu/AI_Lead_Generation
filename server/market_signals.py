@@ -61,8 +61,10 @@ def finish(db,user):
             raise ValueError()
         search(r["access_token"])
         put(db,"google",auth.seal(dict(id=c["id"],secret=c["secret"],refresh=r["refresh_token"])),315360000)
-        db.run("DELETE FROM market_state WHERE k='due'")
+        db.run("DELETE FROM market_state WHERE k IN ('due','cooldown')")
         db.commit()
+        global next_check
+        next_check=0
         return redirect("/admin?search=connected",303)
     except Exception:
         return "Search Console connection failed. Check the API, site owner and read-only permission. Gmail is unchanged.",400
@@ -125,9 +127,9 @@ def analyze(pairs,rows,forecasts):
                 city+=int(row["impressions"])
         wet=bool(w.get("wet") and words.intersection({"repair","inspection","gutters"}))
         if exact or city or wet:
-            reason=f"{exact} ZIP mentions · {city} shared city impressions"
+            reason=f"{exact} ZIP mentions Â· {city} shared city impressions"
             if wet:
-                reason+=" · NWS rain or storm forecast"
+                reason+=" Â· NWS rain or storm forecast"
             result.append(dict(area=area,service=service,reason=reason,wet=wet,score=exact*2+city+5*wet))
     return sorted(result,key=lambda x:-x["score"])
 
@@ -144,7 +146,14 @@ def save(db,report):
     pairs=coverage(db)
     now=time.time()
     created=0
+    recent=db.run("""SELECT c.area FROM campaigns c JOIN market_drafts m ON m.id=c.id
+        WHERE m.generated>?""",(now-86400,)).fetchall()
+    seen={r["area"] for r in recent}
     for item in report["signals"]:
+        if len(recent)+created>=3:
+            break
+        if item["area"] in seen:
+            continue
         z,s=item["area"],item["service"]
         if (z,s) not in pairs or db.run("""SELECT 1 FROM campaigns c LEFT JOIN market_drafts m ON c.id=m.id
             WHERE c.area=? AND c.service=? AND (c.approved=1 OR m.generated>? OR (c.approved=0 AND COALESCE(m.dismissed,0)=0))""",
@@ -156,6 +165,7 @@ def save(db,report):
         db.run("INSERT INTO campaigns(id,area,service,medium,copy_text,created,approved) VALUES(?,?,?,?,?,?,0)",
                (key,z,s,"organic",copy,acquisition.utc_now()))
         db.run("INSERT INTO market_drafts VALUES(?,?,?,0)",(key,item["reason"],now))
+        seen.add(z)
         created+=1
         if created>=3:
             break
@@ -176,9 +186,9 @@ def scan(db):
             c=auth.unseal({"encrypted":encrypted})
             token=auth.exchange(c,grant_type="refresh_token",refresh_token=c["refresh"])["access_token"]
             rows=search(token)
-            status=f"{len(rows)} query rows · 28 days ending four days ago"
+            status=f"{len(rows)} query rows Â· 28 days ending four days ago"
         except Exception:
-            status="Unavailable · check site permission and Search Console API"
+            status="Unavailable Â· check site permission and Search Console API"
     forecasts={}
     for area in sorted({z for z,s in pairs}):
         try:

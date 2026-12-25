@@ -48,9 +48,10 @@ class Signals(unittest.TestCase):
                 db=srv.d()
                 db.run("DELETE FROM market_state WHERE k='google'")
                 db.commit()
-                with patch.object(m,"weather",return_value=dict(city="San Jose",wet=True,forecast="Rain")):
+                with patch.object(m,"coverage",return_value={("95112","Roof Repair"),("95112","Roof Inspection")}), patch.object(m,"weather",return_value=dict(city="San Jose",wet=True,forecast="Rain")):
                     m.scan(db)
                 item=next(c for c in f.state()["campaigns"] if c.get("reason") and c["area"]=="95112")
                 f.action(action="dismiss",id=item["id"])
                 f.action(action="approve",id=item["id"])
                 self.assertFalse(any(c["id"]==item["id"] for c in f.state()["campaigns"]))
+                self.assertEqual(db.run("SELECT COUNT(*) AS n FROM market_drafts WHERE dismissed=1").fetchone()["n"],1)

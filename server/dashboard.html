@@ -102,10 +102,10 @@ function showAcquisition(data){
  }
  const panel=card('Local demand & weather');
  const report=data.signals||{};
- el('p','Automatic checks every six hours while the site receives traffic. Up to three organic drafts per scan. Only staff can publish.',panel);
+ el('p','Automatic checks every six hours while the site receives traffic. Up to three organic drafts per 24 hours across distinct ZIPs. Only staff can publish.',panel);
  el('p',data.running?'Checking markets… Refresh for results.':report.checked?'Last check · '+report.checked.replace('T',' ')+' UTC · '+report.created+' new drafts':'Waiting for the first check',panel);
  el('h3','Google Search Console',panel);
- el('p',data.connected?(report.google||'Connected · awaiting data'):'Not connected · weather analysis can run independently.',panel);
+ el('p',data.connected?(report.google && report.google!=='Not connected'?report.google:'Connected · awaiting new scan'):'Not connected · weather analysis can run independently.',panel);
  el('p','Uses impressions for this site from the top 5,000 reported queries. ZIP and city names in searches indicate interest, not the visitor’s location. City totals may overlap ZIP codes.',panel);
  button(data.connected?'Reconnect Google':'Connect Google · read only',panel,async()=>{
    try{const result=await api('/api/acquisition','POST',{action:'connect_search'});location.assign(result.url)}
