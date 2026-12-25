@@ -137,10 +137,16 @@ def deliver(db,lid,kind,actor,preview,approval=None,gmail=None):
             or row["company"]!=row["name"] or (kind=="Contractor" and row["notification_emails"]!=mail["to"])):
         return jsonify(error="Requires a qualified, consented lead with current contractor details."),409
     if gmail:
-        if kind!="Customer" or actor!="automatic":
-            return jsonify(error="Gmail is restricted to homeowner confirmations."),403
+        import contractor_mail
         from marketplace_launch import demo_lead
-        mail=gmail_sender.message(demo_lead(db,lid),row["company"],lid)
+        if actor!="automatic" or kind not in ("Customer","Contractor"):
+            return jsonify(error="Automatic delivery only."),403
+        if kind=="Contractor":
+            if (not contractor_mail.ready(db,lid) or recipients!=[contractor_mail.route(db,lid)]
+                    or gmail["email"]!=contractor_mail.SENDER):
+                return jsonify(error="No approved contractor destination."),403
+        else:
+            mail=gmail_sender.message(demo_lead(db,lid) and not contractor_mail.route(db,lid),row["company"],lid)
     payload=json.dumps({"from":gmail["email"] if gmail else os.environ["KHADIJA_FROM_EMAIL"],"to":recipients,
                        "subject":mail["subject"],"text":mail["body"]},sort_keys=True)
     digest=hashlib.sha256(payload.encode()).hexdigest()

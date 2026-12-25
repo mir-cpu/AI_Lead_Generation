@@ -285,11 +285,11 @@ async function gmailPanel(box){
  };
  }
  if(g.mode==='connected')action('Send one test to myself','test','Send a sample only to '+g.sender+'?');
- if(g.mode==='tested'||g.mode==='paused')action('Enable automatic Gmail','activate','Send a confirmation to the homeowner on each new eligible qualification, including labeled demo messages for ABRC and Moran?');
+ if(g.mode==='tested'||g.mode==='paused')action('Enable automatic Gmail','activate','Send a confirmation to the homeowner on each new eligible qualification, including contractor delivery for approved listings?');
  if(g.mode==='active')action('Pause Gmail','pause','Pause automatic Gmail confirmations?');
  if(g.sender)action('Remove Gmail connection','disconnect','Remove stored Gmail authorization? You can also revoke access in Google Account settings.');
  if(g.mode==='active'){
- el('p','New eligible qualifications email the homeowner. ABRC and Moran send demo confirmations only. Review any unconfirmed attempts before retrying.',box);
+ el('p','New eligible qualifications email the homeowner. Approved new requests also email the assigned contractor. Older demo requests stay excluded from contractor email. Review any unconfirmed attempts before retrying.',box);
  return;
  }
  if(g.ready){
@@ -404,6 +404,9 @@ for (const lead of leads) {
         const saved=el('span','',more);saved.setAttribute('role','status');
         button('Save review',more,async()=>{try{await api(path+'/review','POST',{notes:notes.value,reason:reason.value});saved.textContent='Review saved. Status unchanged.'}catch(e){saved.textContent=e.message}},'secondary');
     }else el('p','Unscored · Earlier intake',card,'muted');
+    if(lead.contractor_inbox)el('p','Live contractor email on qualification · '+lead.contractor_inbox,card,'pill');
+    else if(lead.contractor_inbox==='')el('p','Delivery blocked: check the approved recipient.',card,'error');
+    else if(lead.mail_ok && ['Moran Roofing','A Better Roofing Company'].includes(lead.contractor))el('p','Demo or earlier request · No contractor email',card,'muted');
     if(lead.verification_ref){
         el('p','Email '+(lead.mail_ok?'confirmed':'pending')+' · Mobile '+(lead.sms_ok?'confirmed':'unverified (optional)'),card,'pill');
         if(!lead.mail_ok){
@@ -430,9 +433,9 @@ for (const lead of leads) {
                 const info=await api(path+'/drafts');
                 contents.replaceChildren();
                 for(const [kind,state] of Object.entries(info.automation||{})){
-                    el('p','Automatic '+(kind==='gmail'?'Gmail confirmation':kind==='homeowner'?'homeowner confirmation':kind)+' · '+state,contents,'muted');
+                    el('p','Automatic '+(kind==='contractor_gmail'?'contractor email':kind==='gmail'?'Gmail confirmation':kind==='homeowner'?'homeowner confirmation':kind)+' · '+state,contents,'muted');
                 }
-                el('p',info.gmail?(info.demo?'Gmail sends a labeled demo confirmation to the homeowner only. Billing is locked.':'Automatic Gmail confirmation enabled for the homeowner.'):info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
+                el('p',info.contractor_inbox?'Contractor email via Gmail · Billing locked':info.gmail?(info.demo?'Gmail sends a labeled demo confirmation to the homeowner only. Billing is locked.':'Automatic Gmail confirmation enabled for the homeowner.'):info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
                 el('p',info.state+' · '+info.updated.slice(0,16).replace('T',' ')+' UTC · '+money(info.amount_cents),contents);
                 for(const mail of info.messages){
                     el('h3',mail.kind+' · '+(mail.to||'Recipient missing'),contents);
@@ -527,7 +530,7 @@ for (const lead of leads) {
     feedback.setAttribute('role','status');
     const save = button('Save status',controls,async()=>{
         if(select.value==='Qualified' && !lead.reserved_cents &&
-           !confirm('Qualify this lead and reserve the lead price? If enabled, a homeowner confirmation will be emailed. Moran and ABRC confirmations are labeled as demos. Other configured notifications, Jobber and checkout may also run. Over-budget delivery is held.')) return;
+           !confirm(lead.contractor_inbox?'Genuine request? Qualifying reserves the internal lead price and emails the homeowner and '+lead.contractor_inbox+'. This shares the homeowner’s contact details and project description. No payment is collected.':'Qualify and reserve the lead price? Configured notifications may run. Earlier demo leads do not email contractors. Over-budget delivery is held.')) return;
         select.disabled = save.disabled = true;
         feedback.textContent = 'Saving…';
         try {

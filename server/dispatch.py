@@ -1,4 +1,5 @@
 """Qualification outbox. External work is off unless explicitly enabled per contractor."""
+import contractor_mail
 import budget_alert
 import hashlib
 import json
@@ -60,7 +61,11 @@ def target(db,lid,kind):
         if (not sender or not live_mail.address(row["homeowner"]) or
                 row["slug"]=="khadija-private-pilot-1217"):
             return None
-        dest=[sender,row["homeowner"],demo_lead(db,lid)]
+        dest=[sender,row["homeowner"],demo_lead(db,lid),contractor_mail.route(db,lid)]
+    elif kind=="contractor_gmail":
+        if not contractor_mail.ready(db,lid):
+            return None
+        dest=[contractor_mail.SENDER,contractor_mail.route(db,lid)]
     elif demo_lead(db,lid):
         return None
     elif kind=="homeowner":
@@ -93,6 +98,8 @@ def enqueue(db,lid):
         return
     demo=demo_lead(db,lid)
     kinds=[] if demo else list(policy(row["contractor_id"]))
+    if contractor_mail.ready(db,lid):
+        kinds.append("contractor_gmail")
     if gmail_sender.active(db):
         kinds.append("gmail")
     elif not demo and live_mail.homeowner_ready():
@@ -127,11 +134,11 @@ def process_one(db):
         if time.time()-task["created"]>3600 or target(db,lid,kind)!=task["fingerprint"]:
             state="Skipped"
         else:
-            if kind=="gmail":
+            if kind in ("gmail","contractor_gmail"):
                 grant=gmail_sender.connection(db,True)
                 if grant and grant["mode"]=="active" and target(db,lid,kind)==task["fingerprint"]:
                     preview=delivery.preview(db,lid).get_json()
-                    result=live_mail.deliver(db,lid,"Customer","automatic",preview,
+                    result=live_mail.deliver(db,lid,"Customer" if kind=="gmail" else "Contractor","automatic",preview,
                                              gmail=gmail_sender.unseal(grant))
                 else:
                     result=({},409)

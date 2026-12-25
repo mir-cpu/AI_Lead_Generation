@@ -141,7 +141,8 @@ def preview(db,lid):
     live=live_mail.enabled() and db.pg and not demo
     customer=live_mail.confirmation(row["company"],lid,scheduling) if db.run(
         "SELECT 1 FROM leads WHERE id=? AND status='Qualified'",(lid,)).fetchone() else None
-    return jsonify(automation=status(db,lid),demo=demo,actions=actions,live=live,gmail=bool(live_mail.gmail_sender.active(db)),external=bool(live_mail.gmail_sender.active(db)) or live or not demo and any(channels.configured(db,k) for k in ("sms","checkout","jobber")),attempts=attempts,state=row["state"], reason=row["reason"], updated=row["updated_at"],
+    import contractor_mail
+    return jsonify(automation=status(db,lid),contractor_inbox=contractor_mail.route(db,lid),demo=demo,actions=actions,live=live,gmail=bool(live_mail.gmail_sender.active(db)),external=bool(live_mail.gmail_sender.active(db)) or live or not demo and any(channels.configured(db,k) for k in ("sms","checkout","jobber")),attempts=attempts,state=row["state"], reason=row["reason"], updated=row["updated_at"],
         amount_cents=row["amount_cents"], messages=[
             dict(kind="Contractor", to=row["recipients"], subject="New roofing quote request",
                  body=(f"Reference {lid}\n{row['service']} in {row['zip']}\n"

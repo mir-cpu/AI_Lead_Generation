@@ -334,6 +334,7 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
             {% if live_version %}
             <label><input type="checkbox" id="consent" style="width:auto" required>
                 {{ consent_text }}</label>
+            <input type="hidden" name="email_share" value="v1">
             {% endif %}
             {% if live_version and not quote_codes_ready() %}
             <p>Verification is temporarily paused. You can save your request now, but it cannot reach the contractor until you confirm your email. Bookmark the next page.</p>

@@ -1,3 +1,4 @@
+import contractor_mail
 import showcase, contact_check, lead_quality
 import json
 import provider_metrics
@@ -78,8 +79,8 @@ def init_landing_pages(db):
     db.commit()
 
 
-def consent_text(company):
-    return f"I agree that Khadija and {company} may contact me about this request. I agree to receive a verification code by email. Phone verification is optional."
+def consent_text(company,share=True):
+    return f"I agree that Khadija and {company} may contact me about this request. I agree to receive a verification code by email. Phone verification is optional." + (" "+contractor_mail.NOTICE if share else "")
 
 
 def allow_quote(db):
@@ -557,6 +558,10 @@ def register_landing_pages(app, d, current):
             if contact_check.pending(db,lead_id):
                 db.c.rollback()
                 return jsonify(error="Confirm email before qualifying this request."),409
+            if (contractor_mail.route(db,lead_id) is not None and
+                    not contractor_mail.ready(db,lead_id)):
+                db.c.rollback()
+                return jsonify(error="Check the approved contractor inbox and active Gmail sender before qualifying."),409
             from delivery import reserve
             reason=reserve(db,lead_id,session["email"])
             if reason:
@@ -592,7 +597,13 @@ def register_landing_pages(app, d, current):
                           LEFT JOIN quote_details q ON q.lead_id=l.id LEFT JOIN quote_review r ON r.fingerprint=q.fingerprint LEFT JOIN contact_checks v ON v.fingerprint=q.fingerprint LEFT JOIN demo_outbox o ON o.lead_id=l.id
                           LEFT JOIN lead_reservations b ON b.lead_id=l.id
                           ORDER BY l.created_at DESC, l.id LIMIT 100 OFFSET ?""",(offset,)).fetchall()
-        return jsonify([lead_quality.review(row) for row in rows])
+        leads=[]
+        for row in rows:
+            item=lead_quality.review(row)
+            if item["mail_ok"] and item["contractor"] in ("Moran Roofing","A Better Roofing Company"):
+                item["contractor_inbox"]=contractor_mail.route(d(),item["id"])
+            leads.append(item)
+        return jsonify(leads)
 
     @app.post("/roofing/<slug>")
     def submit_quote(slug):
@@ -651,7 +662,7 @@ def register_landing_pages(app, d, current):
             db.c.rollback()
             return jsonify(ok=True)
         db.run("INSERT INTO quote_permissions(lead_id,captured_at,wording) VALUES(?,?,?)",
-               (lead_id,now,consent_text(content["company"]["name"])))
+               (lead_id,now,consent_text(content["company"]["name"],body.get("email_share")=="v1")))
         if not body.get("slot") and appointments.available(db,row["id"]):
             db.c.rollback()
             return jsonify(error="Choose an appointment time or Arrange later."),400

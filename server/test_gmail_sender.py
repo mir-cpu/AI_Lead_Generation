@@ -204,3 +204,79 @@ class GmailTests(unittest.TestCase):
         self.assertEqual(len(self.mail),2)
         self.assertIn("[Demo]",self.mail[1]["Subject"])
         self.assertIn("sandbox",self.mail[1].get_content())
+
+    def prepare_listings(self):
+        import marketplace_launch as launch,contractor_mail
+        self.enterContext(patch.object(contractor_mail,"APPROVED",{"abrc","moran"}))
+        self.sender=contractor_mail.SENDER
+        self.connect()
+        with srv.app.app_context():
+            db=srv.d()
+            db.run("DELETE FROM audit WHERE event=?",(launch.EVENT,))
+            launch.publish(db)
+
+    def new_request(self,slug,name="Alex Rivera",share="v1",match=False):
+        import re,marketplace_launch as launch
+        with srv.app.app_context():
+            version=srv.d().run("""SELECT v.id FROM landing_page_versions v JOIN landing_pages p
+                    ON p.id=v.landing_page_id WHERE p.contractor_id=? AND v.is_published=1""",
+                    (launch.company_id(slug),)).fetchone()["id"]
+        data=dict(name=name,email=slug+"@example.com",phone="4085550131",zip="94568" if slug=="moran" else "94027",
+                  service="Roof Repair",message="Rain is coming through the garage roof",street="123 Test Lane",
+                  property_city="Dublin",relationship="Owner",property_type="Single-family home",
+                  timeline="Within 30 days",contact_time="Morning",consent=True,version=version,email_share=share)
+        if match:
+            self.assertEqual(self.public.post("/match-request",data=dict(data,agree="yes")).status_code,303)
+        else:
+            self.assertEqual(self.public.post("/roofing/"+slug,json=data).status_code,201)
+        lead=self.admin.get("/api/leads").json[0]
+        self.assertEqual(lead["contractor_id"],launch.company_id(slug))
+        path="/api/leads/"+lead["id"]
+        ref=lead["verification_ref"]
+        self.assertEqual(self.admin.patch(path,headers=self.headers,json=dict(previous="New",status="Qualified")).status_code,409)
+        with patch.dict(os.environ,KHADIJA_QUOTE_CODES="email",QUOTE_CODE_SECRET="z"*40):
+            self.assertEqual(self.public.post("/quote-code",json=dict(ref=ref,action="start")).json["channel"],"email")
+            code=re.search(r"[0-9]{6}",self.mail.pop().get_content()).group()
+            self.assertTrue(self.public.post("/quote-code",json=dict(ref=ref,action="check",code=code)).json["done"])
+        return path
+
+    def test_listing_delivery(self):
+        self.prepare_listings()
+        for slug,dest in (("moran","moranroofer@gmail.com"),("abrc","customerservice@betterroofingco.com")):
+            path=self.new_request(slug,match=slug=="abrc")
+            self.assertEqual(self.admin.get("/api/leads").json[0]["contractor_inbox"],dest)
+            self.assertEqual(self.qualify(path),"Qualified")
+            self.drain()
+            self.qualify(path,"Qualified")
+            self.drain()
+            self.assertEqual(self.admin.get(path+"/drafts").json["automation"],{"gmail":"Accepted","contractor_gmail":"Accepted"})
+            self.assertEqual(len(self.mail),2)
+            contractor,home=sorted(self.mail,key=lambda m:str(m["To"])!=dest)
+            self.assertEqual(contractor["To"],dest)
+            self.assertIn("4085550131",contractor.get_content())
+            self.assertIn("Alex Rivera",contractor.get_content())
+            self.assertNotIn("123 Test Lane",contractor.get_content())
+            self.assertEqual(home["To"],slug+"@example.com")
+            self.assertNotIn("[Demo]",home["Subject"])
+            self.mail.clear()
+        self.resend.assert_not_called()
+
+    def test_old_and_demo_blocked(self):
+        self.prepare_listings()
+        for path in [self.new_request("abrc",share=""),self.new_request("moran",name="Khadija Test")]:
+            self.qualify(path)
+            self.drain()
+        self.assertEqual(len(self.mail),2)
+        self.assertTrue(all("[Demo]" in m["Subject"] for m in self.mail))
+
+    def test_recipient_changed(self):
+        self.prepare_listings()
+        path=self.new_request("moran")
+        self.qualify(path)
+        with srv.app.app_context():
+            db=srv.d()
+            db.run("UPDATE contractors SET notification_emails='changed@example.com' WHERE slug='moran'")
+            db.commit()
+        self.drain()
+        self.assertFalse(self.mail)
+        self.assertEqual(self.admin.get(path+"/drafts").json["automation"]["contractor_gmail"],"Skipped")

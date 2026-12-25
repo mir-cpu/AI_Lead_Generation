@@ -8,6 +8,7 @@ from collections import Counter
 from urllib.parse import urlencode
 
 from flask import jsonify, request, redirect, render_template_string
+import contractor_mail
 import delivery
 import growth
 from landing_pages import allow_quote, utc_now
@@ -127,7 +128,7 @@ def overview(db):
 
 
 def register(app,d,current):
-    app.jinja_env.globals["match_consent"] = CONSENT
+    app.jinja_env.globals["match_consent"] = CONSENT+" "+contractor_mail.MATCH_NOTICE
 
     @app.post("/match-request")
     def match_request():
@@ -156,7 +157,7 @@ def register(app,d,current):
         serialize(db)
         added = db.run("""INSERT INTO market_requests(id,area,service,created,details,consent,campaign)
             VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING""",
-            (key,area,service,now,json.dumps(data),CONSENT,campaign(db,area,service)))
+            (key,area,service,now,json.dumps(data),CONSENT+(" "+contractor_mail.MATCH_NOTICE if f.get("email_share")=="v1" else ""),campaign(db,area,service)))
         item = db.run("SELECT * FROM market_requests WHERE id=?", (key,)).fetchone()
         import organic
         slug = organic.source(service)
