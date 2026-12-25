@@ -177,6 +177,19 @@ def register(app,d,current):
                 code_challenge=challenge,code_challenge_method="S256")))
         if not row or body.get("sender")!=row["owner"]:
             return jsonify(error="Refresh the sender settings."),409
+        if action=="selfcheck" and row["mode"]=="active":
+            if db.run("SELECT 1 FROM audit WHERE event='gmail_selfcheck' AND ts>?",(time.time()-300,)).fetchone():
+                return jsonify(error="Wait five minutes before another check."),429
+            db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),admin["email"],"gmail_selfcheck",request.remote_addr))
+            db.commit()
+            try:
+                receipt=send(unseal(row),row["owner"],dict(subject="Khadija Gmail delivery check",
+                    body="This is a sender-only test from Khadija Roofing Marketplace. No homeowner or contractor was contacted."))
+                if not receipt:
+                    raise ValueError()
+            except ERRORS:
+                return jsonify(error="Check the sender mailbox before retrying."),502
+            return jsonify(ok=True)
         if action=="test" and row["mode"]=="connected":
             db.run("UPDATE gmail_authorization SET mode='checking' WHERE slot='sender'")
             db.commit()

@@ -145,6 +145,13 @@ class GmailTests(unittest.TestCase):
             self.assertEqual(page.status_code,200)
             self.assertIn("rooferskhadija@gmail.com",page.text)
 
+    def test_active_check(self):
+        self.connect()
+        self.assertEqual(self.action("selfcheck",to="other@example.com").status_code,200)
+        self.assertEqual(str(self.mail[-1]["To"]),self.sender)
+        self.assertEqual(self.action("selfcheck").status_code,429)
+        self.assertEqual(self.admin.get("/api/gmail").json["mode"],"active")
+
     def test_renew(self):
         self.connect()
         for wrong in (True,False):

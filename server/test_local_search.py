@@ -21,6 +21,9 @@ class LocalSearchTests(unittest.TestCase):
         self.assertIn("google-site-verification",html.split("</head>")[0])
 
     def test_coverage(self):
+        rules=self.web.get("/robots.txt").text.splitlines()
+        for rule in ("Allow: /static/","Allow: /privacy$","Allow: /terms$","Disallow: /"):
+            self.assertIn(rule,rules)
         self.assertIn("/areas/",self.web.get("/").text)
         self.assertIn("95112",self.web.get("/areas/").text)
         city = self.web.get("/areas/livermore")

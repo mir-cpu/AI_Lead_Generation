@@ -158,5 +158,6 @@ def search_routes(app,d):
         origin=organic.origin()
         body="User-agent: *\nDisallow: /\n"
         if origin:
+            body+="Allow: /privacy$\nAllow: /terms$\nAllow: /static/\n"
             body+="Allow: /$\nAllow: /areas/\nAllow: /guides/\nAllow: /roofing-feed.xml\nAllow: /find-roofers\nAllow: /*.txt$\nAllow: /roofing/\nAllow: /sitemap.xml\nSitemap: "+origin+"/sitemap.xml\n"
         return Response(body,mimetype="text/plain")
