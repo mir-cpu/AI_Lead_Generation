@@ -81,6 +81,34 @@ class ShowcaseTests(unittest.TestCase):
             self.assertEqual(qualify().status_code,200)
             self.assertEqual(notify.call_count,2)
 
+    @patch.dict('os.environ',KHADIJA_QUOTE_CODES='verify-trial',QUOTE_CODE_SECRET='x'*40,
+                QUOTE_CODE_DAILY_LIMIT='1',QUOTE_TEST_EMAIL='sample@example.com',QUOTE_TEST_PHONE='+14085550131')
+    @patch('contact_check.enabled',return_value=True)
+    @patch('contact_check.notify')
+    @patch('contact_check.verify_request')
+    def test_private_verify(self,verify,notify,enabled):
+        data=dict(name="Taylor",email="sample@example.com",phone="4085550131",zip="94550",
+                  service="Roof Repair",message="Leak",consent=True,version=self.page["version_id"])
+        ref=self.public.post(self.page["public_url"],json=data).json['verification']
+        def call(code=None):
+            return self.public.post('/quote-code',json=dict(action='check' if code else 'start',ref=ref,code=code))
+        with patch.dict('os.environ',QUOTE_TEST_PHONE='+14085550132'):
+            self.assertEqual(call().status_code,503)
+            notify.assert_not_called()
+        self.assertEqual(call().json['channel'],'email')
+        self.assertFalse(call(notify.call_args.args[3]).json['done'])
+        sid='VE'+'a'*32
+        verify.return_value=dict(status='pending',sid=sid)
+        self.assertEqual(call().json['channel'],'sms')
+        verify.assert_called_once_with('Verifications',{'To':'+14085550131','Channel':'sms'})
+        self.assertEqual(call('111111').status_code,400)
+        verify.return_value=dict(status='approved',sid='VE'+'b'*32)
+        self.assertEqual(call('222222').status_code,400)
+        verify.return_value=dict(status='approved',sid=sid)
+        self.assertTrue(call('333333').json['done'])
+        verify.assert_called_with('VerificationCheck',{'VerificationSid':sid,'Code':'333333'})
+        self.assertEqual(notify.call_count,1)
+
 class MatchTests(unittest.TestCase):
     def test_gate(self):
         fixture=test_acquisition.AcquisitionTests()

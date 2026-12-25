@@ -26,15 +26,55 @@ def pending(db,lid):
     return db.run("""SELECT 1 FROM contact_checks v JOIN quote_details q ON q.fingerprint=v.fingerprint
         WHERE q.lead_id=? AND (v.mail_ok=0 OR v.sms_ok=0)""",(lid,)).fetchone()
 
+def trial():
+    return os.getenv("KHADIJA_QUOTE_CODES") == "verify-trial"
+
+def trial_auth():
+    import base64
+    key=os.environ["QUOTE_VERIFY_KEY_SID"]
+    secret=os.environ["QUOTE_VERIFY_KEY_SECRET"]
+    if not re.fullmatch("SK[0-9a-fA-F]{32}",key) or len(secret)<20:
+        raise ValueError("Invalid Verify key")
+    return base64.b64encode(f"{key}:{secret}".encode()).decode()
+
+def verify_request(endpoint, fields):
+    import channels, http.client, json
+    from urllib.parse import urlencode
+    service=os.environ["TWILIO_VERIFY_SERVICE_SID"]
+    if not re.fullmatch(r"VA[0-9a-fA-F]{32}",service):
+        raise ValueError("Invalid Verify service")
+    auth=trial_auth()
+    conn=http.client.HTTPSConnection("verify.twilio.com",timeout=8)
+    try:
+        conn.request("POST",f"/v2/Services/{service}/{endpoint}",urlencode(fields),
+                     {"Authorization":"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"})
+        res=conn.getresponse()
+        if res.status not in (200,201):
+            raise ValueError("Verify unavailable")
+        data=json.loads(res.read(8192))
+        if data.get("service_sid")!=service or data.get("to")!=os.environ["QUOTE_TEST_PHONE"]:
+            raise ValueError("Unexpected verification")
+        return data
+    finally:
+        conn.close()
+
 def enabled(db):
     import channels, gmail_sender
     try:
-        sid=os.environ["TWILIO_ACCOUNT_SID"]
-        channels.twilio_credentials(sid)
-        return (db.pg and os.getenv("KHADIJA_QUOTE_CODES")=="approved"
+        if trial():
+            trial_auth()
+            configured=(re.fullmatch("VA[0-9a-fA-F]{32}",os.environ["TWILIO_VERIFY_SERVICE_SID"])
+                        and re.fullmatch("[+]1[0-9]{10}",os.environ["QUOTE_TEST_PHONE"])
+                        and os.environ["QUOTE_TEST_EMAIL"].strip()
+                        and os.getenv("QUOTE_CODE_DAILY_LIMIT")=="1")
+        else:
+            sid=os.environ["TWILIO_ACCOUNT_SID"]
+            channels.twilio_credentials(sid)
+            configured=(os.getenv("KHADIJA_QUOTE_CODES")=="approved" and os.getenv("TWILIO_FROM")
+                        and re.fullmatch("AC[0-9a-fA-F]{32}",sid))
+        return (db.pg and configured
                 and int(os.getenv("QUOTE_CODE_DAILY_LIMIT","0"))>0
                 and len(os.getenv("QUOTE_CODE_SECRET",""))>=32
-                and re.fullmatch("AC[0-9a-fA-F]{32}",sid) and os.getenv("TWILIO_FROM")
                 and bool(gmail_sender.active(db)))
     except (KeyError,ValueError):
         return False
@@ -54,7 +94,7 @@ def notify(db,contact,channel,code,ref):
         channels.sms(contact,f"Khadija roofing request: your phone code is {code}. Expires in 10 minutes. Do not share this code.")
 
 def register(app,d):
-    app.jinja_env.globals["quote_codes_ready"]=lambda: bool(enabled(d()))
+    app.jinja_env.globals["quote_codes_ready"]=lambda: not trial() and bool(enabled(d()))
 
     @app.get("/confirm-quote")
     def confirm_quote():
@@ -85,7 +125,17 @@ def register(app,d):
             code=body.get("code","")
             if not isinstance(code,str) or not re.fullmatch("[0-9]{6}",code) or row["attempts"]>=5 or row["expires"]<=now:
                 return jsonify(error="Enter six digits or request a fresh code if expired or locked."),400
-            if not hmac.compare_digest(row["digest"],sign(ref,channel,code)):
+            if row["digest"].startswith("VE"):
+                if channel!="sms" or not trial():
+                    return jsonify(error="Verification paused."),503
+                try:
+                    result=verify_request("VerificationCheck",{"VerificationSid":row["digest"],"Code":code})
+                    valid=result.get("sid")==row["digest"] and result.get("status")=="approved"
+                except Exception:
+                    return jsonify(error="Cannot confirm this code right now."),503
+            else:
+                valid=hmac.compare_digest(row["digest"],sign(ref,channel,code))
+            if not valid:
                 db.run("UPDATE contact_checks SET attempts=attempts+1 WHERE ref=?",(ref,))
                 db.commit()
                 return jsonify(error="Incorrect code. Five failed attempts lock this code."),400
@@ -107,6 +157,9 @@ def register(app,d):
                 return jsonify(error="Please reload the page."),409
             details=json.loads(waiting["details"])
         contact=details["email"].lower() if channel=="email" else "+1"+re.sub("[^0-9]","",details["phone"])[-10:]
+        if trial() and (details["email"].lower()!=os.environ["QUOTE_TEST_EMAIL"].lower()
+                        or "+1"+re.sub("[^0-9]","",details["phone"])[-10:]!=os.environ["QUOTE_TEST_PHONE"]):
+            return jsonify(error="Public verification is paused. Your request is saved."),503
         try:
             limit=int(os.environ.get("QUOTE_CODE_DAILY_LIMIT","0"))
         except ValueError:
@@ -120,11 +173,19 @@ def register(app,d):
                 db.c.rollback()
                 return jsonify(error="Verification sending limit reached. Try again tomorrow."),429
         code=f"{secrets.randbelow(1000000):06d}"
-        digest=sign(ref,channel,code)
+        remote=trial() and channel=="sms"
+        digest=secrets.token_hex(32) if remote else sign(ref,channel,code)
         db.run("UPDATE contact_checks SET digest=?,expires=?,sent=?,attempts=0 WHERE ref=?",(digest,now+600,now,ref))
         db.commit()
         try:
-            notify(db,contact,channel,code,ref)
+            if remote:
+                data=verify_request("Verifications",{"To":contact,"Channel":"sms"})
+                if data.get("status")!="pending" or not re.fullmatch("VE[0-9a-fA-F]{32}",data["sid"]):
+                    raise ValueError()
+                db.run("UPDATE contact_checks SET digest=? WHERE ref=? AND digest=?",(data["sid"],ref,digest))
+                db.commit()
+            else:
+                notify(db,contact,channel,code,ref)
         except Exception:
             db.c.rollback()
             db.run("UPDATE contact_checks SET digest='',expires=0 WHERE ref=? AND digest=?",(ref,digest))

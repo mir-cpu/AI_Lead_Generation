@@ -74,6 +74,42 @@ class GmailTests(unittest.TestCase):
             while dispatch.process_one(srv.d()):
                 pass
 
+    @patch.dict(os.environ,KHADIJA_QUOTE_CODES="verify-trial",QUOTE_CODE_SECRET="k"*40,
+                QUOTE_CODE_DAILY_LIMIT="1",QUOTE_TEST_EMAIL="sample@example.com",QUOTE_TEST_PHONE="+14085550131",
+                QUOTE_VERIFY_KEY_SID="SK"+"a"*32,QUOTE_VERIFY_KEY_SECRET="x"*32,TWILIO_VERIFY_SERVICE_SID="VA"+"b"*32)
+    @patch("contact_check.verify_request")
+    def test_verified_quote(self,verify):
+        import re
+        self.connect()
+        data=dict(name="Taylor",email="sample@example.com",phone="4085550131",zip="94550",
+                  service="Roof Repair",message="Leak",consent=True,version=self.page["version_id"])
+        ref=self.public.post(self.page["public_url"],json=data).json["verification"]
+        path="/api/leads/"+self.admin.get("/api/leads").json[0]["id"]
+        def check(code=None):
+            return self.public.post("/quote-code",json=dict(ref=ref,action="check" if code else "start",code=code))
+        def blocked():
+            self.assertEqual(self.admin.patch(path,headers=self.headers,json=dict(previous="New",status="Qualified")).status_code,409)
+        blocked()
+        self.assertEqual(check().json["channel"],"email")
+        msg=self.mail.pop()
+        self.assertEqual(msg["To"],data["email"])
+        self.assertFalse(check(re.search(r"[0-9]{6}",msg.get_content()).group()).json["done"])
+        blocked()
+        sid="VE"+"a"*32
+        verify.return_value=dict(status="pending",sid=sid)
+        self.assertEqual(check().json["channel"],"sms")
+        self.assertEqual(check("111111").status_code,400)
+        blocked()
+        verify.return_value=dict(status="approved",sid=sid)
+        self.assertTrue(check("222222").json["done"])
+        self.assertEqual(self.qualify(path),"Qualified")
+        self.drain()
+        self.qualify(path,"Qualified")
+        self.drain()
+        self.assertCountEqual([str(m["To"]) for m in self.mail],[data["email"],"contact@example.com"])
+        self.assertEqual(self.alert(),"Accepted")
+        self.assertEqual(self.admin.get(path+"/drafts").json["automation"],{"gmail":"Accepted"})
+
     def test_flow(self):
         self.connect()
         path=self.quote("Homeowner")
