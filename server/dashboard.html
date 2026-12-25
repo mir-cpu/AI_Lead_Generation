@@ -280,12 +280,14 @@ async function gmailPanel(box){
  const b=el('button',label,pane);b.type='button';
  b.onclick=async()=>{
  if(!confirm(ask))return;b.disabled=true;
- try{await api('/api/gmail','POST',{action:verb,sender:g.sender});history.replaceState(null,'','/admin?gmail=settings');await gmailPanel(box)}
+ try{const reply=await api('/api/gmail','POST',{action:verb,sender:g.sender});if(verb==='renew'){location.assign(reply.url);return}history.replaceState(null,'','/admin?gmail=settings');await gmailPanel(box)}
  catch(e){note.textContent=e.message;b.disabled=false}
  };
  }
  if(g.mode==='connected')action('Send one test to myself','test','Send a sample only to '+g.sender+'?');
  if(g.mode==='tested'||g.mode==='paused')action('Enable automatic Gmail','activate','Send a confirmation to the homeowner on each new eligible qualification, including contractor delivery for approved listings?');
+ if(location.search.includes('gmail=renewed'))note.textContent='Gmail access renewed and checked.';
+ if(g.mode==='active')action('Renew Gmail access','renew','Continue with '+g.sender+' in Google. The current connection stays active during renewal.');
  if(g.mode==='active')action('Pause Gmail','pause','Pause automatic Gmail confirmations?');
  if(g.sender)action('Remove Gmail connection','disconnect','Remove stored Gmail authorization? You can also revoke access in Google Account settings.');
  if(g.mode==='active'){

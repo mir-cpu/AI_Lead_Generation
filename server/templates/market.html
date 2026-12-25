@@ -106,6 +106,10 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
 {% if 'Roof Replacement' in options %}<p><a href="/guides/roof-replacement#compare">Compare two roof replacement estimates →</a></p>{% endif %}
+<details><summary>How do I compare roofing quotes in my area?</summary>
+<p>Ask each roofer to price the same work. Check whether the estimate includes removing old shingles, replacing damaged decking, flashing, permits and cleanup. Ask for the price per sheet of extra decking and separate warranty terms for labor and materials.</p>
+<p>For example, a $9,800 estimate with $750 in separate disposal costs totals $10,550. A $10,300 estimate that includes disposal costs $250 less if the remaining work is identical. These are example figures only.</p>
+<a href="/areas/">Find roofers by city or ZIP code</a></details>
 <p><a href="/guides/">Browse all roofing guides →</a></p>
 {% for offer in featured %}<p><a href="{{ offer.link }}">Find {{ offer.service|lower }} in {{ offer.area }} →</a></p>{% endfor %}
 </section>
@@ -119,7 +123,7 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <details><summary>Does submitting a request book a visit?</summary><p>No. Wait for confirmation from the roofing company before planning for a visit.</p></details>
 <details><summary>How should I choose a roofer?</summary><p>Ask for proof of insurance, check any required local licenses and compare written estimates. A directory listing does not certify qualifications.</p></details>
 </section>
-<footer><span>© Khadija Inc.</span><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
+<footer><span>© Khadija Inc.</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
 </div>
 <script>
 document.querySelectorAll('[data-service]').forEach(link => link.addEventListener('click', () => {

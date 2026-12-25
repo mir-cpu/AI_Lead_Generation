@@ -51,6 +51,14 @@ def directory(db):
 
 
 def register(app, d, current, limited, secure, hash_pw, check_pw, dummy):
+    @app.get("/privacy")
+    def privacy_notice():
+        return render_template("privacy.html")
+
+    @app.get("/terms")
+    def marketplace_terms():
+        return render_template("terms.html")
+
     @app.get("/")
     @app.get("/find-roofers")
     def find_roofers():

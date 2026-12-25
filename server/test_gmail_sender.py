@@ -136,6 +136,31 @@ class GmailTests(unittest.TestCase):
         self.assertEqual(self.mail[0]["To"],"user@example.com")
         self.resend.assert_not_called()
 
+    def test_policy_links(self):
+        home=self.public.get("/")
+        self.assertEqual(home.status_code,200)
+        for path in ("/privacy","/terms"):
+            self.assertIn('href="'+path+'"',home.text)
+            page=self.public.get(path)
+            self.assertEqual(page.status_code,200)
+            self.assertIn("rooferskhadija@gmail.com",page.text)
+
+    def test_renew(self):
+        self.connect()
+        for wrong in (True,False):
+            r=self.action("renew")
+            state=parse_qs(urlparse(r.json["url"]).query)["state"][0]
+            self.assertNotIn("secret-for-test",r.text)
+            with srv.app.app_context():
+                before=gm.connection(srv.d())["encrypted"]
+            with patch.object(self,"sender","other@gmail.com" if wrong else self.sender):
+                response=self.admin.post(gm.CALLBACK,data=dict(state=state,code="temporary"))
+            self.assertIn("failed" if wrong else "renewed",response.location)
+            with srv.app.app_context():
+                after=gm.connection(srv.d())
+                self.assertEqual(after["mode"],"active")
+                self.assertEqual(after["encrypted"]==before,wrong)
+
     def test_pause(self):
         self.connect()
         path=self.quote("Homeowner")

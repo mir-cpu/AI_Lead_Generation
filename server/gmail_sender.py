@@ -142,9 +142,21 @@ def register(app,d,current):
             db.run("DELETE FROM gmail_authorization")
             db.commit()
             return jsonify(ok=True)
-        if action=="connect":
+        if action in ("connect","renew"):
             client=body.get("id")
             secret=body.get("secret")
+            renewal={}
+            if action=="renew":
+                if not row or row["mode"]!="active" or body.get("sender")!=row["owner"]:
+                    return jsonify(error="Refresh the sender settings."),409
+                try:
+                    config=unseal(row)
+                    client,secret=config["id"],config["secret"]
+                    renewal=dict(owner=row["owner"],version=hashlib.sha256(row["encrypted"].encode()).hexdigest())
+                except ERRORS:
+                    return jsonify(error="Check sender settings."),503
+            elif row and row["mode"]=="active":
+                return jsonify(error="Use Renew Gmail access."),409
             if not (isinstance(client,str) and re.fullmatch(r"[A-Za-z0-9_-]{5,150}\.apps\.googleusercontent\.com",client)
                     and isinstance(secret,str) and 10<=len(secret)<=240):
                 return jsonify(error="Choose the Google web client JSON."),400
@@ -152,7 +164,7 @@ def register(app,d,current):
             verifier=secrets.token_urlsafe(48)
             challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
             try:
-                encrypted=seal(dict(id=client,secret=secret,verifier=verifier))
+                encrypted=seal(dict(id=client,secret=secret,verifier=verifier,**renewal))
             except ERRORS:
                 return jsonify(error="Check encryption settings."),503
             db.run("DELETE FROM gmail_authorization WHERE slot!='sender'")
@@ -215,6 +227,8 @@ def register(app,d,current):
             return redirect("/admin?gmail=failed",303)
         try:
             client=unseal(pending)
+            owner=client.pop("owner",None)
+            version=client.pop("version",None)
             result=exchange(client,code=request.form["code"],redirect_uri=callback(),
                             grant_type="authorization_code",code_verifier=client.pop("verifier"))
             if SCOPE not in result["scope"].split() or any(s.startswith("https://www.googleapis.com/auth/gmail.") and s!=SCOPE for s in result["scope"].split()):
@@ -226,9 +240,23 @@ def register(app,d,current):
             client.update(email=email,refresh=result["refresh_token"])
             if not client["refresh"]:
                 raise ValueError()
+            if owner:
+                if email!=owner or result.get("refresh_token_expires_in"):
+                    raise ValueError()
+                check=exchange(client,grant_type="refresh_token",refresh_token=client["refresh"])
+                if SCOPE not in check["scope"].split() or not check["access_token"]:
+                    raise ValueError()
             encrypted=seal(client)
         except ERRORS:
             return redirect("/admin?gmail=failed",303)
+        if owner:
+            old=connection(db,True)
+            if not old or old["mode"]!="active" or old["owner"]!=owner or hashlib.sha256(old["encrypted"].encode()).hexdigest()!=version:
+                return redirect("/admin?gmail=failed",303)
+            db.run("UPDATE gmail_authorization SET encrypted=? WHERE slot='sender'",(encrypted,))
+            db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),admin["email"],"gmail_renewed",request.remote_addr))
+            db.commit()
+            return redirect("/admin?gmail=renewed",303)
         db.run("""INSERT INTO gmail_authorization VALUES('sender',?,?,0,'connected')
                   ON CONFLICT(slot) DO UPDATE SET encrypted=excluded.encrypted,
                   owner=excluded.owner,mode='connected'""",(encrypted,email))
