@@ -84,7 +84,7 @@ def billing(db,cid,period):
         return None
     history=db.run("SELECT period,cents,paid FROM budget_payments WHERE cid=? ORDER BY period DESC",(cid,)).fetchall()
     y,m=map(int,period.split("-"))
-    return dict(live=live_account(db,cid),token=invite["token"],history=history,paid=bool(history and history[0]["period"]==period and history[0]["paid"]),
+    return dict(live=live_account(db,cid),token=invite["token"],history=history,paid=any(row["period"]==period and row["paid"] for row in history),
                 renewal=f"{y+m//12}-{m%12+1:02d}-01")
 
 def enrolled(db,cid):
@@ -173,11 +173,6 @@ def register(app,d):
         if mode()!=("live" if live else "sandbox"):
             return "This billing link is inactive. Contact Khadija support.",409
         p=payment(db,cid,period)
-        # Short-lived sandbox rehearsal. Only the designated QA profile with a paid December receipt.
-        if (not live and mode()=="sandbox" and period=="2026-12" and c["contact_email"]=="rooferskhadija@gmail.com"
-                and c["slug"]=="khadija-qa-roofs-1225" and p and p["paid"]):
-            period="2027-01"
-            p=payment(db,cid,period)
         if request.method=="GET":
             return render_template_string(PAGE,c=c,p=p,period=period,live=live),200,{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}
         if request.headers.get("X-Budget")!="checkout":
