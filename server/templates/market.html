@@ -32,35 +32,27 @@ section{padding-top:65px;scroll-margin:20px}.steps{display:grid;grid-template-co
 footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-size:14px;flex-wrap:wrap}.note{margin-top:20px;font-size:15px}
 @media(max-width:780px){.links a:not(.pill){display:none}.pill{font-size:13px;padding:8px 12px}.brand{font-size:21px}nav{gap:6px}.links{min-width:0}.copy{width:100%}.hero .wrap{display:flex;flex-direction:column;padding:34px 0 0}.scene{position:relative;display:block;width:85%;max-width:350px;right:0;order:2;margin:-4% auto 0}.hero p{font-size:16px}form,.steps{grid-template-columns:1fr;gap:10px}form{padding:18px;margin-top:-32px;grid-template-columns:minmax(0,1fr)}.btn{white-space:normal}.row{align-items:stretch;flex-direction:column;gap:12px}section{padding-top:42px}footer,.links{gap:12px}h1{font-size:48px}.steps article{padding:16px 0}}
 .match{background:#eef9f5;border:1px solid #a8d4c7;border-radius:16px;padding:20px;margin-bottom:24px}.match summary{color:#115444;font-size:19px;font-weight:bold;cursor:pointer}.match form{background:transparent}</style>
-</head>
-<body>
-<nav class="wrap" aria-label="Main">
-<a href="/" class="brand"><svg width="38" height="35" viewBox="0 0 40 36" aria-hidden="true"><path fill="#0b5849" d="M1 16 20 1 39 16v7L20 8 1 23Z M6 23l6-5v16H6zm11-8 3-2 3 2v19h-6z"/><path fill="#c68218" d="M28 18l6 5v11h-6z"/></svg>Khadija</a>
-<div class="links"><a href="#steps">How it works</a><a href="#questions">FAQs</a><a class="pill" href="/portal">Contractor sign in ↗</a></div></nav>
-<div class="hero"><div class="wrap">
-<svg class="scene" viewBox="0 0 600 430" aria-hidden="true">
-<defs><pattern id="tiles" width="32" height="18" patternUnits="userSpaceOnUse" patternTransform="skewX(25)"><path d="M0 0H32M0 9H32M8 0V9M24 9V18" stroke="#81aca0" opacity=".55" fill="none"/></pattern></defs>
-<circle cx="374" cy="203" r="145" fill="#ffd17e"/>
-<path fill="#478879" d="M0 318Q90 242 199 286T415 268T600 250V430H0Z"/>
-<g fill="#0e584c"><path d="M15 350 72 172l52 178zm456 0 61-230 61 230z"/><path d="M0 336Q250 265 600 320V430H0Z"/></g>
-<path fill="#e6bc84" d="M387 230V122h35v125"/><path fill="#fcf0d1" d="M109 273 231 155l130 118v152H109Z"/>
-<path fill="#dda96b" d="M355 267h165v160H355z"/>
-<path fill="#133e3b" d="M226 150h190l126 133H354Z"/><path fill="url(#tiles)" d="M226 150h190l126 133H354Z"/>
-<path stroke="#f9eaca" stroke-width="14" fill="none" d="m87 287 144-137 141 137"/>
-<path fill="#195248" d="M148 303h61v71h-61zm109 0h62v120h-62zm146 5h72v64h-72z"/>
-<path stroke="#fbe2ad" stroke-width="5" d="M179 303v71m-31-36h61m231-30v64m-37-36h72"/>
-<circle cx="231" cy="238" r="22" fill="#12473f" stroke="#dba55a" stroke-width="6"/>
-<path fill="#1e7160" d="M0 430q0-75 66-61 55-85 103 13 63-28 82 48zm370 0q15-82 98-38 43-91 132-34v72Z"/>
-<path stroke="#144a42" fill="none" stroke-width="4" d="M301 109q12-8 23 2 9-13 23-10m42-13q10-6 16 2 5-8 13-8"/>
-</svg>
-<div class="copy"><small>Khadija Roofing Marketplace</small><h1>Find a roofer<br><em>near you.</em></h1>
-<p>Compare local roofing companies by ZIP code. Choose a roofer or ask us to match you with one.</p></div>
-</div></div>
+<link rel="stylesheet" href="/static/market.css">
+</head><body>
+<header><a class="logo" href="/" aria-label="Khadija Roofing Marketplace"></a>
+<nav aria-label="Main"><a href="#steps">How it works</a><a href="/#coverage">Service areas</a><a href="/guides/">Roofing guides</a><a href="/portal">For contractors</a></nav>
+<a class="cta" href="#zip">Find roofers</a></header>
+{% set repair = 'Roof Repair' if 'Roof Repair' in options else '' %}
+{% set replacement = 'Roof Replacement' if 'Roof Replacement' in options else ('Re-Roofing' if 'Re-Roofing' in options else '') %}
+{% set inspect = options|select('in',['Roof Inspection','Roof Inspection & Maintenance','Roof Inspections'])|first|default('') %}
+{% set choices=[('Roof repair',repair),('Roof replacement',replacement),('Roof inspection',inspect)] %}
+<div class="intro">
+<div class="pitch"><h1>Your roof.<br><em>Your choice.</em></h1>
+<strong>Find and compare local roofing professionals.</strong>
+<p>Choose who you contact. Request quotes with confidence.</p>
+<form action="/find-roofers#results" id="search" aria-label="Find a roofer">
+<select name="service" aria-label="Roofing service" id="kind"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt or (not searched and opt==repair) %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select>
+<input id="zip" aria-label="ZIP code" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required placeholder="ZIP code" value="{{ zipcode }}">
+<button>Find roofers</button></form><p>Free to browse · No account needed</p></div>
+<div class="house">{% for label,opt in choices %}<a href="#zip" data-service="{{ opt }}" aria-label="{{ label }}"></a>{% endfor %}</div></div>
+<div class="benefits" role="img" aria-label="Compare local pros, choose your contractor, request a quote"></div>
 <main class="wrap">
-<form action="/find-roofers#results" id="search">
-<label>ZIP code<input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required placeholder="Enter 5 digits" value="{{ zipcode }}"></label>
-<label>Roofing service<select name="service"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select></label>
-<button>Find roofers &nbsp; →</button></form>
+
 {% if searched %}
 <section id="results" aria-label="Search results">
 {% if not valid %}<p role="alert">Enter a five-digit ZIP code.</p>{% else %}
@@ -86,16 +78,29 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 {% else %}<p>No published companies match your search. {% if service %}<a href="/find-roofers?zip={{ zipcode }}#results">See all services in {{ zipcode }}</a>{% else %}Check the ZIP code or <a href="#search">try another search</a>.{% endif %}</p>{% endfor %}
 {% endif %}</section>
 {% elif not options %}<p class="note">No contractors are listed yet. Please check back as companies join.</p>{% endif %}
+</main>
+{% if not searched %}
+<section class="services"><h2>What does your roof need?</h2>
+{% for label,opt in choices %}<a href="#zip" data-service="{{ opt }}">{{ label }}</a>{% endfor %}
+</section>
+{% if listings %}
+<section class="featured"><span>Illustrative photos</span><h2>Explore contractors near you</h2>
+<div class="companies">{% for c in listings %}
+{% set link=url_for('public_landing_page',slug=c.slug) %}
+<article><div class="example"></div><div><h3><a href="{{ link }}">{{ c.company.name }}</a></h3>
+{% for label,opt in choices if opt and opt in c.services %}<span>{{ label }}</span>{% else %}<span>{{ c.services[0] }}</span>{% endfor %}
+<div class="actions"><a href="{{ link }}">View profile</a><a class="cta" href="{{ link }}#quote-form">Request quote</a></div></div></article>
+{% endfor %}</div></section>
+{% endif %}
+<div id="coverage"><h2>Find roofers in your<br>neighborhood</h2><a class="mini" href="/areas/" aria-label="Browse all service areas"></a><div>
+{% for key,city in cities.items() %}<a href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}
+{% for z,town in [('94568','Dublin'),('94582','San Ramon')] %}{% set ns=namespace(found=false) %}{% for contractor in listings if z in contractor.areas %}{% set ns.found=true %}{% endfor %}{% if ns.found %}<a href="/find-roofers?zip={{ z }}#results">{{ town }}</a>{% endif %}{% endfor %}
+</div></div>
+{% endif %}
+<div class="wrap">
 {% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers serving {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a></p>{% endfor %}
 {% if 'Roof Repair' in options %}<p><a href="/guides/roof-repair">Roof leaking? Prepare a repair request</a></p>{% endif %}
 <p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
-{% if listings and not searched %}
-<section><small>Company profiles</small><h2>Meet the roofers</h2>
-<p>Check the company’s services and coverage before requesting a quote.</p>
-{% for c in listings %}<article class="card row"><div><h3><a href="{{ url_for('public_landing_page',slug=c.slug) }}">{{ c.company.name }}</a></h3>
-<p>{{ c.services|join(' · ') }}</p></div></article>{% endfor %}
-</section>
-{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
 {% if 'Roof Replacement' in options %}<p><a href="/guides/roof-replacement#compare">Compare two roof replacement estimates →</a></p>{% endif %}
 <p><a href="/guides/">Browse all roofing guides →</a></p>
@@ -112,4 +117,10 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <details><summary>How should I choose a roofer?</summary><p>Ask for proof of insurance, check any required local licenses and compare written estimates. A directory listing does not certify qualifications.</p></details>
 </section>
 <footer><span>© Khadija Inc.</span><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
-</main></body></html>
+</div>
+<script>
+document.querySelectorAll('[data-service]').forEach(link => link.addEventListener('click', () => {
+  document.getElementById('kind').value = link.dataset.service;
+  document.getElementById('zip').focus();
+}));
+</script></body></html>

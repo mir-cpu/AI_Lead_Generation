@@ -18,6 +18,16 @@ class MarketplaceLaunch(unittest.TestCase):
                 self.assertEqual(row["monthly_budget_cents"],50000)
                 self.assertEqual(row["lead_price_cents"],5000)
         public=srv.app.test_client()
+        home = public.get('/').text
+        self.assertEqual(home.count('<form'), 1)
+        self.assertEqual(home.count('data-service="Roof Repair"'), 2)
+        self.assertIn('action="/find-roofers#results"', home)
+        for asset in ('market.css', 'market-design.png'):
+            with public.get('/static/' + asset) as response:
+                self.assertEqual(response.status_code, 200)
+        for slug in ('moran', 'abrc'):
+            self.assertIn('/roofing/' + slug + '#quote-form', home)
+            self.assertIn('id="quote-form"', public.get('/roofing/' + slug).text)
         for area,slugs in [('94550',['abrc','moran']),('94568',['moran']),('94027',['abrc']),('10001',[])]:
             html=public.get('/find-roofers?zip='+area+'&service=Roof+Repair').text
             for slug in ('abrc','moran'):

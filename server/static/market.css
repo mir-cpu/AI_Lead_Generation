@@ -1,0 +1,66 @@
+body{background:#faf8f2;color:#092f26;font-family:Arial,sans-serif}
+header,.actions,header nav{display:flex;align-items:center;justify-content:space-between}
+header{background:white;padding:0 3.6vw 0 5vw;height:6.9vw}
+header nav{margin-left:auto;gap:3.7vw;margin-right:4vw;font-size:1.42vw;font-weight:600}
+header a,.services a,.featured a,#coverage a{text-decoration:none}
+.logo,.house,.benefits,.services a:before,.example,.mini,#coverage:before{background-image:url(market-design.png);background-repeat:no-repeat;background-size:100vw auto}
+.logo{width:15vw;height:6vw;background-position:-5vw -.3vw}
+.cta,button,.btn{background:#ac421e;color:white;border-radius:8px;font-weight:600}
+.cta{padding:1vw 2vw;font-size:1.45vw}
+.cta:hover,button:hover,.btn:hover{background:#893417;color:white}
+.intro{display:grid;grid-template-columns:44.65% 55.35%;align-items:center}
+.pitch{padding:0 1.8vw 0 2.85vw;min-width:0}
+h1,h2,h3,.pitch strong,.services a{font-family:Georgia,'Times New Roman',serif;font-weight:bold;letter-spacing:-.045em}
+.pitch h1{font-size:7.4vw;letter-spacing:-.063em;line-height:.93;margin:0 0 1.4vw;color:#07382b}
+.pitch em{font-style:normal;color:#ac421e}
+.pitch strong{font-size:2vw;line-height:1.15;display:block}
+.pitch p{font-size:1.42vw;line-height:1.4;margin-top:.7vw;color:#191f1c}
+#search{margin:2.8vw 0 1.35vw;padding:.35vw;border:1px solid #dedbd4;gap:0;grid-template-columns:40% 30% 30%;border-radius:.75vw;align-items:center}
+#search>*{min-width:0;margin:0;font:1.43vw Arial;border:none;padding:.7vw;height:3.9vw}
+#search button{font-weight:bold}
+#search input{border-left:1px solid #ddd;border-radius:0}
+#zip{scroll-margin:25vh}
+.house{position:relative;aspect-ratio:601/443;background-size:180.7% auto;background-position:100% 7.46%}
+.house a{position:absolute;left:19%;top:35%;width:20%;height:8%;border-radius:6px;transition:.25s}
+.house a:nth-child(2){left:56.5%;top:15%}
+.house a:nth-child(3){left:77%;top:32%}
+.house a:hover,.house a:focus-visible{box-shadow:0 0 0 2px white,0 0 25px white;background:#ffffff25}
+.benefits{height:7.4vw;background-position:0 -47.8vw;background-color:#104639}
+.services{padding:2.7vw;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+.services h2{grid-column:1/-1;text-align:center;font-size:4.45vw;margin:0 0 .6vw}
+.services a{background:white;border-radius:1vw;box-shadow:0 3px 10px #10382912;font-size:2.5vw;overflow:hidden;padding-bottom:.9vw;text-indent:2vw;transition:.3s}
+.services a:before{content:'';display:block;height:18.6vw;background-position:-2.7vw -64.8vw;margin-bottom:.5vw}
+.services a:nth-of-type(2):before{background-position:-34.8vw -64.8vw}
+.services a:nth-of-type(3):before{background-position:-66.8vw -64.8vw}
+.featured{padding:2vw 2.7vw;background:#e9eee4}
+.featured>span{float:right;font-size:1.3vw;margin-top:1vw}
+.featured h2,#coverage h2{font-size:3.45vw;line-height:1;margin:0 0 1.8vw}
+.companies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6vw}
+.companies article{display:grid;grid-template-columns:48% 1fr;gap:1.5vw;background:white;border-radius:1vw;padding:1vw;overflow-wrap:anywhere;transition:.25s}
+.example{background-position:-3.7vw -100vw;border-radius:.7vw;height:14.8vw}
+article:nth-child(even) .example{background-position:-51.5vw -100vw}
+.companies h3{font-size:1.94vw;line-height:1.1;margin:.5vw 0}
+.companies span{display:inline-block;background:#eaf0e5;padding:.25vw .6vw;margin:.15vw;border-radius:5px;font-size:1.16vw}
+.actions{margin-top:1vw;gap:.5vw}
+.actions a{padding:.65vw 1vw;border:1px solid;border-radius:.5vw;font-size:1.14vw}
+#coverage{position:relative;padding:1.7vw 2.7vw;display:grid;grid-template-columns:1fr 24vw 17vw;gap:3vw;min-height:15vw}
+#coverage:before{content:'';position:absolute;bottom:0;left:0;width:52vw;height:6vw;background-position:left bottom}
+.mini{background-position:-53.5vw -120vw;border-radius:8px;height:12vw}
+#coverage div a{display:block;font-weight:600;border-bottom:1px solid #ddd;padding:.35vw;font-size:1.55vw}
+@media(prefers-reduced-motion:no-preference){.services a:hover,.companies article:hover{transform:translateY(-4px);box-shadow:0 9px 20px #17382f22}}
+@media(max-width:800px){
+header{height:68px}.logo{width:136px;height:60px;background-size:900px auto;background-position:-45px -2px}header nav{display:none}.cta{padding:11px 15px;font-size:15px}
+.intro{display:block}.pitch{padding:26px 5%;text-align:center}.pitch h1{font-size:14vw;margin-bottom:18px}.pitch strong{font-size:5vw}.pitch p{font-size:14px}
+#search{margin:19px 0 10px;grid-template-columns:56% 44%;padding:6px;border-radius:10px}
+#search>*{font-size:16px;height:46px;padding:7px}#search button{grid-column:1/-1}
+.benefits{background-image:none;height:auto;text-align:center;padding:14px 5px;color:white;font-size:3.4vw}.benefits:after{content:attr(aria-label)}
+.services,.featured{padding:26px 4%}.services h2,.featured h2,#coverage h2{font-size:6vw;margin-bottom:16px}.services a{font-size:3.6vw;text-align:center;text-indent:0;padding-bottom:8px}.services a:before{margin-bottom:8px}
+.featured>span{float:none;font-size:13px}.companies{grid-template-columns:1fr;gap:14px}.companies article{padding:12px;grid-template-columns:28% 1fr;gap:10px}.example{background-size:180vw auto;background-position:-7vw -180vw;height:26vw}article:nth-child(even) .example{background-position:-94vw -180vw}
+.companies h3{font-size:20px}.companies span,.actions a{font-size:13px;padding:4px}.actions{justify-content:start;gap:6px;flex-wrap:wrap}.actions a{padding:9px 6px}
+#coverage{padding:24px 5%;grid-template-columns:1fr 1fr}#coverage h2{grid-column:1/-1}#coverage:before{display:none}.mini{background-size:190vw auto;background-position:-101.6vw -228vw;height:23vw}#coverage div a{font-size:16px}
+}
+
+.pitch h1 em{white-space:nowrap;display:block;transform:scaleX(.92);transform-origin:left}
+.pitch strong{white-space:nowrap;font-size:1.87vw;letter-spacing:-.055em}
+.services a{text-indent:0;padding-left:0;text-align:center}
+@media(max-width:800px){.pitch h1 em{transform-origin:center}.pitch strong{font-size:4.2vw}.services a{font-size:3.1vw}}
