@@ -338,7 +338,8 @@ async function gmailPanel(box){
  }
 }}
 
-const [leads,statuses] = await Promise.all([api('/api/leads?offset='+offset), api('/api/leads/statuses')]);
+const [leads,statuses,checks] = await Promise.all([api('/api/leads?offset='+offset), api('/api/leads/statuses'),api('/api/leads/verification')]);
+if (token===epoch && !checks.enabled) el('p','Email and SMS verification is paused. New requests cannot qualify until sending is enabled and both checks pass.',view,'error');
 if (token !== epoch) return;
 const pages = el('div','',view,'row');
 el('p', leads.length ? 'Requests '+(offset+1)+' to '+(offset+leads.length)+' · UTC · Filter this page' : 'No requests on this page.',pages,'muted');
@@ -376,6 +377,13 @@ for (const lead of leads) {
     el('h2',lead.customer_name+' · '+lead.service,card);
     el('p',[lead.contractor,lead.zip].filter(Boolean).join(' · '),card);
     el('p',[lead.phone,lead.email].filter(Boolean).join(' · '),card);
+    if(lead.verification_ref){
+        el('p','Email '+(lead.mail_ok?'confirmed':'pending')+' · Mobile '+(lead.sms_ok?'confirmed':'pending'),card,'pill');
+        if(!lead.mail_ok||!lead.sms_ok){
+            el('p','Qualification blocked until both codes are confirmed. Only share the recovery link with this requester.',card,'muted');
+            button('Copy verification link',card,async()=>{await navigator.clipboard.writeText(location.origin+'/confirm-quote#'+lead.verification_ref)},'secondary');
+        }
+    }else el('p','Contact verification not recorded',card,'muted');
     if (lead.message) el('p',lead.message,card);
     if(lead.status==='Qualified' && lead.reserved_cents && lead.contractor_id){
         const link=el('a','Download for Jobber (CSV)',card);
@@ -485,7 +493,7 @@ for (const lead of leads) {
     const select = el('select','',controls);
     select.setAttribute('aria-label','Status for '+lead.customer_name);
     for (const value of new Set([lead.status,...statuses])) el('option',value,select);
-    for(const option of select.options) if(option.value==='Budget hold') option.disabled=true;
+    for(const option of select.options) if(option.value==='Budget hold'||(option.value==='Qualified'&&lead.verification_ref&&(!lead.mail_ok||!lead.sms_ok))) option.disabled=true;
     select.value = lead.status;
     if(lead.reserved_cents) el('p',money(lead.reserved_cents)+' reserved at qualification',card,'muted');
     const feedback = el('p','',card,'muted');
@@ -639,6 +647,66 @@ async function renderLandingPages(token, msg) {
     for(const voice of ['Friendly','Direct','Reassuring']) el('option',voice,tone).value=voice.toLowerCase();
     mode.onchange=()=>{tone.disabled=mode.value==='template'};
     generateCard.append(controls);
+    const editor=el('details','',generateCard);
+    el('summary','Customize design & project gallery',editor);
+    el('p','Choose a contractor first. Generate a draft to save changes, then preview and publish. Only use photos you have permission to publish. Avoid faces, addresses and private details.',editor,'muted');
+    const fields=el('div','',editor);
+    let readStyle=null,loading=0;
+    select.onchange=async()=>{
+        const cid=select.value,seq=++loading;
+        readStyle=null;
+        fields.replaceChildren();
+        if(!cid)return;
+        try{
+            const saved=await api('/api/landing-pages/style/'+encodeURIComponent(cid));
+            if(seq!==loading)return;
+            const layout=el('select','',el('label','Page design',fields));
+            for(const [key,title] of [['classic','Classic · quote first'],['portfolio','Portfolio · showcase first photo'],['editorial','Editorial · warm colors and serif headings']])
+                el('option',title,layout).value=key;
+            layout.value=saved.layout||'classic';
+            function field(parent,title,value,max){
+                const input=el(max>110?'textarea':'input','',el('label',title,parent));
+                input.value=value||'';input.maxLength=max;input.style.width='100%';return input;
+            }
+            const title=field(fields,'Custom headline · blank uses generated copy',saved.title,90);
+            const about=field(fields,'About the crew',saved.about,500);
+            const process=field(fields,'What happens after a quote request?',saved.process,300);
+            const projects=[];
+            for(let i=0;i<4;i++){
+                const item=saved.projects?.[i]||{};
+                const row=el('div','',fields,'card');
+                const photo=el('img','',row);photo.style.cssText='max-width:100%;max-height:140px';photo.hidden=!item.id;
+                if(item.id)photo.src='/project-photo/'+item.id;
+                const file=el('input','',el('label','Project photo '+(i+1)+' · under 5 MB',row));
+                file.type='file';file.accept='image/png,image/jpeg,image/webp';
+                const cap=field(row,'Project type and location · required with photo',item.caption,110);
+                let id=item.id;
+                file.onchange=()=>{if(file.files[0]){photo.src=URL.createObjectURL(file.files[0]);photo.hidden=false;id=null}};
+                button('Clear photo',row,()=>{id=null;file.value='';photo.hidden=true;cap.value=''},'secondary');
+                projects.push(async()=>{
+                    const f=file.files[0],caption=cap.value.trim();
+                    if(!id&&!f&&!caption)return null;
+                    if(!caption||(!id&&!f))throw Error('Each project needs a photo and caption.');
+                    if(!id){
+                        if(f.size>5242880)throw Error('Choose a photo under 5 MB.');
+                        const r=await fetch('/api/landing-pages/images/'+encodeURIComponent(cid),{method:'POST',headers:{'X-CSRF-Token':csrf,'Content-Type':f.type},body:f});
+                        const result=await r.json().catch(()=>({}));
+                        if(!r.ok)throw Error(result.error||'Photo upload failed.');
+                        id=result.id;
+                    }
+                    return {id,caption};
+                });
+            }
+            readStyle=async()=>{
+                const photos=[];
+                for(const get of projects){const p=await get();if(p)photos.push(p)}
+                if(seq!==loading)throw Error('Contractor changed. Please retry.');
+                return {layout:layout.value,title:title.value,about:about.value,process:process.value,projects:photos};
+            };
+        }catch(e){el('p',e.message,fields,'error')}
+    };
+
+
     el('p','Local AI uses Ollama on the server. A template is saved if AI is unavailable or fails review. Preview each draft before publishing.',generateCard,'muted');
     const feedback = el('p', '', generateCard);
 
@@ -711,6 +779,7 @@ async function renderLandingPages(token, msg) {
         controls,
         async () => {
 
+            if(select.value && !readStyle){feedback.textContent='Wait for the page settings to load or select the company again.';return}
             if (!select.value) {
                 feedback.className = 'error';
                 feedback.textContent =
@@ -719,10 +788,10 @@ async function renderLandingPages(token, msg) {
             }
 
             await performAction(
-                () => api(
+                async () => api(
                     '/api/landing-pages/generate',
                     'POST',
-                    { contractor_id: select.value, mode:mode.value, tone:tone.value }
+                    { contractor_id: select.value, mode:mode.value, tone:tone.value, showcase:readStyle?await readStyle():undefined }
                 ),
                 'Landing page generated successfully.'
             );

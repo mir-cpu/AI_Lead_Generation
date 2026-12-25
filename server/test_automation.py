@@ -32,6 +32,11 @@ class AutomationTests(unittest.TestCase):
         self.assertEqual(action(action="confirm",id=slot),409)
         leads=self.admin.get("/api/leads").json
         self.assertEqual(len(leads),1)
+        srv=test_delivery.fixtures.srv
+        with srv.app.app_context():
+            db=srv.d()
+            db.run("UPDATE contact_checks SET mail_ok=1,sms_ok=1 WHERE ref=?",(leads[0]["verification_ref"],))
+            db.commit()
         self.qualify("/api/leads/"+leads[0]["id"])
         self.assertEqual(action(action="confirm",id=slot),200)
         messages=self.admin.get("/api/leads/"+leads[0]["id"]+"/drafts").json["messages"]

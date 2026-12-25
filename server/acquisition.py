@@ -13,7 +13,7 @@ import growth
 from landing_pages import allow_quote, utc_now
 
 CONSENT = ("I agree that Khadija may store my request, contact me about it and share it "
-           "with one matched roofing company for a quote, including if a match becomes available later.")
+           "with one matched roofing company for a quote, including if a match becomes available later. I agree to email and SMS verification codes. Message and data rates may apply.")
 
 
 def init(db):
@@ -141,7 +141,7 @@ def register(app,d,current):
         if (f.get("agree")!="yes" or not re.fullmatch("[0-9]{5}",area)
             or not re.fullmatch(r"1?[0-9]{10}",phone)
             or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",data["email"])
-            or not data["name"] or any("\x00" in v for v in [*data.values(),area,service])
+            or not data["message"] or not data["name"] or any("\x00" in v for v in [*data.values(),area,service])
             or any(len(data[k])>limit for k,limit in dict(name=100,email=200,phone=30,message=1000).items())
             or service not in {s for c in inventory(db) for s in c["services"]}):
             return "Check your contact details, service, ZIP and consent. Go back and try again.",400
@@ -156,13 +156,24 @@ def register(app,d,current):
         slug = organic.source(service)
         if added.rowcount and slug:
             db.run("INSERT INTO guide_requests(request_id,guide) VALUES(?,?)",(key,slug))
+        import contact_check
+        ref=contact_check.begin(db,key) if added.rowcount else None
         matched = assign(db,item) if added.rowcount else bool(item["lead_id"])
         db.commit()
+        if ref:
+            response=redirect("/match-received" if matched else "/match-waiting",303)
+            response.set_cookie("quote_ref",ref,max_age=300,httponly=True,samesite="Lax",secure=request.is_secure)
+            return response
         return redirect("/match-received" if matched else "/match-waiting",303)
 
     @app.get("/match-received")
     @app.get("/match-waiting")
     def receipt():
+        ref=request.cookies.get("quote_ref","")
+        if re.fullmatch("[A-Za-z0-9_-]{32}",ref):
+            response=redirect("/confirm-quote#"+ref,303)
+            response.delete_cookie("quote_ref")
+            return response
         return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width">
         <title>Request received | Khadija</title><main style="font:18px/1.6 system-ui;color:#123e39;max-width:520px;margin:12vh auto;padding:24px">
         KHADIJA · ROOFING<h1>Request received</h1>

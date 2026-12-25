@@ -28,7 +28,12 @@ class DeliveryTests(unittest.TestCase):
                     service="Roof Repair",message="Roof leak",consent=True,version=self.page["version_id"])
         self.assertEqual(self.public.post(self.page["public_url"],json=data).status_code,201)
         leads=self.admin.get("/api/leads").json
-        return "/api/leads/"+next(l["id"] for l in leads if l["customer_name"]==name)
+        lead=next(l for l in leads if l["customer_name"]==name)
+        with fixtures.srv.app.app_context():
+            db=fixtures.srv.d()
+            db.run("UPDATE contact_checks SET mail_ok=1,sms_ok=1 WHERE ref=?",(lead["verification_ref"],))
+            db.commit()
+        return "/api/leads/"+lead["id"]
 
     def report(self):
         return self.admin.get("/api/dashboard").json["contractors"][0]

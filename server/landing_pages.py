@@ -1,3 +1,4 @@
+import showcase, contact_check
 import json
 import provider_metrics
 import appointments
@@ -20,6 +21,8 @@ def utc_now():
 
 
 def init_landing_pages(db):
+    showcase.init(db)
+    contact_check.init(db)
     init_delivery(db)
     growth.init(db)
     db.run("""CREATE TABLE IF NOT EXISTS quote_throttle(
@@ -75,7 +78,7 @@ def init_landing_pages(db):
 
 
 def consent_text(company):
-    return f"I agree that Khadija and {company} may contact me about this request."
+    return f"I agree that Khadija and {company} may contact me about this request. I agree to email and SMS verification codes. Message and data rates may apply."
 
 
 def allow_quote(db):
@@ -163,6 +166,8 @@ def generate_content(contractor):
     }
 
 def register_landing_pages(app, d, current):
+    showcase.register(app,d,current)
+    contact_check.register(app,d)
     register_delivery(app, d, current)
 
     @app.before_request
@@ -223,6 +228,11 @@ def register_landing_pages(app, d, current):
         db.commit()
         content = generate_content(contractor)
         metadata = ai_copy.generate(content, mode, tone)
+        try:
+            content["showcase"]=showcase.settings(db,contractor_id,body)
+            db.commit()
+        except ValueError:
+            return jsonify(error="Check the layout, project photos and captions. Portfolio requires a photo."),400
         now = utc_now()
 
         try:
@@ -507,6 +517,12 @@ def register_landing_pages(app, d, current):
     statuses = ("New", "Validated", "Qualified", "Contacted", "Converted",
                 "Closed", "Duplicate", "Rejected", "Unqualified", "Lost")
 
+    @app.get("/api/leads/verification")
+    def check_setup():
+        if not current():
+            return jsonify(error="Unauthorized"),401
+        return jsonify(enabled=bool(contact_check.enabled(d())))
+
     @app.get("/api/leads/statuses")
     def lead_statuses():
         if not current():
@@ -536,6 +552,9 @@ def register_landing_pages(app, d, current):
         reason=""
         status=body["status"]
         if status=="Qualified":
+            if contact_check.pending(db,lead_id):
+                db.c.rollback()
+                return jsonify(error="Confirm email and phone before qualifying this request."),409
             from delivery import reserve
             reason=reserve(db,lead_id,session["email"])
             if reason:
@@ -565,9 +584,9 @@ def register_landing_pages(app, d, current):
         if not 0 <= offset <= 2147483647:
             return jsonify(error="Invalid page."),400
         rows = d().run("""SELECT l.id, l.contractor_id, l.created_at, l.customer_name, l.service, l.status,
-                          c.name AS contractor, q.email, q.phone, q.zip, q.message, o.state AS delivery, o.reason AS hold_reason, b.amount_cents AS reserved_cents
+                          v.mail_ok,v.sms_ok,v.ref AS verification_ref,c.name AS contractor, q.email, q.phone, q.zip, q.message, o.state AS delivery, o.reason AS hold_reason, b.amount_cents AS reserved_cents
                           FROM leads l LEFT JOIN contractors c ON c.id=l.contractor_id
-                          LEFT JOIN quote_details q ON q.lead_id=l.id LEFT JOIN demo_outbox o ON o.lead_id=l.id
+                          LEFT JOIN quote_details q ON q.lead_id=l.id LEFT JOIN contact_checks v ON v.fingerprint=q.fingerprint LEFT JOIN demo_outbox o ON o.lead_id=l.id
                           LEFT JOIN lead_reservations b ON b.lead_id=l.id
                           ORDER BY l.created_at DESC, l.id LIMIT 100 OFFSET ?""",(offset,)).fetchall()
         return jsonify([dict(row) for row in rows])
@@ -585,7 +604,7 @@ def register_landing_pages(app, d, current):
         for key,limit in limits.items():
             value = body.get(key, "")
             if (not isinstance(value,str) or len(value)>limit or chr(0) in value
-                    or (key!="message" and not value.strip())):
+                    or not value.strip()):
                 return jsonify(error="Check the "+key+" field."), 400
             data[key] = value.strip()
         phone = re.sub(r"[ ().+-]", "", data["phone"])
@@ -625,12 +644,16 @@ def register_landing_pages(app, d, current):
             return jsonify(ok=True)
         db.run("INSERT INTO quote_permissions(lead_id,captured_at,wording) VALUES(?,?,?)",
                (lead_id,now,consent_text(content["company"]["name"])))
-        if body.get("slot") and not appointments.reserve(db,row["id"],lead_id,body["slot"]):
+        if not body.get("slot") and appointments.available(db,row["id"]):
             db.c.rollback()
-            return jsonify(error="This time is unavailable. Choose another time or leave it blank."),409
+            return jsonify(error="Choose an appointment time or Arrange later."),400
+        if body.get("slot") and body["slot"]!="later" and not appointments.reserve(db,row["id"],lead_id,body["slot"]):
+            db.c.rollback()
+            return jsonify(error="This time is unavailable. Choose another time or select Arrange later."),409
         import organic
+        ref=contact_check.begin(db,fingerprint)
         organic.record_quote(db,lead_id,data)
         prepare(db, lead_id, row["id"], now)
         growth.count(db,row["id"],"quote",row["vid"])
         db.commit()
-        return jsonify(ok=True), 201
+        return jsonify(ok=True,verification=ref), 201

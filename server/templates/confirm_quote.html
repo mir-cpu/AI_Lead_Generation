@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Confirm your contact details | Khadija</title>
+<style>body{font:18px/1.6 system-ui;color:#103e34;background:#faf7f0;margin:0}main{max-width:510px;margin:8vh auto;background:white;padding:32px;border-radius:22px}button,input{padding:14px;border:1px solid #bbb;border-radius:9px;font:inherit;max-width:100%;box-sizing:border-box}button{background:#a63c1b;color:white;cursor:pointer;margin:8px 0}button:disabled{opacity:.55}a{color:inherit}h1{line-height:1.1}</style>
+<main><a href="/">Khadija</a><h1>Request received</h1>
+<p>Confirm your email first, then your mobile number. Both checks are required before qualification. No appointment is confirmed.</p>
+<p id="note" role="status">Checking verification availability…</p>
+<form hidden><label>Six-digit code<br><input autocomplete="one-time-code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label><button>Confirm</button></form>
+<button id="retry" hidden>Resend code</button></main>
+<script>
+const ref=location.hash.slice(1),form=document.querySelector('form'),code=form.querySelector('input'),note=document.getElementById('note'),retry=document.getElementById('retry');
+async function run(action){
+    retry.hidden=true;form.querySelector('button').disabled=true;
+    try{
+        const r=await fetch('/quote-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref,action,code:code.value})});
+        const result=await r.json();code.value='';
+        if(!r.ok){note.textContent=result.error;retry.hidden=false;return}
+        if(result.done){note.textContent='Both contacts confirmed. Khadija will review your request. You can close this page.';form.hidden=true;return}
+        if(result.next_channel){form.hidden=true;note.textContent='Email confirmed. Requesting your SMS code…';return await run('start')}
+        note.textContent='Enter the code sent by '+result.channel.toUpperCase()+'. It expires in 10 minutes.';
+        form.hidden=false;retry.hidden=false;code.focus()
+    }catch{note.textContent='Connection interrupted. Reload this page to resume.'}
+    finally{form.querySelector('button').disabled=false}
+}
+form.onsubmit=e=>{e.preventDefault();run('check')};retry.onclick=()=>run('resend');run('start')
+</script></html>

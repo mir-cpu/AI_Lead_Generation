@@ -11,7 +11,7 @@ class AcquisitionTests(unittest.TestCase):
         self.admin = self.f.client
         self.web = fixtures.srv.app.test_client()
         self.data = dict(name="Demo", email="demo@example.test", phone="4085550109",
-                         service="Roof Repair", zip="94550", agree="yes")
+                         service="Roof Repair", zip="94550", agree="yes",message="Roof leak")
         self.cid = self.add_company()
 
     def add_company(self):
@@ -44,6 +44,10 @@ class AcquisitionTests(unittest.TestCase):
         c = self.state()['campaigns'][0]
         self.assertEqual((c['visits'],c['requests'],c['matches'],c['qualified']),(1,1,1,0))
         lead, = self.admin.get('/api/leads').json
+        with fixtures.srv.app.app_context():
+            db=fixtures.srv.d()
+            db.run("UPDATE contact_checks SET mail_ok=1,sms_ok=1 WHERE ref=?",(lead["verification_ref"],))
+            db.commit()
         self.admin.patch('/api/leads/'+lead['id'],json=dict(previous='New',status='Qualified'),headers=self.f.headers)
         self.assertEqual(self.state()['campaigns'][0]['qualified'],1)
 
@@ -69,6 +73,10 @@ class AcquisitionTests(unittest.TestCase):
                 self.assertFalse(self.state()['opportunities'])
         self.web.post('/match-request',data=self.data)
         lead, = self.admin.get('/api/leads').json
+        with fixtures.srv.app.app_context():
+            db=fixtures.srv.d()
+            db.run("UPDATE contact_checks SET mail_ok=1,sms_ok=1 WHERE ref=?",(lead["verification_ref"],))
+            db.commit()
         self.admin.patch('/api/leads/'+lead['id'],json=dict(previous='New',status='Qualified'),headers=self.f.headers)
         self.assertFalse(self.state()['opportunities'])
         self.assertEqual(self.web.post('/match-request',data=dict(self.data,phone='4085550190')).location,'/match-waiting')

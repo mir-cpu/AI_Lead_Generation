@@ -177,6 +177,19 @@
         #chat-log{max-height:230px;overflow:auto;overflow-wrap:anywhere;background:#eff6f5;border-radius:10px;padding:0 12px} #guide summary {cursor:pointer;font-weight:bold}
         #guide button {margin-top:8px}
     </style>
+{% if showcase %}
+<style>
+.work{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:22px}
+.work figure{margin:0;background:white;border-radius:14px;overflow:hidden;box-shadow:0 4px 24px #001a2312}
+.work img,.cover{width:100%;display:block;aspect-ratio:3/2;object-fit:cover}
+.cover{border-radius:16px;margin-bottom:24px}
+.work figcaption{padding:16px;font-weight:600}
+.story{white-space:pre-line;overflow-wrap:anywhere;line-height:1.7}
+{% if showcase.layout=='editorial' %}
+body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-spacing:-.04em}.hero{background:#f7efdf}
+{% endif %}
+</style>
+{% endif %}
 </head>
 
 <body>
@@ -212,7 +225,10 @@
             <p class="tagline">{{ company.name }}</p>
         {% endif %}
 
-        <h1>{{ hero.headline }}</h1>
+        {% if showcase and showcase.layout=='portfolio' and showcase.projects %}
+        <img class="cover" src="/project-photo/{{ showcase.projects[0].id }}" alt="{{ showcase.projects[0].caption }}">
+        {% endif %}
+        <h1>{{ (showcase and showcase.title) or hero.headline }}</h1>
 
         <p>{{ hero.subheadline }}</p>
 
@@ -275,14 +291,14 @@
         <form id="quote-form" method="post">
 
             <label for="name">Full Name</label>
-            <input id="name" required autocomplete="off">
+            <input id="name" maxlength="120" required autocomplete="off">
 
             <label for="email">Email Address</label>
             <input id="email" type="email" required
                    autocomplete="off">
 
             <label for="phone">Phone Number</label>
-            <input id="phone" type="tel" required
+            <input id="phone" type="tel" required maxlength="30"
                    autocomplete="off">
 
             <label for="zip">ZIP Code</label>
@@ -300,20 +316,23 @@
             </select>
 
             {% if slots %}
-            <label for="slot">Preferred appointment (optional, local time)</label>
-            <select id="slot">
-                <option value="">Arrange later</option>
+            <label for="slot">Preferred appointment (local time)</label>
+            <select id="slot" required>
+                <option value="">Choose a preference</option><option value="later">Arrange later</option>
                 {% for slot in slots %}<option value="{{ slot.id }}" data-start="{{ slot.starts }}"></option>{% endfor %}
             </select>
             <small>Allow 30 minutes. The contractor must confirm your time.</small>
             <script>for(const opt of document.querySelectorAll('#slot [data-start]'))opt.textContent=new Date(Number(opt.dataset.start)*1000).toLocaleString()</script>
             {% endif %}
             <label for="message">Project Description</label>
-            <textarea id="message" rows="3"></textarea>
+            <textarea id="message" required maxlength="1000" rows="3"></textarea>
 
             {% if live_version %}
             <label><input type="checkbox" id="consent" style="width:auto" required>
                 {{ consent_text }}</label>
+            {% endif %}
+            {% if live_version and not quote_codes_ready() %}
+            <p>Verification is temporarily paused. You can save your request now, but it cannot reach the contractor until you confirm both contacts. Bookmark the next page.</p>
             {% endif %}
             <p id="form-error" role="alert" hidden></p>
             <button type="submit">
@@ -335,6 +354,16 @@
 
 <section class="section">
 
+    {% if showcase %}
+    {% if showcase.about %}<h2>Meet the team</h2><p class="story">{{ showcase.about }}</p>{% endif %}
+    {% if showcase.projects %}
+    <h2>Recent work</h2>
+    <div class="work">{% for item in showcase.projects %}
+    <figure><a href="/project-photo/{{ item.id }}"><img loading="lazy" src="/project-photo/{{ item.id }}" alt="{{ item.caption }}"></a><figcaption>{{ item.caption }}</figcaption></figure>
+    {% endfor %}</div>
+    {% endif %}
+    {% if showcase.process %}<h2>What happens next</h2><p class="story">{{ showcase.process }}</p>{% endif %}
+    {% endif %}
     <h2>Our Roofing Services</h2>
 
     <div class="services">
@@ -432,6 +461,10 @@
                     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
                 });
                 const result = await response.json().catch(()=>({}));
+                if(response.ok && result.verification){
+                    location.assign('/confirm-quote#'+result.verification);
+                    return;
+                }
                 if (!response.ok || !result.ok) {
                     error.textContent = result.error || 'Could not confirm your request. Check your entries and retry.';
                     error.hidden = false;
