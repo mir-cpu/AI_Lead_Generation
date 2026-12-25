@@ -173,8 +173,8 @@ def register(app,d):
         if mode()!=("live" if live else "sandbox"):
             return "This billing link is inactive. Contact Khadija support.",409
         p=payment(db,cid,period)
-        # Short-lived sandbox rehearsal. Only the paused QA profile with a paid December receipt.
-        if (not live and mode()=="sandbox" and period=="2026-12" and c["status"]=="paused"
+        # Short-lived sandbox rehearsal. Only the designated QA profile with a paid December receipt.
+        if (not live and mode()=="sandbox" and period=="2026-12" and c["contact_email"]=="rooferskhadija@gmail.com"
                 and c["slug"]=="khadija-qa-roofs-1225" and p and p["paid"]):
             period="2027-01"
             p=payment(db,cid,period)
