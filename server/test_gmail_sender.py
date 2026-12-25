@@ -75,7 +75,7 @@ class GmailTests(unittest.TestCase):
                 pass
 
     @patch.dict(os.environ,KHADIJA_QUOTE_CODES="verify-trial",QUOTE_CODE_SECRET="k"*40,
-                QUOTE_CODE_DAILY_LIMIT="1",QUOTE_TEST_EMAIL="sample@example.com",QUOTE_TEST_PHONE="+14085550131",
+                QUOTE_CODE_DAILY_LIMIT="1",QUOTE_TEST_EMAIL="another@example.com",QUOTE_TEST_PHONE="+14085550131",
                 QUOTE_VERIFY_KEY_SID="SK"+"a"*32,QUOTE_VERIFY_KEY_SECRET="x"*32,TWILIO_VERIFY_SERVICE_SID="VA"+"b"*32)
     @patch("contact_check.verify_request")
     def test_verified_quote(self,verify):
@@ -93,15 +93,10 @@ class GmailTests(unittest.TestCase):
         self.assertEqual(check().json["channel"],"email")
         msg=self.mail.pop()
         self.assertEqual(msg["To"],data["email"])
-        self.assertFalse(check(re.search(r"[0-9]{6}",msg.get_content()).group()).json["done"])
-        blocked()
-        sid="VE"+"a"*32
-        verify.return_value=dict(status="pending",sid=sid)
-        self.assertEqual(check().json["channel"],"sms")
-        self.assertEqual(check("111111").status_code,400)
-        blocked()
-        verify.return_value=dict(status="approved",sid=sid)
-        self.assertTrue(check("222222").json["done"])
+        self.assertTrue(check(re.search(r"[0-9]{6}",msg.get_content()).group()).json["done"])
+        self.assertTrue(check().json["done"])
+        self.assertFalse(self.admin.get("/api/leads").json[0]["sms_ok"])
+        verify.assert_not_called()
         self.assertEqual(self.qualify(path),"Qualified")
         self.drain()
         self.qualify(path,"Qualified")

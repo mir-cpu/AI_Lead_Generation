@@ -70,7 +70,7 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
 <label style="grid-column:1/-1">Project details<input required name="message" maxlength="1000"></label>
 <label style="grid-column:1/-1;display:block;font-weight:400"><input type="checkbox" style="width:auto;height:auto;display:inline" name="agree" value="yes" required> {{ match_consent }}</label>
-{% if not quote_codes_ready() %}<p style="grid-column:1/-1">Verification is paused. Your request will be saved but cannot reach a contractor until you confirm both contacts. Bookmark the next page.</p>{% endif %}
+{% if not quote_codes_ready() %}<p style="grid-column:1/-1">Verification is paused. Your request will be saved but cannot reach a contractor until you confirm your email. Bookmark the next page.</p>{% endif %}
 <button>Request a match →</button></form></details>
 {% endif %}
 {% for row in results %}

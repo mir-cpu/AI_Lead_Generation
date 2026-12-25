@@ -71,17 +71,18 @@ class ShowcaseTests(unittest.TestCase):
             self.assertEqual(challenge().status_code,503)
             notify.assert_not_called()
         with patch('contact_check.enabled',return_value=True):
-            for channel in ['email','sms']:
-                self.assertEqual(challenge().json['channel'],channel)
-                self.assertEqual(challenge('resend').status_code,429)
-                code=notify.call_args.args[3]
-                self.assertEqual(challenge('check','000001' if code=='000000' else '000000').status_code,400)
-                self.assertEqual(qualify().status_code,409)
-                self.assertEqual(challenge('check',code).json['done'],channel=='sms')
+            channel='email'
+            self.assertEqual(challenge().json['channel'],channel)
+            self.assertEqual(challenge('resend').status_code,429)
+            code=notify.call_args.args[3]
+            self.assertEqual(challenge('check','000001' if code=='000000' else '000000').status_code,400)
+            self.assertEqual(qualify().status_code,409)
+            self.assertTrue(challenge('check',code).json['done'])
             self.assertEqual(qualify().status_code,200)
-            self.assertEqual(notify.call_count,2)
+            self.assertEqual(notify.call_count,1)
 
     @patch.dict('os.environ',KHADIJA_QUOTE_CODES='verify-trial',QUOTE_CODE_SECRET='x'*40,
+                QUOTE_VERIFY_KEY_SID='SK'+'a'*32,QUOTE_VERIFY_KEY_SECRET='x'*32,TWILIO_VERIFY_SERVICE_SID='VA'+'b'*32,
                 QUOTE_CODE_DAILY_LIMIT='1',QUOTE_TEST_EMAIL='sample@example.com',QUOTE_TEST_PHONE='+14085550131')
     @patch('contact_check.enabled',return_value=True)
     @patch('contact_check.notify')
@@ -92,20 +93,25 @@ class ShowcaseTests(unittest.TestCase):
         ref=self.public.post(self.page["public_url"],json=data).json['verification']
         def call(code=None):
             return self.public.post('/quote-code',json=dict(action='check' if code else 'start',ref=ref,code=code))
+        self.assertEqual(call().json["channel"],"email")
+        status=call(notify.call_args.args[3]).json
+        self.assertTrue(status["done"] and status["optional_sms"])
+        self.assertTrue(call().json["done"])
+        verify.assert_not_called()
+        def sms(code=None):
+            return self.public.post('/quote-code',json=dict(action="check_sms" if code else "request_sms",ref=ref,code=code))
         with patch.dict('os.environ',QUOTE_TEST_PHONE='+14085550132'):
-            self.assertEqual(call().status_code,503)
-            notify.assert_not_called()
-        self.assertEqual(call().json['channel'],'email')
-        self.assertFalse(call(notify.call_args.args[3]).json['done'])
+            self.assertFalse(sms().json['optional_sms'])
+            verify.assert_not_called()
         sid='VE'+'a'*32
         verify.return_value=dict(status='pending',sid=sid)
-        self.assertEqual(call().json['channel'],'sms')
+        self.assertEqual(sms().json['channel'],'sms')
         verify.assert_called_once_with('Verifications',{'To':'+14085550131','Channel':'sms'})
-        self.assertEqual(call('111111').status_code,400)
+        self.assertEqual(sms('111111').status_code,400)
         verify.return_value=dict(status='approved',sid='VE'+'b'*32)
-        self.assertEqual(call('222222').status_code,400)
+        self.assertEqual(sms('222222').status_code,400)
         verify.return_value=dict(status='approved',sid=sid)
-        self.assertTrue(call('333333').json['done'])
+        self.assertTrue(sms('333333').json['done'])
         verify.assert_called_with('VerificationCheck',{'VerificationSid':sid,'Code':'333333'})
         self.assertEqual(notify.call_count,1)
 
@@ -120,4 +126,10 @@ class MatchTests(unittest.TestCase):
         lead=fixture.admin.get('/api/leads').json[0]
         self.assertEqual(lead['mail_ok'],0)
         self.assertEqual(fixture.admin.patch('/api/leads/'+lead['id'],headers=fixture.f.headers,json=dict(status='Qualified',previous='New')).status_code,409)
-
+        with patch.dict('os.environ',QUOTE_CODE_SECRET='y'*40),patch('contact_check.enabled',return_value=True),patch('contact_check.notify') as notify:
+            payload=dict(ref=lead["verification_ref"],action="start")
+            self.assertEqual(fixture.web.post("/quote-code",json=payload).json["channel"],"email")
+            payload.update(action="check",code=notify.call_args.args[3])
+            self.assertTrue(fixture.web.post("/quote-code",json=payload).json["done"])
+            self.assertEqual(fixture.admin.patch('/api/leads/'+lead['id'],headers=fixture.f.headers,json=dict(status='Qualified',previous='New')).status_code,200)
+            notify.assert_called_once()

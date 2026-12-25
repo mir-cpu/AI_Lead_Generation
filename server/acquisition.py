@@ -13,7 +13,7 @@ import growth
 from landing_pages import allow_quote, utc_now
 
 CONSENT = ("I agree that Khadija may store my request, contact me about it and share it "
-           "with one matched roofing company for a quote, including if a match becomes available later. I agree to email and SMS verification codes. Message and data rates may apply.")
+           "with one matched roofing company for a quote, including if a match becomes available later. I agree to receive a verification code by email. Phone verification is optional.")
 
 
 def init(db):

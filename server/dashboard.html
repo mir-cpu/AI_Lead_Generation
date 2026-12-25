@@ -339,7 +339,7 @@ async function gmailPanel(box){
 }}
 
 const [leads,statuses,checks] = await Promise.all([api('/api/leads?offset='+offset), api('/api/leads/statuses'),api('/api/leads/verification')]);
-if (token===epoch && !checks.enabled) el('p','Email and SMS verification is paused. New requests cannot qualify until sending is enabled and both checks pass.',view,'error');
+if (token===epoch && !checks.enabled) el('p','Email verification is paused. New requests require a confirmed email to qualify.',view,'error');
 if (token !== epoch) return;
 const pages = el('div','',view,'row');
 el('p', leads.length ? 'Requests '+(offset+1)+' to '+(offset+leads.length)+' · UTC · Filter this page' : 'No requests on this page.',pages,'muted');
@@ -378,9 +378,9 @@ for (const lead of leads) {
     el('p',[lead.contractor,lead.zip].filter(Boolean).join(' · '),card);
     el('p',[lead.phone,lead.email].filter(Boolean).join(' · '),card);
     if(lead.verification_ref){
-        el('p','Email '+(lead.mail_ok?'confirmed':'pending')+' · Mobile '+(lead.sms_ok?'confirmed':'pending'),card,'pill');
-        if(!lead.mail_ok||!lead.sms_ok){
-            el('p','Qualification blocked until both codes are confirmed. Only share the recovery link with this requester.',card,'muted');
+        el('p','Email '+(lead.mail_ok?'confirmed':'pending')+' · Mobile '+(lead.sms_ok?'confirmed':'unverified (optional)'),card,'pill');
+        if(!lead.mail_ok){
+            el('p','Qualification blocked until email is confirmed. Only share the recovery link with this requester.',card,'muted');
             button('Copy verification link',card,async()=>{await navigator.clipboard.writeText(location.origin+'/confirm-quote#'+lead.verification_ref)},'secondary');
         }
     }else el('p','Contact verification not recorded',card,'muted');
@@ -493,7 +493,7 @@ for (const lead of leads) {
     const select = el('select','',controls);
     select.setAttribute('aria-label','Status for '+lead.customer_name);
     for (const value of new Set([lead.status,...statuses])) el('option',value,select);
-    for(const option of select.options) if(option.value==='Budget hold'||(option.value==='Qualified'&&lead.verification_ref&&(!lead.mail_ok||!lead.sms_ok))) option.disabled=true;
+    for(const option of select.options) if(option.value==='Budget hold'||(option.value==='Qualified'&&lead.verification_ref&&(!lead.mail_ok))) option.disabled=true;
     select.value = lead.status;
     if(lead.reserved_cents) el('p',money(lead.reserved_cents)+' reserved at qualification',card,'muted');
     const feedback = el('p','',card,'muted');

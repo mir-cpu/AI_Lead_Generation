@@ -78,7 +78,7 @@ def init_landing_pages(db):
 
 
 def consent_text(company):
-    return f"I agree that Khadija and {company} may contact me about this request. I agree to email and SMS verification codes. Message and data rates may apply."
+    return f"I agree that Khadija and {company} may contact me about this request. I agree to receive a verification code by email. Phone verification is optional."
 
 
 def allow_quote(db):
@@ -554,7 +554,7 @@ def register_landing_pages(app, d, current):
         if status=="Qualified":
             if contact_check.pending(db,lead_id):
                 db.c.rollback()
-                return jsonify(error="Confirm email and phone before qualifying this request."),409
+                return jsonify(error="Confirm email before qualifying this request."),409
             from delivery import reserve
             reason=reserve(db,lead_id,session["email"])
             if reason:

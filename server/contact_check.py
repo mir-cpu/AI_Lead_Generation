@@ -24,7 +24,7 @@ def begin(db,key):
 
 def pending(db,lid):
     return db.run("""SELECT 1 FROM contact_checks v JOIN quote_details q ON q.fingerprint=v.fingerprint
-        WHERE q.lead_id=? AND (v.mail_ok=0 OR v.sms_ok=0)""",(lid,)).fetchone()
+        WHERE q.lead_id=? AND v.mail_ok=0""",(lid,)).fetchone()
 
 def trial():
     return os.getenv("KHADIJA_QUOTE_CODES") == "verify-trial"
@@ -59,23 +59,19 @@ def verify_request(endpoint, fields):
         conn.close()
 
 def enabled(db):
-    import channels, gmail_sender
+    import gmail_sender
+    return (db.pg and os.getenv("KHADIJA_QUOTE_CODES") in ("verify-trial","approved","email")
+            and len(os.getenv("QUOTE_CODE_SECRET",""))>=32 and bool(gmail_sender.active(db)))
+
+def optional_sms(details):
+    if not trial():
+        return False
     try:
-        if trial():
-            trial_auth()
-            configured=(re.fullmatch("VA[0-9a-fA-F]{32}",os.environ["TWILIO_VERIFY_SERVICE_SID"])
-                        and re.fullmatch("[+]1[0-9]{10}",os.environ["QUOTE_TEST_PHONE"])
-                        and os.environ["QUOTE_TEST_EMAIL"].strip()
-                        and os.getenv("QUOTE_CODE_DAILY_LIMIT")=="1")
-        else:
-            sid=os.environ["TWILIO_ACCOUNT_SID"]
-            channels.twilio_credentials(sid)
-            configured=(os.getenv("KHADIJA_QUOTE_CODES")=="approved" and os.getenv("TWILIO_FROM")
-                        and re.fullmatch("AC[0-9a-fA-F]{32}",sid))
-        return (db.pg and configured
-                and int(os.getenv("QUOTE_CODE_DAILY_LIMIT","0"))>0
-                and len(os.getenv("QUOTE_CODE_SECRET",""))>=32
-                and bool(gmail_sender.active(db)))
+        trial_auth()
+        return bool(re.fullmatch("VA[0-9a-fA-F]{32}",os.environ["TWILIO_VERIFY_SERVICE_SID"])
+                    and os.getenv("QUOTE_CODE_DAILY_LIMIT")=="1"
+                    and details["email"].lower()==os.environ["QUOTE_TEST_EMAIL"].lower()
+                    and "+1"+re.sub("[^0-9]","",details["phone"])[-10:]==os.environ["QUOTE_TEST_PHONE"])
     except (KeyError,ValueError):
         return False
 
@@ -94,7 +90,7 @@ def notify(db,contact,channel,code,ref):
         channels.sms(contact,f"Khadija roofing request: your phone code is {code}. Expires in 10 minutes. Do not share this code.")
 
 def register(app,d):
-    app.jinja_env.globals["quote_codes_ready"]=lambda: not trial() and bool(enabled(d()))
+    app.jinja_env.globals["quote_codes_ready"]=lambda: bool(enabled(d()))
 
     @app.get("/confirm-quote")
     def confirm_quote():
@@ -117,11 +113,23 @@ def register(app,d):
         row=db.run("SELECT * FROM contact_checks WHERE ref=?"+(" FOR UPDATE" if db.pg else ""),(ref,)).fetchone()
         if not row:
             return jsonify(error="Request unavailable."),404
-        if row["mail_ok"] and row["sms_ok"]:
-            return jsonify(done=True)
-        channel="sms" if row["mail_ok"] else "email"
+        key=row["fingerprint"]
+        details=db.run("SELECT email,phone FROM quote_details WHERE fingerprint=?",(key,)).fetchone()
+        if not details:
+            waiting=db.run("SELECT details FROM market_requests WHERE id=?",(key,)).fetchone()
+            if not waiting or not waiting["details"]:
+                return jsonify(error="Please reload the page."),409
+            details=json.loads(waiting["details"])
+        offer=not row["sms_ok"] and optional_sms(details)
         action=body.get("action")
-        if action=="check":
+        if row["mail_ok"] and (not offer or action not in ("request_sms","check_sms")):
+            return jsonify(done=True,sms_ok=bool(row["sms_ok"]),optional_sms=offer)
+        if not row["mail_ok"] and action in ("request_sms","check_sms"):
+            return jsonify(error="Confirm your email first."),409
+        channel="sms" if row["mail_ok"] else "email"
+        if action=="request_sms":
+            action="start"
+        if action in ("check","check_sms"):
             code=body.get("code","")
             if not isinstance(code,str) or not re.fullmatch("[0-9]{6}",code) or row["attempts"]>=5 or row["expires"]<=now:
                 return jsonify(error="Enter six digits or request a fresh code if expired or locked."),400
@@ -142,26 +150,16 @@ def register(app,d):
             col="mail_ok" if channel=="email" else "sms_ok"
             db.run(f"UPDATE contact_checks SET {col}=1,digest='',sent=0,expires=0 WHERE ref=?",(ref,))
             db.commit()
-            return jsonify(done=channel=="sms",next_channel="sms")
+            return jsonify(done=True,sms_ok=channel=="sms",optional_sms=channel=="email" and offer)
         if action not in ("start","resend"):
             return jsonify(error="Invalid action."),400
         if action=="start" and row["expires"]>now and row["attempts"]<5:
             return jsonify(channel=channel)
         if row["sent"]+60>now:
             return jsonify(error="Wait a minute before requesting another code."),429
-        key=row["fingerprint"]
-        details=db.run("SELECT email,phone FROM quote_details WHERE fingerprint=?",(key,)).fetchone()
-        if not details:
-            waiting=db.run("SELECT details FROM market_requests WHERE id=?",(key,)).fetchone()
-            if not waiting or not waiting["details"]:
-                return jsonify(error="Please reload the page."),409
-            details=json.loads(waiting["details"])
         contact=details["email"].lower() if channel=="email" else "+1"+re.sub("[^0-9]","",details["phone"])[-10:]
-        if trial() and (details["email"].lower()!=os.environ["QUOTE_TEST_EMAIL"].lower()
-                        or "+1"+re.sub("[^0-9]","",details["phone"])[-10:]!=os.environ["QUOTE_TEST_PHONE"]):
-            return jsonify(error="Public verification is paused. Your request is saved."),503
         try:
-            limit=int(os.environ.get("QUOTE_CODE_DAILY_LIMIT","0"))
+            limit=1 if channel=="sms" else int(os.getenv("QUOTE_EMAIL_DAILY_LIMIT","50"))
         except ValueError:
             limit=0
         for scope,maximum in (("global",limit),(contact,3),("ip:"+str(request.remote_addr),10)):
@@ -173,7 +171,7 @@ def register(app,d):
                 db.c.rollback()
                 return jsonify(error="Verification sending limit reached. Try again tomorrow."),429
         code=f"{secrets.randbelow(1000000):06d}"
-        remote=trial() and channel=="sms"
+        remote=channel=="sms"
         digest=secrets.token_hex(32) if remote else sign(ref,channel,code)
         db.run("UPDATE contact_checks SET digest=?,expires=?,sent=?,attempts=0 WHERE ref=?",(digest,now+600,now,ref))
         db.commit()
