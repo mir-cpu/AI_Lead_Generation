@@ -4,7 +4,7 @@ import os
 from marketplace_launch import PROFILES, company_id
 
 SENDER="rooferskhadija@gmail.com"
-APPROVED=set()
+APPROVED={"moran","abrc"}
 NOTICE="I authorize Khadija to email my name, phone, email, ZIP code and project description to this contractor for quote follow-up."
 MATCH_NOTICE=NOTICE.replace("this contractor","one matched contractor")
 

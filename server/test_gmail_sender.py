@@ -207,7 +207,7 @@ class GmailTests(unittest.TestCase):
 
     def prepare_listings(self):
         import marketplace_launch as launch,contractor_mail
-        self.enterContext(patch.object(contractor_mail,"APPROVED",{"abrc","moran"}))
+        self.assertEqual(contractor_mail.APPROVED,{"abrc","moran"})
         self.sender=contractor_mail.SENDER
         self.connect()
         with srv.app.app_context():
