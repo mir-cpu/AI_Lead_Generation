@@ -49,6 +49,16 @@ class GrowthTests(unittest.TestCase):
                 page=self.public.get(self.page["public_url"])
                 self.assertEqual(b'id="book"' in page.data,visible)
 
+    def test_render_origin(self):
+        from marketplace_launch import HOST
+        with patch.dict("os.environ",{"KHADIJA_PUBLIC_ORIGIN":"","RENDER_EXTERNAL_HOSTNAME":HOST}):
+            url=self.page["public_url"]
+            html=self.public.get(url+"?utm_medium=organic").text
+            self.assertIn('rel="canonical" href="https://'+HOST+url+'"',html)
+            self.assertIn('content="index,follow"',html)
+            self.assertIn('RoofingContractor',html)
+            self.assertNotIn('noindex',html)
+
     def test_seo(self):
         url=self.page["public_url"]
         with patch.dict("os.environ",{"KHADIJA_PUBLIC_ORIGIN":""}):

@@ -486,6 +486,7 @@ def register_landing_pages(app, d, current):
 
     @app.get("/roofing/<slug>")
     def public_landing_page(slug):
+        import organic
 
         row = d().run("""
             SELECT c.id AS cid, v.content_json, v.id AS live_id
@@ -510,7 +511,7 @@ def register_landing_pages(app, d, current):
             "landing/roofing.html",
             search_zip=area if area in page["service_areas"] else "",
             search_service=service if service in {s["name"] for s in page["services"]} else "",
-            experiment=growth.experiment_enabled(row["cid"]), tracking_phone=provider_metrics.phone(row['cid']), slots=appointments.available(d(),row["cid"]), public_origin=growth.public_origin(), public_slug=slug,
+            experiment=growth.experiment_enabled(row["cid"]), tracking_phone=provider_metrics.phone(row['cid']), slots=appointments.available(d(),row["cid"]), public_origin=organic.origin(), public_slug=slug,
             live_version=row["live_id"], booking_url=growth.booking(row["cid"]),
             consent_text=consent_text(json.loads(row["content_json"])["company"]["name"]),
             **page

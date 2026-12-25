@@ -127,9 +127,9 @@ def analyze(pairs,rows,forecasts):
                 city+=int(row["impressions"])
         wet=bool(w.get("wet") and words.intersection({"repair","inspection","gutters"}))
         if exact or city or wet:
-            reason=f"{exact} ZIP mentions Â· {city} shared city impressions"
+            reason=f"{exact} ZIP mentions - {city} shared city impressions"
             if wet:
-                reason+=" Â· NWS rain or storm forecast"
+                reason+=" - NWS rain or storm forecast"
             result.append(dict(area=area,service=service,reason=reason,wet=wet,score=exact*2+city+5*wet))
     return sorted(result,key=lambda x:-x["score"])
 
@@ -186,9 +186,9 @@ def scan(db):
             c=auth.unseal({"encrypted":encrypted})
             token=auth.exchange(c,grant_type="refresh_token",refresh_token=c["refresh"])["access_token"]
             rows=search(token)
-            status=f"{len(rows)} query rows Â· 28 days ending four days ago"
+            status=f"{len(rows)} query rows - 28 days ending four days ago"
         except Exception:
-            status="Unavailable Â· check site permission and Search Console API"
+            status="Unavailable - check site permission and Search Console API"
     forecasts={}
     for area in sorted({z for z,s in pairs}):
         try:

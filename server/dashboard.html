@@ -101,6 +101,36 @@ function showAcquisition(data){
    el('h2',title,box);return box
  }
  const panel=card('Local demand & weather');
+ const trends=card('Google Trends | California');
+ el('p','Compare regional interest over 90 days, including searches where Khadija never appeared. These are relative scores from 0 to 100. A zero can mean low sample size. No ZIP counts are inferred.',trends);
+ const terms=['roof repair','roof replacement','roof inspection','roof leak','gutter repair'];
+ const explore=el('a','Open the five roofing searches in Google Trends',trends);
+ explore.href='https://trends.google.com/trends/explore?date=today%203-m&geo=US-CA&q='+terms.map(encodeURIComponent).join(',')+'&hl=en-US';
+ explore.target='_blank';explore.rel='noopener';
+ el('p','Download the Interest over time CSV from that comparison. Choose it below to compare the latest seven days with the previous seven. This analysis stays in your browser and never publishes a campaign.',trends);
+ const upload=el('input','',trends);upload.type='file';upload.accept='.csv';upload.setAttribute('aria-label','Google Trends CSV');
+ const result=el('div','',trends);result.setAttribute('aria-live','polite');
+ function readTrends(csv){
+   const rows=csv.trim().split(/\r?\n/).map(line=>line.split(',').map(v=>v.trim().replace(/^"|"$/g,'')));
+   const start=rows.findIndex(r=>r[0]==='Day');
+   if(start<0||rows[start].length!==6||!terms.every((term,i)=>new RegExp('^'+term+':? *\\(California\\)$','i').test(rows[start][i+1])))throw Error();
+   const points=rows.slice(start+1).filter(r=>r.length>1).slice(-14);
+   if(points.length!==14||points.some((r,i)=>r.length!==6||!/^\d{4}-\d\d-\d\d$/.test(r[0])||Date.parse(r[0])-Date.parse(points[0][0])!==86400000*i||r.slice(1).some(v=>!/^(\d{1,2}|100|<1)$/.test(v))))throw Error();
+   return [points[13][0],terms.map((term,i)=>{
+     const mean=start=>points.slice(start,start+7).reduce((sum,r)=>sum+(r[i+1]==='<1'?0.5:Number(r[i+1])),0)/7;
+     return {term,now:mean(7),before:mean(0)};
+   }).sort((a,b)=>b.now-a.now)];
+ }
+ upload.onchange=async()=>{
+   result.replaceChildren();
+   try{
+     const f=upload.files[0];if(!f)return;if(f.size>200000)throw Error();
+     const [date,items]=readTrends(await f.text());
+     el('h3','Seven days ending '+date,result);
+     for(const x of items)el('p',x.term+' | '+x.now.toFixed(1)+' average, previously '+x.before.toFixed(1),result);
+     el('p','Scores below 1 are approximated as 0.5. The latest day may be incomplete. Source: Google Trends.',result);
+   }catch{el('p','Use the unedited daily California comparison CSV from the link above with at least 14 consecutive days.',result)}
+ };
  const report=data.signals||{};
  el('p','Automatic checks every six hours while the site receives traffic. Up to three organic drafts per 24 hours across distinct ZIPs. Only staff can publish.',panel);
  el('p',data.running?'Checking markets… Refresh for results.':report.checked?'Last check · '+report.checked.replace('T',' ')+' UTC · '+report.created+' new drafts':'Waiting for the first check',panel);

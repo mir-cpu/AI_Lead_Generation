@@ -25,6 +25,23 @@ button{background:#115848;color:white;cursor:pointer}footer{padding:28px 0}p{max
 <p>Ask whether the first visit includes a written diagnosis, what the visit costs and whether that cost is credited toward repairs. If a replacement is proposed, ask for the reason in writing.</p>
 {% if 'roof-replacement' in pages %}<a href="/guides/roof-replacement#compare">Compare two written estimates →</a>{% endif %}</section>
 {% endif %}
+{% set examples = {
+'roof-repair': ('A patch or a larger repair?', 'One proposal covers sealing the visible opening. Another includes removing material around the opening to inspect the deck. Ask both roofers what they will photograph before closing the area and what happens if the first repair does not stop the leak.', 'inspection'),
+'roof-replacement': ('Compare an allowance with a fixed price', 'Suppose one bid includes three sheets of decking and another includes none. Ask for the price per extra sheet, including labor. Compare both totals assuming the same number of sheets and ask who approves additional work.', 're-roofing'),
+'commercial-roofing': ('Plan around business hours', 'For a building with a shared loading area, mark delivery hours and tenant entrances on a simple plan. Ask each bidder to identify the access route, equipment footprint and planned closures. Confirm who notifies tenants if the schedule changes.', 'multi-family'),
+'gutters': ('When only one corner overflows', 'Describe which corner spills, where the water ends up and whether the other downspouts still drain. Ask for separate prices for clearing an obstruction, correcting the slope and replacing a section. Ask how the crew will demonstrate drainage before leaving.', 'roof-repair'),
+'inspection': ('Ask for a sample inspection report', 'Look for a photo linked to a location, an explanation of the finding and a recommended next step. Ask which sections could not be inspected. A report that labels those gaps helps you compare proposals for follow-up work.', 'roof-repair'),
+'attic-insulation': ('Compare coverage room by room', 'If one upstairs room feels warmer, mark it on a floor plan. Ask the bidder to identify which attic areas the estimate covers, what material remains and how they document the finished depth. Separate the cost of removing old insulation from adding new material.', 'inspection'),
+'storm-damage': ('Build a dated record', 'Make a timeline of the first visible change, subsequent rain and any temporary work. Keep the original photos and invoices together. Ask the contractor to distinguish observations from possible causes and list temporary work separately from permanent repairs.', 'urgent-repairs'),
+'urgent-repairs': ('What does the call-out fee cover?', 'Ask when the contractor can arrive, whether the visit includes temporary protection and when you will receive a written repair estimate. Record any after-hours fee and ask whether it will be credited toward the final job.', 'roof-repair'),
+'multi-family': ('Give bidders the same building list', 'For a complex with three buildings, label each building and note the affected units. Ask for a separate estimate per building plus any shared setup cost. Confirm who handles resident notices and how changes to parking access will be communicated.', 'commercial-roofing'),
+'re-roofing': ('Clarify what comes off the roof', 'One bidder may use re-roofing to mean a complete tear-off while another proposes adding a layer. Ask for a written description of what stays, what gets removed, how the deck is assessed and which disposal costs are included.', 'roof-replacement')
+} %}
+{% if slug in examples %}
+{% set title,detail,related=examples[slug] %}
+<section><h2>{{ title }}</h2><p>{{ detail }}</p>
+{% if related in pages %}<a href="/guides/{{ related }}">{{ pages[related].title }}</a>{% endif %}</section>
+{% endif %}
 <section><h2>Compare the scope of work</h2><p>{{ page.compare }}</p></section>
 {% if page.faq and page.faq.live %}
 <section><small style="color:#146453">HOMEOWNER QUESTION</small><h2>{{ page.faq.question }}</h2>
