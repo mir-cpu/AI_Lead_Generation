@@ -1,4 +1,4 @@
-import showcase, contact_check
+import showcase, contact_check, lead_quality
 import json
 import provider_metrics
 import appointments
@@ -21,6 +21,7 @@ def utc_now():
 
 
 def init_landing_pages(db):
+    lead_quality.init(db)
     showcase.init(db)
     contact_check.init(db)
     init_delivery(db)
@@ -166,6 +167,7 @@ def generate_content(contractor):
     }
 
 def register_landing_pages(app, d, current):
+    lead_quality.register(app,d,current)
     showcase.register(app,d,current)
     contact_check.register(app,d)
     register_delivery(app, d, current)
@@ -584,15 +586,17 @@ def register_landing_pages(app, d, current):
         if not 0 <= offset <= 2147483647:
             return jsonify(error="Invalid page."),400
         rows = d().run("""SELECT l.id, l.contractor_id, l.created_at, l.customer_name, l.service, l.status,
+                          r.info AS review_info,r.flags,r.notes,r.reason,CASE WHEN r.photo IS NOT NULL AND r.photo!='' THEN 1 ELSE 0 END AS has_photo,
                           v.mail_ok,v.sms_ok,v.ref AS verification_ref,c.name AS contractor, q.email, q.phone, q.zip, q.message, o.state AS delivery, o.reason AS hold_reason, b.amount_cents AS reserved_cents
                           FROM leads l LEFT JOIN contractors c ON c.id=l.contractor_id
-                          LEFT JOIN quote_details q ON q.lead_id=l.id LEFT JOIN contact_checks v ON v.fingerprint=q.fingerprint LEFT JOIN demo_outbox o ON o.lead_id=l.id
+                          LEFT JOIN quote_details q ON q.lead_id=l.id LEFT JOIN quote_review r ON r.fingerprint=q.fingerprint LEFT JOIN contact_checks v ON v.fingerprint=q.fingerprint LEFT JOIN demo_outbox o ON o.lead_id=l.id
                           LEFT JOIN lead_reservations b ON b.lead_id=l.id
                           ORDER BY l.created_at DESC, l.id LIMIT 100 OFFSET ?""",(offset,)).fetchall()
-        return jsonify([dict(row) for row in rows])
+        return jsonify([lead_quality.review(row) for row in rows])
 
     @app.post("/roofing/<slug>")
     def submit_quote(slug):
+        request.max_content_length=256000
         import hashlib
         if not allow_quote(d()):
             return jsonify(error="Too many requests. Wait five minutes before retrying."),429
@@ -629,6 +633,10 @@ def register_landing_pages(app, d, current):
         if (data["service"] not in [x["name"] for x in content["services"]]
                 or data["service"] not in [x.strip() for x in row["services"].split(",")]):
             return jsonify(error="Please select an available service."), 400
+        try:
+            intake=lead_quality.parse(body)
+        except ValueError as e:
+            return jsonify(error=str(e)),400
         now = utc_now()
         lead_id = str(uuid.uuid4())
         fingerprint = hashlib.sha256(json.dumps([row["id"],now[:10],phone[-10:],data["zip"],
@@ -651,6 +659,7 @@ def register_landing_pages(app, d, current):
             db.c.rollback()
             return jsonify(error="This time is unavailable. Choose another time or select Arrange later."),409
         import organic
+        lead_quality.record(db,fingerprint,intake,data,data["zip"])
         ref=contact_check.begin(db,fingerprint)
         organic.record_quote(db,lead_id,data)
         prepare(db, lead_id, row["id"], now)

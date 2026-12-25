@@ -14,7 +14,7 @@ class ShowcaseTests(unittest.TestCase):
     @patch('contact_check.notify')
     def test_lockout(self,notify,enabled):
         data=dict(name="Alex",email="sample@example.com",phone="4085550131",zip="94550",
-                  service="Roof Repair",message="Leak",consent=True,version=self.page["version_id"])
+                  service="Roof Repair",message="Leak",street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=self.page["version_id"])
         ref=self.public.post(self.page["public_url"],json=data).json['verification']
         self.public.post('/quote-code',json=dict(action="start",ref=ref))
         real=notify.call_args.args[3]
@@ -56,7 +56,7 @@ class ShowcaseTests(unittest.TestCase):
     @patch('contact_check.notify')
     def test_codes(self,notify):
         data=dict(name="Taylor",email="sample@example.com",phone="4085550131",zip="94550",
-                  service="Roof Repair",consent=True,version=self.page["version_id"])
+                  service="Roof Repair",street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=self.page["version_id"])
         url=self.page["public_url"]
         self.assertEqual(self.public.post(url,json=data).status_code,400)
         data['message']='Roof damage'
@@ -89,7 +89,7 @@ class ShowcaseTests(unittest.TestCase):
     @patch('contact_check.verify_request')
     def test_private_verify(self,verify,notify,enabled):
         data=dict(name="Taylor",email="sample@example.com",phone="4085550131",zip="94550",
-                  service="Roof Repair",message="Leak",consent=True,version=self.page["version_id"])
+                  service="Roof Repair",message="Leak",street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=self.page["version_id"])
         ref=self.public.post(self.page["public_url"],json=data).json['verification']
         def call(code=None):
             return self.public.post('/quote-code',json=dict(action='check' if code else 'start',ref=ref,code=code))

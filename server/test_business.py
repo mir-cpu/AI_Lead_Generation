@@ -5,7 +5,7 @@ class BusinessTests(unittest.TestCase):
     def setUp(self):
         with srv.app.app_context():
             db=srv.d()
-            for t in ('quote_throttle','billing_ledger','quote_details','landing_page_versions','landing_pages','monthly_budgets','leads','contractors','sessions','admins'): db.run('DELETE FROM '+t)
+            for t in ('quote_review','quote_throttle','billing_ledger','quote_details','landing_page_versions','landing_pages','monthly_budgets','leads','contractors','sessions','admins'): db.run('DELETE FROM '+t)
             db.run('INSERT INTO admins(email,pw,totp) VALUES(?,?,?)',('test@example.test','unused','unused'))
             db.commit(); tok=srv.new_session(db,db.run('SELECT id FROM admins').fetchone()['id'])
         self.client=srv.app.test_client(); self.client.set_cookie('sid',tok)

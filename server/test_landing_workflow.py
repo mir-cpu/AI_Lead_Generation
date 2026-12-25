@@ -25,7 +25,7 @@ class LandingWorkflow(unittest.TestCase):
         self.assertEqual(client.post(base+"/unpublish", json={}).status_code,403)
         data = dict(name="Demo User",email="demo@example.com",phone="408-555-0123",
                     zip="94550",service="Roof Repair",message="Test only",
-                    consent=True,version=page["version_id"])
+                    street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=page["version_id"])
         for field, value in [("consent",False),("zip","00000"),("service","Other"),("email","bad"),("phone","123")]:
             with self.subTest(field=field):
                 self.assertEqual(visitor.post(url,json={**data,field:value}).status_code,400)

@@ -354,6 +354,9 @@ const filter = el('select','',filters);
 filter.setAttribute('aria-label','Filter by status');
 el('option','All statuses',filter).value = '';
 for (const value of statuses) el('option',value,filter);
+const reviewFilter=el('select','',filters);
+reviewFilter.setAttribute('aria-label','Filter by lead quality');
+for(const label of ['All scores','Flagged','High priority','Review','Needs clarification','Low information','Unscored'])el('option',label,reviewFilter);
 const count = el('p','',view,'muted');
 count.setAttribute('role','status');
 const items = [];
@@ -362,12 +365,14 @@ function applyFilters() {
     for (const {lead,card} of items) {
         const match = [lead.customer_name,lead.service,lead.contractor,lead.zip].join(' ')
             .toLowerCase().includes(search.value.trim().toLowerCase());
-        card.hidden = !match || Boolean(filter.value && lead.status !== filter.value);
+        const band=reviewFilter.value;
+        const include=band==='All scores'||(band==='Flagged'?lead.quality?.flags.length:band===(lead.quality?.band||'Unscored'));
+        card.hidden = !match || !include || Boolean(filter.value && lead.status !== filter.value);
         if (!card.hidden) shown++;
     }
     count.textContent = shown+' of '+items.length+' recent requests shown';
 }
-search.oninput = filter.onchange = applyFilters;
+search.oninput = filter.onchange = reviewFilter.onchange = applyFilters;
 for (const lead of leads) {
     const card = el('section','',view,'card');
     items.push({lead,card});
@@ -377,6 +382,28 @@ for (const lead of leads) {
     el('h2',lead.customer_name+' · '+lead.service,card);
     el('p',[lead.contractor,lead.zip].filter(Boolean).join(' · '),card);
     el('p',[lead.phone,lead.email].filter(Boolean).join(' · '),card);
+    const q=lead.quality;
+    if(q){
+        const strip=el('div','',card,'row');
+        strip.style.cssText='padding:14px;border-radius:12px;background:'+(q.flags.length?'#fff1dc':'#e7f5ef')+';color:#163930';
+        el('strong',q.score+' / 100 · '+q.band,strip);
+        const meter=el('meter','',strip);meter.max=100;meter.value=q.score;meter.setAttribute('aria-label','Lead quality');
+        el('span',q.flags.length?'Review flags: '+q.flags.join(' · '):'No warning signals detected',strip);
+        const info=q.info;
+        el('p',[info.property_type,info.relationship,info.timeline,'Call: '+info.contact_time].join(' · '),card);
+        const more=el('details','',card);
+        el('summary','Score breakdown, property and staff review',more);
+        el('p',info.street+', '+info.property_city+' '+lead.zip+' · Roof age: '+(info.roof_age||'Unknown')+' · Budget: '+(info.estimate||'Not provided'),more);
+        el('p','Review priority only. Address and authority are self-reported. A repeat may be a follow-up. Verify concerns before rejecting.',more,'muted');
+        const list=el('ul','',more);
+        for(const [label,value] of Object.entries(q.points))el('li',label+' · '+value+' pts',list);
+        const path='/api/leads/'+encodeURIComponent(lead.id);
+        if(q.has_photo){const pic=el('img','',more);pic.alt='Roof photo supplied by requester';pic.loading='lazy';pic.style.maxWidth='100%';pic.src=path+'/roof-photo'}
+        const notes=el('textarea','',el('label','Private review notes',more));notes.maxLength=500;notes.value=q.notes;
+        const reason=el('input','',el('label','Rejection reason (if applicable)',more));reason.maxLength=120;reason.value=q.reason;
+        const saved=el('span','',more);saved.setAttribute('role','status');
+        button('Save review',more,async()=>{try{await api(path+'/review','POST',{notes:notes.value,reason:reason.value});saved.textContent='Review saved. Status unchanged.'}catch(e){saved.textContent=e.message}},'secondary');
+    }else el('p','Unscored · Earlier intake',card,'muted');
     if(lead.verification_ref){
         el('p','Email '+(lead.mail_ok?'confirmed':'pending')+' · Mobile '+(lead.sms_ok?'confirmed':'unverified (optional)'),card,'pill');
         if(!lead.mail_ok){
@@ -528,7 +555,23 @@ for (const lead of leads) {
     };
 }
 applyFilters();
-return}const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Published pages',d.published],['Leads this month',d.activity.received],['Reserved this month',money(d.contractors.reduce((s,c)=>s+c.demo_used,0))],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));
+return}
+if(name==='Dashboard'){
+ const latest=(await api('/api/leads')).filter(x=>x.quality).slice(0,5);
+ if(token!==epoch)return;
+ const panel=el('section','',view,'card');
+ const top=el('div','',panel,'row');
+ el('h2','Recent lead quality',top);
+ button('Review leads',top,()=>render('Leads'),'secondary');
+ if(!latest.length)el('p','Scores will appear with new quote requests.',panel,'muted');
+ for(const x of latest){
+   const line=el('div','',panel,'row');
+   el('strong',x.quality.score+'/100 · '+x.quality.band,line,'pill');
+   el('span',x.customer_name+' · '+x.service+' · '+x.zip,line);
+   el('span',(x.mail_ok?'Email confirmed':'Email pending')+(x.quality.flags.length?' · '+x.quality.flags.length+' flags':''),line,'muted');
+ }
+}
+const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Published pages',d.published],['Leads this month',d.activity.received],['Reserved this month',money(d.contractors.reduce((s,c)=>s+c.demo_used,0))],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));
 const funding=el('section','',card,'card');
 el('h3','Monthly budgets · Stripe sandbox',funding);
 el('p','Saving a new contractor automatically emails a private Stripe sandbox link to the business email when Gmail is connected. Payment unlocks activation and page creation for the current UTC month. No real charge or automatic renewal.',funding,'muted');

@@ -131,6 +131,8 @@ def register(app,d,current):
 
     @app.post("/match-request")
     def match_request():
+        import lead_quality
+        request.max_content_length=360000
         db = d()
         if not allow_quote(db):
             return "Too many requests. Please try later.", 429
@@ -145,6 +147,10 @@ def register(app,d,current):
             or any(len(data[k])>limit for k,limit in dict(name=100,email=200,phone=30,message=1000).items())
             or service not in {s for c in inventory(db) for s in c["services"]}):
             return "Check your contact details, service, ZIP and consent. Go back and try again.",400
+        try:
+            intake=lead_quality.parse(f)
+        except ValueError as e:
+            return str(e)+" Go back and check your entries.",400
         now = utc_now()
         key = hashlib.sha256(json.dumps([now[:10],area,service,phone[-10:],data["email"].lower()]).encode()).hexdigest()
         serialize(db)
@@ -157,6 +163,8 @@ def register(app,d,current):
         if added.rowcount and slug:
             db.run("INSERT INTO guide_requests(request_id,guide) VALUES(?,?)",(key,slug))
         import contact_check
+        if added.rowcount:
+            lead_quality.record(db,key,intake,data,area)
         ref=contact_check.begin(db,key) if added.rowcount else None
         matched = assign(db,item) if added.rowcount else bool(item["lead_id"])
         db.commit()

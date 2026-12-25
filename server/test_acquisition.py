@@ -11,7 +11,7 @@ class AcquisitionTests(unittest.TestCase):
         self.admin = self.f.client
         self.web = fixtures.srv.app.test_client()
         self.data = dict(name="Demo", email="demo@example.test", phone="4085550109",
-                         service="Roof Repair", zip="94550", agree="yes",message="Roof leak")
+                         service="Roof Repair", zip="94550", street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",agree="yes",message="Roof leak")
         self.cid = self.add_company()
 
     def add_company(self):

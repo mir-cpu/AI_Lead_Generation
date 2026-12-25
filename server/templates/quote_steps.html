@@ -1,0 +1,79 @@
+<script>
+(()=>{
+ const form=document.currentScript.previousElementSibling;
+ const steps=Array.from(form.querySelectorAll('[data-stage]'));
+ const send=form.querySelector('button[type=submit]');
+ if(steps.length!==3||!send)return;
+ form.classList.add('roof-steps');
+ const head=document.createElement('div'), actions=document.createElement('div');
+ head.className='step-head';head.tabIndex=-1;head.setAttribute('aria-live','polite');
+ head.innerHTML='<small></small><strong></strong><progress max="3" aria-label="Quote progress"></progress>';
+ form.prepend(head);
+ actions.className='step-actions';
+ actions.innerHTML='<button type="button">Back</button><button type="button">Continue →</button>';
+ const [back,next]=actions.children;form.append(actions);actions.append(send);
+ let step=0;
+ function show(n,focus=true){
+   step=n;
+   steps.forEach((s,i)=>s.hidden=i!==n);
+   head.querySelector('small').textContent='STEP '+(n+1)+' OF 3';
+   head.querySelector('strong').textContent=steps[n].dataset.stage;
+   head.querySelector('progress').value=n+1;
+   back.hidden=!n; next.hidden=n===2;send.hidden=n!==2;
+   if(focus){head.focus({preventScroll:true});head.scrollIntoView({block:'nearest'})}
+ }
+ form.addEventListener('roofstart',()=>show(0));
+ function validate(){
+   for(const field of steps[step].querySelectorAll('input,textarea,select')){
+     if(field.required&&field.type!=='checkbox')field.setCustomValidity(field.value.trim()?'':'Please complete this field.');
+     if(field.type==='tel')field.setCustomValidity(/^1?\d{10}$/.test(field.value.replace(/[ ().+-]/g,''))?'':'Enter a US number with area code.');
+     if(['street','property_city'].includes(field.name))field.setCustomValidity(field.value.trim().length>=2&&/\p{L}/u.test(field.value)?'':'Include the street name or city.');
+     if(!field.reportValidity())return false;
+   }
+   return true;
+ }
+ next.onclick=()=>{if(validate())show(step+1)};
+ back.onclick=()=>show(step-1);
+ form.noValidate=true;
+ form.addEventListener('submit',e=>{
+   if(step<2||!validate()){
+     e.preventDefault();e.stopImmediatePropagation();if(step<2&&!next.disabled)next.click();
+   }
+ },true);
+ const upload=form.querySelector('[data-roof-photo]'), photo=form.elements.damage_photo, msg=form.querySelector('[data-picture]');
+ upload.onchange=async()=>{
+   photo.value=''; msg.textContent='';
+   const file=upload.files[0];if(!file)return;
+   upload.disabled=next.disabled=true;msg.textContent='Preparing photo…';
+   try{
+     if(file.size>8388608||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error();
+     const img=await createImageBitmap(file), scale=Math.min(1,800/Math.max(img.width,img.height));
+     const canvas=document.createElement('canvas');
+     canvas.width=img.width*scale;canvas.height=img.height*scale;
+     canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();
+     if(Math.min(canvas.width,canvas.height)<40)throw Error();
+     let jpeg=canvas.toDataURL('image/jpeg',0.7).split(',')[1];
+     if(jpeg.length>210000)jpeg=canvas.toDataURL('image/jpeg',0.4).split(',')[1];
+     if(jpeg.length>210000)throw Error();
+     photo.value=jpeg;msg.textContent='Photo ready. ';
+     const remove=document.createElement('button');remove.type='button';remove.textContent='Remove photo';
+     remove.onclick=()=>{upload.value=photo.value=msg.textContent=''};msg.append(remove);
+   }catch{upload.value='';msg.textContent='Photo not attached. Choose a different image or continue without one.'}
+   finally{upload.disabled=next.disabled=false}
+ };
+ show(0,false);
+})();
+</script>
+<style>
+.roof-steps>*{grid-column:1/-1;min-width:0}
+.roof-steps [hidden]{display:none!important}
+.roof-steps .step-head{display:grid;gap:6px;scroll-margin-top:100px;margin-bottom:14px}
+.roof-steps .step-head small{font-size:11px;letter-spacing:1.6px;font-weight:700;color:#486559}
+.roof-steps .step-head strong{font-size:21px;color:#153e35}
+.roof-steps progress{accent-color:#14765e;width:100%;height:8px}
+.roof-steps [data-stage] label{display:block;margin-top:12px;font-size:15px}
+.roof-steps [data-stage] :is(input:not([type=checkbox]),select,textarea){display:block;max-width:100%;width:100%;box-sizing:border-box;padding:11px;margin:5px 0 8px;border:1px solid #bbc9c4;border-radius:8px;background:white;color:#142d27;font-size:16px}
+.roof-steps .step-actions{display:flex;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.roof-steps .step-actions button{margin:0;flex:1 1 auto;width:auto;min-height:44px;padding:10px 18px;border-radius:9px;cursor:pointer}
+.roof-steps .step-actions button:first-child,.roof-steps [data-picture] button{background:#edf3ef;color:#174538;border:1px solid #bed0c7}
+</style>

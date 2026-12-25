@@ -1,0 +1,15 @@
+<div data-stage="Property details">
+<label>Street address<input name="street" required maxlength="140" autocomplete="address-line1" placeholder="House number and street"></label>
+<label>City<input name="property_city" required maxlength="70" autocomplete="address-level2"></label>
+{% for key,choices in quality_options.items() %}
+{% set optional=key in ("roof_age","estimate") %}
+<label>{{ quality_labels[key] }}{% if optional %} (optional){% endif %}
+<select name="{{ key }}" {% if not optional %}required{% endif %}><option value="">Choose an option</option>
+{% for choice in choices %}<option>{{ choice }}</option>{% endfor %}</select></label>
+{% endfor %}
+<label>Roof photo (optional)<input type="file" accept="image/jpeg,image/png,image/webp" data-roof-photo></label>
+<small>One JPG, PNG or WebP up to 8 MB. Use a photo you already have. Avoid faces, personal documents and house numbers. Only Khadija staff can view it.</small>
+<p role="status" data-picture></p>
+<input type="hidden" name="damage_photo">
+<label hidden style="display:none" aria-hidden="true">Leave empty<input name="website_confirm" tabindex="-1" autocomplete="off"></label>
+</div>

@@ -82,7 +82,7 @@ class GmailTests(unittest.TestCase):
         import re
         self.connect()
         data=dict(name="Taylor",email="sample@example.com",phone="4085550131",zip="94550",
-                  service="Roof Repair",message="Leak",consent=True,version=self.page["version_id"])
+                  service="Roof Repair",message="Leak",street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=self.page["version_id"])
         ref=self.public.post(self.page["public_url"],json=data).json["verification"]
         path="/api/leads/"+self.admin.get("/api/leads").json[0]["id"]
         def check(code=None):

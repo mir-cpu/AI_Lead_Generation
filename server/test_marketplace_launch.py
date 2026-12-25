@@ -42,7 +42,7 @@ class MarketplaceLaunch(unittest.TestCase):
                       ON p.id=v.landing_page_id WHERE p.contractor_id=?""",(launch.company_id(slug),)).fetchone()["id"]
             response=public.post(url,json=dict(name='Example '+slug,email='test@example.com',
                 phone='4085550100',zip='94550',service='Roof Repair',message='Test only',
-                consent=True,version=version))
+                street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=version))
             self.assertEqual(response.status_code,201)
             with srv.app.app_context():
                 row=srv.d().run("SELECT * FROM leads WHERE customer_name=?",('Example '+slug,)).fetchone()

@@ -273,7 +273,7 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
                         document.getElementById('service').value=service.name;
                         document.getElementById('service').dispatchEvent(new Event('input',{bubbles:true}));
                         answer.textContent=service.description || 'Describe the project in the form.';
-                        document.getElementById('name').focus();
+                        document.getElementById('quote-form').dispatchEvent(new Event('roofstart'));document.getElementById('message').focus();
                     };
                     choices.append(choice);
                 }
@@ -290,17 +290,7 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
 
         <form id="quote-form" method="post">
 
-            <label for="name">Full Name</label>
-            <input id="name" maxlength="120" required autocomplete="off">
-
-            <label for="email">Email Address</label>
-            <input id="email" type="email" required
-                   autocomplete="off">
-
-            <label for="phone">Phone Number</label>
-            <input id="phone" type="tel" required maxlength="30"
-                   autocomplete="off">
-
+            <div data-stage="Roofing needs">
             <label for="zip">ZIP Code</label>
             <input id="zip" value="{{ search_zip|default('') }}" pattern="[0-9]{5}"
                    inputmode="numeric" required>
@@ -327,6 +317,20 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
             <label for="message">Project Description</label>
             <textarea id="message" required maxlength="1000" rows="3"></textarea>
 
+            </div>
+            {% include "quote_property.html" %}
+            <div data-stage="Contact details">
+            <label for="name">Full Name</label>
+            <input id="name" maxlength="120" required autocomplete="off">
+
+            <label for="email">Email Address</label>
+            <input id="email" type="email" required
+                   autocomplete="off">
+
+            <label for="phone">Phone Number</label>
+            <input id="phone" type="tel" required maxlength="30"
+                   autocomplete="off">
+
             {% if live_version %}
             <label><input type="checkbox" id="consent" style="width:auto" required>
                 {{ consent_text }}</label>
@@ -334,12 +338,14 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
             {% if live_version and not quote_codes_ready() %}
             <p>Verification is temporarily paused. You can save your request now, but it cannot reach the contractor until you confirm your email. Bookmark the next page.</p>
             {% endif %}
+            </div>
             <p id="form-error" role="alert" hidden></p>
             <button type="submit">
                 {{ hero.cta_text }}
             </button>
 
         </form>
+        {% include "quote_steps.html" %}
 
         <p id="confirmation" role="status" hidden>
             {% if live_version %}Your quote request was saved for review.
@@ -453,6 +459,7 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
             submit.disabled = true;
             error.hidden = true;
             const body = {version: {{ live_version|tojson }}, consent: document.getElementById('consent').checked};
+            Object.assign(body,Object.fromEntries(new FormData(this)));
             if(document.getElementById('slot'))body.slot=document.getElementById('slot').value;
             for (const field of ['name','email','phone','zip','service','message'])
                 body[field] = document.getElementById(field).value;

@@ -26,7 +26,7 @@ class AutomationTests(unittest.TestCase):
         def book(name):
             return self.public.post(self.page["public_url"],json=dict(
                 name=name,email="test@example.test",phone="4085550123",zip="94550",service="Roof Repair",
-                message="Roof leak",consent=True,version=self.page["version_id"],slot=slot)).status_code
+                message="Roof leak",street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=self.page["version_id"],slot=slot)).status_code
         self.assertEqual(book("First"),201)
         self.assertEqual(book("Second"),409)
         self.assertEqual(action(action="confirm",id=slot),409)

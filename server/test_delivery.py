@@ -25,7 +25,7 @@ class DeliveryTests(unittest.TestCase):
 
     def quote(self, name):
         data = dict(name=name,email="user@example.com",phone="4085550123",zip="94550",
-                    service="Roof Repair",message="Roof leak",consent=True,version=self.page["version_id"])
+                    service="Roof Repair",message="Roof leak",street="123 Test Lane",property_city="Livermore",relationship="Owner",property_type="Single-family home",timeline="Within 30 days",contact_time="Morning",consent=True,version=self.page["version_id"])
         self.assertEqual(self.public.post(self.page["public_url"],json=data).status_code,201)
         leads=self.admin.get("/api/leads").json
         lead=next(l for l in leads if l["customer_name"]==name)
