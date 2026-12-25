@@ -214,8 +214,8 @@ def register(app,d,current):
     @app.get(CALLBACK)
     def gmail_bridge():
         # Start a same-origin request so Strict admin cookies never need loosening.
-        return """<!doctype html><title>Connecting Gmail</title>
-        <p>Completing Gmail authorization...</p><form method="post" action="/oauth/gmail/callback"></form>
+        return """<!doctype html><title>Connecting Google</title>
+        <p>Completing Google authorization...</p><form method="post" action="/oauth/gmail/callback"></form>
         <script>
         const form=document.forms[0], args=new URLSearchParams(location.search);
         history.replaceState(null,'',location.pathname);
@@ -232,6 +232,9 @@ def register(app,d,current):
         if not admin:
             return redirect("/login",303)
         db=d()
+        if request.form.get("state","").startswith("search-"):
+            import market_signals
+            return market_signals.finish(db,admin)
         state=hashlib.sha256(request.form.get("state","").encode()).hexdigest()
         pending=db.run("""DELETE FROM gmail_authorization WHERE slot=? AND owner=? AND expires>?
                           AND mode='pending' RETURNING *""",(state,admin["h"],time.time())).fetchone()

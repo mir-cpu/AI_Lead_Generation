@@ -100,6 +100,28 @@ function showAcquisition(data){
    box.style.cssText='padding:20px;margin:15px 0;background:white;border:1px solid #d7e3e9;border-radius:15px;overflow-wrap:anywhere';
    el('h2',title,box);return box
  }
+ const panel=card('Local demand & weather');
+ const report=data.signals||{};
+ el('p','Automatic checks every six hours while the site receives traffic. Up to three organic drafts per scan. Only staff can publish.',panel);
+ el('p',data.running?'Checking markets… Refresh for results.':report.checked?'Last check · '+report.checked.replace('T',' ')+' UTC · '+report.created+' new drafts':'Waiting for the first check',panel);
+ el('h3','Google Search Console',panel);
+ el('p',data.connected?(report.google||'Connected · awaiting data'):'Not connected · weather analysis can run independently.',panel);
+ el('p','Uses impressions for this site from the top 5,000 reported queries. ZIP and city names in searches indicate interest, not the visitor’s location. City totals may overlap ZIP codes.',panel);
+ button(data.connected?'Reconnect Google':'Connect Google · read only',panel,async()=>{
+   try{const result=await api('/api/acquisition','POST',{action:'connect_search'});location.assign(result.url)}
+   catch(e){status.textContent=e.message}
+ });
+ button('Check now',panel,()=>run({action:'scan'})).disabled=data.running;
+ button('Refresh results',panel,()=>render());
+ el('p','Checks are limited to once every three minutes.',panel);
+ const forecasts=Object.entries(report.forecasts||{});
+ const details=el('details','',panel);
+ el('summary','National Weather Service · '+forecasts.length+' of '+(report.total||0)+' eligible ZIPs · next four forecast periods',details);
+ for(const [zip,f] of forecasts)el('p',zip+' · '+f.city+' · '+f.forecast,details);
+ if(report.total>forecasts.length)el('p','Some forecasts unavailable. Missing data is excluded.',panel);
+ el('h3','Top campaign opportunities',panel);
+ for(const s of (report.signals||[]).slice(0,5))el('p',s.area+' · '+s.service+' — '+s.reason,panel);
+ if(!report.signals?.length)el('p','No matching signals yet.',panel);
  const search=card('Organic distribution');
  const dist=data.distribution;
  const consoleLink=el('a','Google Search Console · queries and clicks',search);
@@ -153,7 +175,9 @@ function showAcquisition(data){
  el('p','Visits count tracked page loads. Requests include tracked direct quotes and Match me submissions. Review assigned requests in Leads.',root);
  for(const c of data.campaigns){
    const row=card(c.area+' · '+c.service+' · '+c.medium);
+   if(c.reason)el('p','Automatic suggestion · '+c.created.slice(0,10)+' · '+c.reason,row);
    el('p',c.copy_text,row);
+   if(c.reason&&!c.link)button('Dismiss draft',row,()=>run({action:'dismiss',id:c.id}));
    if(!c.link){button('Approve and publish',row,()=>run({action:'approve',id:c.id}));continue}
    const link=location.origin+c.link;
    el('p',c.visits+' visits · '+c.requests+' requests · '+c.matches+' matches · '+c.qualified+' qualified',row);

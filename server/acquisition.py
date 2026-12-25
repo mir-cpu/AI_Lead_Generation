@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from flask import jsonify, request, redirect, render_template_string
 import contractor_mail
+import market_signals as signals
 import delivery
 import growth
 from landing_pages import allow_quote, utc_now
@@ -18,6 +19,7 @@ CONSENT = ("I agree that Khadija may store my request, contact me about it and s
 
 
 def init(db):
+    signals.init(db)
     db.run("""CREATE TABLE IF NOT EXISTS campaigns(
         id TEXT PRIMARY KEY, area TEXT NOT NULL, service TEXT NOT NULL,
         medium TEXT NOT NULL, copy_text TEXT NOT NULL, created TEXT NOT NULL,
@@ -97,6 +99,7 @@ def overview(db):
     campaigns = []
     stats = Counter()
     visits = Counter()
+    generated={r["id"]:r for r in db.run("SELECT * FROM market_drafts").fetchall()}
     for row in db.run("""SELECT c.*, COUNT(m.id) AS requests,
         COUNT(m.lead_id) AS matches, SUM(CASE WHEN r.lead_id IS NULL THEN 0 ELSE 1 END) AS qualified
         FROM campaigns c LEFT JOIN (
@@ -106,6 +109,11 @@ def overview(db):
         LEFT JOIN lead_reservations r ON r.lead_id=m.lead_id
         GROUP BY c.id ORDER BY c.created DESC"""):
         c = dict(row)
+        info=generated.get(c["id"])
+        if info:
+            if info["dismissed"]:
+                continue
+            c["reason"]=info["reason"]
         pair = c["area"], c["service"]
         if c["approved"]:
             c["link"] = "/find-roofers?" + urlencode(dict(zip=c["area"],service=c["service"],
@@ -124,10 +132,16 @@ def overview(db):
     import organic
     import guide_content
     metrics = organic.report(db)
-    return jsonify(faqs=guide_content.queue(organic.catalog(db),metrics),guides=metrics,distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
+    return jsonify(signals=json.loads(signals.get(db,"report") or "{}"),connected=bool(signals.get(db,"google")),running=signals.LOCK.locked(),faqs=guide_content.queue(organic.catalog(db),metrics),guides=metrics,distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
 
 
 def register(app,d,current):
+    @app.after_request
+    def background_scan(response):
+        if response.status_code<400 and request.path!="/healthz":
+            signals.wake(app,d)
+        return response
+
     app.jinja_env.globals["match_consent"] = CONSENT+" "+contractor_mail.MATCH_NOTICE
 
     @app.post("/match-request")
@@ -205,7 +219,14 @@ def register(app,d,current):
         if not isinstance(body,dict) or not all(isinstance(v,str) and "\x00" not in v for v in body.values()):
             return jsonify(error="Invalid action"),400
         action,key = body.get("action"),body.get("id","")
-        if action in ("publish_faq","withdraw_faq"):
+        if action=="connect_search":
+            return signals.connect(db,user)
+        if action=="scan":
+            signals.wake(app,d,True)
+            return jsonify(ok=True)
+        if action=="dismiss":
+            db.run("UPDATE market_drafts SET dismissed=1 WHERE id=? AND id IN (SELECT id FROM campaigns WHERE approved=0)",(key,))
+        elif action in ("publish_faq","withdraw_faq"):
             import guide_content, organic
             if not guide_content.review(db,organic.catalog(db),key,body.get("revision"),
                                         user["email"],utc_now(),action=="publish_faq"):
@@ -221,7 +242,11 @@ def register(app,d,current):
             db.run("INSERT INTO campaigns(id,area,service,medium,copy_text,created) VALUES(?,?,?,?,?,?)",
                    (str(uuid.uuid4()),area,service,medium,copy,utc_now()))
         elif action=="approve":
-            db.run("UPDATE campaigns SET approved=1 WHERE id=?", (key,))
+            serialize(db)
+            item=db.run("SELECT area,service FROM campaigns WHERE id=?",(key,)).fetchone()
+            if not item or (item["area"],item["service"]) not in signals.coverage(db):
+                return jsonify(error="No eligible contractor for this market"),409
+            db.run("UPDATE campaigns SET approved=1 WHERE id=? AND NOT EXISTS (SELECT 1 FROM market_drafts WHERE id=? AND dismissed=1)", (key,key))
         elif action in ("retry","remove"):
             serialize(db)
             item = db.run("SELECT * FROM market_requests WHERE id=? AND lead_id IS NULL",(key,)).fetchone()
