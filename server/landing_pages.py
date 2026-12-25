@@ -221,7 +221,7 @@ def register_landing_pages(app, d, current):
 
         import budget
         if budget.blocked(db,contractor_id):
-            return jsonify(error="Verify the monthly Stripe demo budget first."),409
+            return jsonify(error="Verify the monthly Stripe budget first."),409
         mode, tone = body.get("mode","template"), body.get("tone","friendly")
         if mode=="hosted_ai" and not ai_copy.hosted_enabled():
             return jsonify(error="Hosted AI is disabled."),403
@@ -418,7 +418,7 @@ def register_landing_pages(app, d, current):
             import budget
             if budget.blocked(db,row["cid"]):
                 db.c.rollback()
-                return jsonify(error="Verify the monthly Stripe demo budget first."),409
+                return jsonify(error="Verify the monthly Stripe budget first."),409
             if row["contractor_status"] != "active":
                 db.c.rollback()
                 return jsonify(

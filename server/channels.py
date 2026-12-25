@@ -113,8 +113,11 @@ def details(db,lid):
               WHERE r.lead_id=?""",(lid,)).fetchone()
     if not row:
         return None,{}
+    import budget
     actions={}
     for kind in ("sms","checkout","jobber"):
+        if kind=="checkout" and budget.enrolled(db,row["contractor_id"]):
+            continue
         if not configured(db,kind):
             continue
         old=db.run("SELECT state,checkout_url FROM contractor_actions WHERE lead_id=? AND kind=?",
@@ -221,7 +224,11 @@ def register(app,d,current):
     @app.post("/stripe/webhook")
     def payment():
         db=d()
+        # Shared sandbox endpoint also handles prepaid sessions when per-lead billing is off.
+        import budget
         if not configured(db,"checkout"):
+            if budget.mode()=="sandbox" and budget.credentials() and os.getenv("STRIPE_WEBHOOK_SECRET","").startswith("whsec_"):
+                return app.view_functions["budget_event"](legacy=True)
             return "",404
         import stripe
         request.max_content_length=262144
@@ -231,6 +238,10 @@ def register(app,d,current):
             statuses={"checkout.session.expired":"expired","checkout.session.completed":"complete"}
             if event["type"] not in statuses:
                 return "",200
+            if (event["data"]["object"]["metadata"] or {}).get("purpose")=="monthly_budget":
+                if budget.mode()!="sandbox":
+                    return "",200
+                return app.view_functions["budget_event"](legacy=True)
             apply_session(db,event["data"]["object"],event["livemode"],statuses[event["type"]])
         except (TypeError,ValueError,stripe.SignatureVerificationError,KeyError):
             return "",400

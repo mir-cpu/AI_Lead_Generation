@@ -52,8 +52,8 @@ document.querySelector('#login').onsubmit=async e=>{
 <section id="billing" aria-labelledby="billingTitle">
 <h2 id="billingTitle">Billing &amp; Payments</h2>
 {% if billing %}<article>
-<strong>Stripe sandbox · {{ "Verified" if billing.paid else "Payment due" }} · {{ month }} UTC</strong>
-<p>Simulated payments only. No automatic renewal. {% if billing.paid %}Next budget available {{ billing.renewal }} UTC.{% endif %}</p>
+<strong>Stripe {{ "live" if billing.live else "sandbox" }} · {{ "Verified" if billing.paid else "Payment due" }} · {{ month }} UTC</strong>
+<p>{{ "One-time USD payments." if billing.live else "Simulated payments only." }} No automatic renewal. {% if billing.paid %}Next budget available {{ billing.renewal }} UTC.{% endif %}</p>
 <a href="/budget/{{ billing.token }}">{{ "View receipt" if billing.paid else "Pay monthly budget" }}</a>
 <h3>Payment history</h3>
 {% for entry in billing.history %}<p>{{ entry.period }} · {{ '${:,.2f}'.format(entry.cents/100) }} · {{ "Verified" if entry.paid else "Unpaid" }}</p>

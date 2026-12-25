@@ -43,7 +43,7 @@ def reserve(db, lid, actor):
         return "Contractor must be active."
     import budget
     if budget.blocked(db,c["id"]):
-        return "Monthly Stripe sandbox budget pending."
+        return "Monthly Stripe budget pending."
     if db.run("SELECT lead_id FROM lead_reservations WHERE lead_id=?", (lid,)).fetchone():
         return ""
     now=now_utc()

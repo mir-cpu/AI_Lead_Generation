@@ -80,7 +80,7 @@ def process(db):
             if (left<c["lead_price_cents"] and grant and grant["mode"]=="active"
                     and fingerprint(c,grant["owner"])==task["fingerprint"]):
                 gmail_sender.send(gmail_sender.unseal(grant),c["contact_email"].strip(),
-                                  message(c,period,left,budget.enrolled(db,cid)))
+                                  message(c,period,left,budget.sandbox_account(db,cid)))
                 state="Accepted"
     except Exception:
         db.c.rollback()

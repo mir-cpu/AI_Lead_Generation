@@ -249,13 +249,15 @@ def register(app,d,current):
         if db.run('SELECT id FROM contractors WHERE slug=? AND id<>?',(data['slug'],cid or '')).fetchone(): return jsonify(error='Slug already exists'),409
         new=cid is None; cid=cid or uuid.uuid4().hex
         prepaid=new and budget.enabled()
+        if prepaid and budget.mode()!="sandbox" and not budget.credentials():
+            return jsonify(error="Monthly billing configuration is incomplete."),503
         if prepaid:
             data["status"]="paused"
         if not new and budget.enrolled(db,cid):
             if data["contact_email"].strip().lower()!=old["contact_email"].strip().lower():
                 return jsonify(error="The private billing link is tied to this email. Contact support to change ownership."),409
             if data["status"]=="active" and budget.blocked(db,cid):
-                return jsonify(error="Verify the monthly Stripe demo budget first."),409
+                return jsonify(error="Verify the monthly Stripe budget first."),409
             if any(data[k]!=old[k] for k in ("monthly_budget_cents","lead_price_cents")):
                 return jsonify(error="Budget is managed through Stripe. Pricing is locked."),409
         try:
@@ -263,6 +265,8 @@ def register(app,d,current):
             else: db.run('UPDATE contractors SET '+','.join(k+'=?' for k in FIELDS)+' WHERE id=?',(*(data[k] for k in FIELDS),cid))
             if prepaid:
                 db.run("INSERT INTO budget_invites(cid,token) VALUES(?,?)",(cid,secrets.token_urlsafe(32)))
+                if budget.mode()=="live":
+                    db.run("INSERT INTO budget_live_accounts(cid) VALUES(?)",(cid,))
             if not new and (data["status"] != "active" or
                             old["contact_email"].strip().lower() != data["contact_email"].strip().lower()):
                 db.run("DELETE FROM portal_credentials WHERE cid=?", (cid,))
@@ -310,4 +314,4 @@ def register(app,d,current):
         from growth import summary as traffic
         published = db.run('''SELECT COUNT(*) AS n FROM landing_pages p JOIN contractors c
             ON c.id=p.contractor_id WHERE p.status='published' AND c.status='active' ''').fetchone()['n']
-        return jsonify(traffic=traffic(db,month),published=published,month=month,contractors=contractors,activity=activity,lead_count=db.run('SELECT COUNT(*) AS n FROM leads').fetchone()['n'])
+        return jsonify(budget_mode=budget.mode(),traffic=traffic(db,month),published=published,month=month,contractors=contractors,activity=activity,lead_count=db.run('SELECT COUNT(*) AS n FROM leads').fetchone()['n'])
