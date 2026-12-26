@@ -5,10 +5,13 @@ class BrandTests(unittest.TestCase):
 
     def test_brand(self):
         home = self.web.get('/').text
-        self.assertIn('<title>Khadija Roofing Marketplace', home)
+        self.assertIn('<title>OneCallOnePro Roofing Marketplace', home)
         self.assertIn('/roofing/test-roofing', home)
         schema = re.search(r'<script type="application/ld\+json">(.*?)</script>',home,re.S)
-        self.assertEqual(json.loads(schema[1])['name'],'Khadija Roofing Marketplace')
+        self.assertEqual(json.loads(schema[1])['name'],'OneCallOnePro')
+        self.assertIn('One Call. <em>The Right Pro.</em>',home)
+        self.assertIn('Find trusted local professionals.',home)
+        self.assertIn('Get quality leads. Grow your business.',self.web.get('/portal').text)
         self.assertIn('noindex',self.web.get('/find-roofers?zip=94550').text)
         self.assertIn('zip=94550',self.web.get('/areas/livermore').text)
         self.assertIn('id="compare"',self.web.get('/guides/roof-replacement').text)
