@@ -13,7 +13,7 @@
 <meta property="og:title" content="{{ title }}">
 <meta property="og:site_name" content="OneCallOnePro Roofing Marketplace">
 {% if public_root and not searched %}
-<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"OneCallOnePro","alternateName":"OneCallOnePro Roofing Marketplace","url":public_root ~ "/"}|tojson }}</script>
+<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"OneCallOnePro","alternateName":["One Call One Pro","OneCallOnePro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
 {% endif %}
 <meta name="description" content="Compare roofers{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
@@ -51,7 +51,7 @@ header .logo span{color:#aa431e}
 <div class="intro">
 <div class="pitch"><h1>One Call. <em>The Right Pro.</em></h1>
 <strong>Find trusted local professionals.</strong>
-<p>Compare local roofers and choose who to contact for a quote.</p>
+<p>{% if cities and not searched %}Compare roofers in {% for key,city in cities.items() %}{{ " and " if loop.last and not loop.first else (", " if not loop.first else "") }}<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}. Choose who to contact.{% else %}Compare local roofers and choose who to contact for a quote.{% endif %}</p>
 <form action="/find-roofers#results" id="search" aria-label="Find a roofer">
 <select name="service" aria-label="Roofing service" id="kind"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt or (not searched and opt==repair) %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select>
 <input id="zip" aria-label="ZIP code" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required placeholder="ZIP code" value="{{ zipcode }}">
@@ -108,7 +108,7 @@ header .logo span{color:#aa431e}
 </div></div>
 {% endif %}
 <div class="wrap">
-{% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers serving {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a></p>{% endfor %}
+{% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers in {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a></p>{% endfor %}
 {% if 'Roof Repair' in options %}<p><a href="/guides/roof-repair">Roof leaking? Prepare a repair request</a></p>{% endif %}
 <p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
@@ -130,7 +130,7 @@ header .logo span{color:#aa431e}
 <details><summary>Does submitting a request book a visit?</summary><p>No. Wait for confirmation from the roofing company before planning for a visit.</p></details>
 <details><summary>How should I choose a roofer?</summary><p>Ask for proof of insurance, check any required local licenses and compare written estimates. A directory listing does not certify qualifications.</p></details>
 </section>
-<footer><span>OneCallOnePro by Khadija Inc.</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
+<footer><span>OneCallOnePro (One Call One Pro) by Khadija Inc.</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
 </div>
 <script>
 document.querySelectorAll('[data-service]').forEach(link => link.addEventListener('click', () => {
