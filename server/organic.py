@@ -102,7 +102,7 @@ def manifest(db):
     urls.update(local_search.paths(local_search.markets(db)))
     # Include editorial changes as well as inventory updates in search notifications.
     for path in list(urls):
-        urls[path] = ["marketplace-20261218",urls[path]]
+        urls[path] = ["marketplace-20261226",urls[path]]
     urls["/"].append([(c["slug"],c["vid"],c["services"]) for c in acquisition.inventory(db)])
     for slug,page in pages.items():
         urls["/guides/"+slug] = [page["title"],page["intro"],page["compare"],page["areas"],

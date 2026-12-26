@@ -7,15 +7,16 @@
 {% if public_root %}<link rel="canonical" href="{{ public_root }}/">{% endif %}
 {% endif %}
 <link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Local roofing guides">
-{% set title = "OneCallOnePro Roofing Marketplace | Find a Roofer Near You" %}
-{% if not searched and cities %}{% set title = "OneCallOnePro Roofing Marketplace | Roofers in " ~ (cities.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
+{% set title = "One Call One Pro | Find a Roofer Near You" %}
+{% if not searched and cities %}{% set title = "One Call One Pro | Roofers in " ~ (cities.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
 <title>{{ title }}</title>
 <meta property="og:title" content="{{ title }}">
-<meta property="og:site_name" content="OneCallOnePro Roofing Marketplace">
-{% if public_root and not searched %}
-<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"OneCallOnePro","alternateName":["One Call One Pro","OneCallOnePro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
+<meta property="og:site_name" content="One Call One Pro">
+{% if public_root and not searched and request.path == '/' %}
+<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"One Call One Pro","alternateName":["OneCallOnePro","OneCallOnePro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
+<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"Organization","name":"One Call One Pro","alternateName":"OneCallOnePro","url":public_root ~ "/"}|tojson }}</script>
 {% endif %}
-<meta name="description" content="Compare roofers{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
+<meta name="description" content="One Call One Pro helps you compare roofers{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
 <style>
 *{box-sizing:border-box}body{margin:0;color:#113c36;font:17px/1.55 system-ui,sans-serif;background:#faf9f4}
@@ -50,7 +51,7 @@ header .logo span{color:#aa431e}
 {% set choices=[('Roof repair',repair),('Roof replacement',replacement),('Roof inspection',inspect)] %}
 <div class="intro">
 <div class="pitch"><h1>One Call. <em>The Right Pro.</em></h1>
-<strong>Find trusted local professionals.</strong>
+<strong>Find local roofing professionals with One Call One Pro.</strong>
 <p>{% if cities and not searched %}Compare roofers in {% for key,city in cities.items() %}{{ " and " if loop.last and not loop.first else (", " if not loop.first else "") }}<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}. Choose who to contact.{% else %}Compare local roofers and choose who to contact for a quote.{% endif %}</p>
 <form action="/find-roofers#results" id="search" aria-label="Find a roofer">
 <select name="service" aria-label="Roofing service" id="kind"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt or (not searched and opt==repair) %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select>
