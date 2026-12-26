@@ -178,7 +178,13 @@ portal.register(app,d,current,rate_limited,SECURE,hash_pw,check_pw,DUMMY)
 def headers(r):
     if r.status_code < 400:
         dispatch.wake(app,d)
-    r.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
+    cache = "no-store"
+    if request.endpoint == "static" and r.status_code in (200, 304):
+        if request.path == "/static/market-v1.webp":
+            cache = "public, max-age=31536000, immutable"
+        elif request.path in ("/static/market.css", "/static/market-design.png", "/static/roofers/moran.png", "/static/roofers/abrc.png"):
+            cache = "public, max-age=86400"
+    r.headers.update({"Cache-Control": cache, "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
                       "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP})
     return r
 

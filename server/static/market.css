@@ -3,7 +3,7 @@ header,.actions,header nav{display:flex;align-items:center;justify-content:space
 header{background:white;padding:0 3.6vw 0 5vw;height:6.9vw}
 header nav{margin-left:auto;gap:3.7vw;margin-right:4vw;font-size:1.42vw;font-weight:600}
 header a,.services a,.featured a,#coverage a{text-decoration:none}
-.logo,.house,.benefits,.services a:before,.example,.mini,#coverage:before{background-image:url(market-design.png);background-repeat:no-repeat;background-size:100vw auto}
+.logo,.house,.benefits,.services a:before,.example,.mini,#coverage:before{background-image:url(market-design.png);background-image:image-set(url(market-v1.webp) type("image/webp") 1x,url(market-design.png) type("image/png") 1x);background-repeat:no-repeat;background-size:100vw auto}
 .logo{width:15vw;height:6vw;background-position:-5vw -.3vw}
 .cta,button,.btn{background:#ac421e;color:white;border-radius:8px;font-weight:600}
 .cta{padding:1vw 2vw;font-size:1.45vw}

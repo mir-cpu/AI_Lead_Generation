@@ -3,6 +3,16 @@ import unittest, test_local_search, json, re
 class BrandTests(unittest.TestCase):
     setUp = test_local_search.LocalSearchTests.setUp
 
+    def test_asset_cache(self):
+        with self.web.get('/static/market-v1.webp') as image:
+            self.assertEqual(image.status_code,200)
+            self.assertIn("immutable",image.headers["Cache-Control"])
+            self.assertLess(len(image.data),350000)
+            self.assertEqual(image.data[8:12],b'WEBP')
+        for url in ('/admin','/login','/portal','/find-roofers?zip=94550'):
+            with self.web.get(url) as response:
+                self.assertEqual(response.headers["Cache-Control"],'no-store')
+
     def test_brand(self):
         home = self.web.get('/').text
         self.assertIn('<title>OneCallOnePro Roofing Marketplace', home)
