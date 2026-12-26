@@ -80,7 +80,7 @@ def init_landing_pages(db):
 
 
 def consent_text(company,share=True):
-    return f"I agree that Khadija and {company} may contact me about this request. I agree to receive a verification code by email. Phone verification is optional." + (" "+contractor_mail.NOTICE if share else "")
+    return f"I agree that Khadija and {company} may contact me about this request. I request a one-time verification code by SMS. Message and data rates may apply." + (" "+contractor_mail.NOTICE if share else "")
 
 
 def allow_quote(db):
@@ -558,7 +558,7 @@ def register_landing_pages(app, d, current):
         if status=="Qualified":
             if contact_check.pending(db,lead_id):
                 db.c.rollback()
-                return jsonify(error="Confirm email before qualifying this request."),409
+                return jsonify(error="Confirm mobile number before qualifying this request."),409
             if (contractor_mail.route(db,lead_id) is not None and
                     not contractor_mail.ready(db,lead_id)):
                 db.c.rollback()
@@ -601,7 +601,7 @@ def register_landing_pages(app, d, current):
         leads=[]
         for row in rows:
             item=lead_quality.review(row)
-            if item["mail_ok"] and item["contractor"] in ("Moran Roofing","A Better Roofing Company"):
+            if item["sms_ok"] and item["contractor"] in ("Moran Roofing","A Better Roofing Company"):
                 item["contractor_inbox"]=contractor_mail.route(d(),item["id"])
             leads.append(item)
         return jsonify(leads)

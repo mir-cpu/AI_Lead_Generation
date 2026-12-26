@@ -94,7 +94,7 @@ def review(row):
     flags=json.loads(fields.pop("flags"))
     words=set(re.findall(r"\w+",d["message"].lower()))
     points={
-        "Email confirmed":20 if d["mail_ok"] else 0,
+        "Mobile confirmed":20 if d["sms_ok"] else 0,
         "Covered ZIP and address supplied":20 if "Check street number" not in flags else 10,
         "Owner or representative declared":15 if info["relationship"] in OPTIONS["relationship"][:3] else 0,
         "Detailed project":0 if "Check project description" in flags else 15 if len(words)>=8 else 5,

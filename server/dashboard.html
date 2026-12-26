@@ -396,7 +396,7 @@ async function gmailPanel(box){
 }}
 
 const [leads,statuses,checks] = await Promise.all([api('/api/leads?offset='+offset), api('/api/leads/statuses'),api('/api/leads/verification')]);
-if (token===epoch && !checks.enabled) el('p','Email verification is paused. New requests require a confirmed email to qualify.',view,'error');
+if (token===epoch && !checks.enabled) el('p','Mobile verification is paused. New requests require a confirmed mobile number to qualify.',view,'error');
 if (token !== epoch) return;
 const pages = el('div','',view,'row');
 el('p', leads.length ? 'Requests '+(offset+1)+' to '+(offset+leads.length)+' · UTC · Filter this page' : 'No requests on this page.',pages,'muted');
@@ -463,11 +463,11 @@ for (const lead of leads) {
     }else el('p','Unscored · Earlier intake',card,'muted');
     if(lead.contractor_inbox)el('p','Live contractor email on qualification · '+lead.contractor_inbox,card,'pill');
     else if(lead.contractor_inbox==='')el('p','Delivery blocked: check the approved recipient.',card,'error');
-    else if(lead.mail_ok && ['Moran Roofing','A Better Roofing Company'].includes(lead.contractor))el('p','Demo or earlier request · No contractor email',card,'muted');
+    else if(lead.sms_ok && ['Moran Roofing','A Better Roofing Company'].includes(lead.contractor))el('p','Demo or earlier request · No contractor email',card,'muted');
     if(lead.verification_ref){
-        el('p','Email '+(lead.mail_ok?'confirmed':'pending')+' · Mobile '+(lead.sms_ok?'confirmed':'unverified (optional)'),card,'pill');
-        if(!lead.mail_ok){
-            el('p','Qualification blocked until email is confirmed. Only share the recovery link with this requester.',card,'muted');
+        el('p','Mobile '+(lead.sms_ok?'confirmed':'pending')+' · Email unverified',card,'pill');
+        if(!lead.sms_ok){
+            el('p','Qualification blocked until mobile is confirmed. Only share the recovery link with this requester.',card,'muted');
             button('Copy verification link',card,async()=>{await navigator.clipboard.writeText(location.origin+'/confirm-quote#'+lead.verification_ref)},'secondary');
         }
     }else el('p','Contact verification not recorded',card,'muted');
@@ -580,7 +580,7 @@ for (const lead of leads) {
     const select = el('select','',controls);
     select.setAttribute('aria-label','Status for '+lead.customer_name);
     for (const value of new Set([lead.status,...statuses])) el('option',value,select);
-    for(const option of select.options) if(option.value==='Budget hold'||(option.value==='Qualified'&&lead.verification_ref&&(!lead.mail_ok))) option.disabled=true;
+    for(const option of select.options) if(option.value==='Budget hold'||(option.value==='Qualified'&&lead.verification_ref&&(!lead.sms_ok))) option.disabled=true;
     select.value = lead.status;
     if(lead.reserved_cents) el('p',money(lead.reserved_cents)+' reserved at qualification',card,'muted');
     const feedback = el('p','',card,'muted');
@@ -628,7 +628,7 @@ if(name==='Dashboard'){
    const line=el('div','',panel,'row');
    el('strong',x.quality.score+'/100 · '+x.quality.band,line,'pill');
    el('span',x.customer_name+' · '+x.service+' · '+x.zip,line);
-   el('span',(x.mail_ok?'Email confirmed':'Email pending')+(x.quality.flags.length?' · '+x.quality.flags.length+' flags':''),line,'muted');
+   el('span',(x.sms_ok?'Mobile confirmed':'Mobile pending')+(x.quality.flags.length?' · '+x.quality.flags.length+' flags':''),line,'muted');
  }
 }
 const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Published pages',d.published],['Leads this month',d.activity.received],['Reserved this month',money(d.contractors.reduce((s,c)=>s+c.demo_used,0))],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));

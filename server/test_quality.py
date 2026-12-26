@@ -1,5 +1,6 @@
 import base64,io,unittest
 from PIL import Image
+from test_showcase import provider
 import test_delivery as td
 from unittest.mock import patch
 
@@ -14,7 +15,7 @@ class QualityTests(unittest.TestCase):
         return self.admin.get("/api/leads").json[0]
     @patch.dict("os.environ",QUOTE_CODE_SECRET="k"*40,QUOTE_CODE_DAILY_LIMIT="10")
     @patch("contact_check.enabled",return_value=True)
-    @patch("contact_check.notify")
+    @patch("contact_check.verify_request",side_effect=provider)
     def test_quality(self,send,ready):
         for k in ("street","property_city","relationship","property_type","contact_time","timeline"):
             self.assertEqual(self.post(**{k:""}).status_code,400)
@@ -32,7 +33,7 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(self.admin.post(path+"/review",headers=self.headers,json=dict(notes="Review later",reason="")).status_code,200)
         self.assertEqual(self.lead()["quality"]["notes"],"Review later")
         self.public.post("/quote-code",json=dict(ref=ref,action="start"))
-        self.public.post("/quote-code",json=dict(ref=ref,action="check",code=send.call_args.args[3]))
+        self.public.post("/quote-code",json=dict(ref=ref,action="check",code="777777"))
         self.assertEqual(self.lead()["quality"]["score"],100)
         self.assertEqual(self.post(message="asdf",street="391 Example St.").status_code,201)
         flags=self.lead()["quality"]["flags"]

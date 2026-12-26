@@ -90,13 +90,13 @@ class GmailTests(unittest.TestCase):
         def blocked():
             self.assertEqual(self.admin.patch(path,headers=self.headers,json=dict(previous="New",status="Qualified")).status_code,409)
         blocked()
-        self.assertEqual(check().json["channel"],"email")
-        msg=self.mail.pop()
-        self.assertEqual(msg["To"],data["email"])
-        self.assertTrue(check(re.search(r"[0-9]{6}",msg.get_content()).group()).json["done"])
+        from test_showcase import provider
+        verify.side_effect=provider
+        self.assertEqual(check().json["channel"],"sms")
+        self.assertFalse(self.mail)
+        self.assertTrue(check("777777").json["done"])
         self.assertTrue(check().json["done"])
-        self.assertFalse(self.admin.get("/api/leads").json[0]["sms_ok"])
-        verify.assert_not_called()
+        self.assertTrue(self.admin.get("/api/leads").json[0]["sms_ok"])
         self.assertEqual(self.qualify(path),"Qualified")
         self.drain()
         self.qualify(path,"Qualified")
@@ -266,9 +266,10 @@ class GmailTests(unittest.TestCase):
         path="/api/leads/"+lead["id"]
         ref=lead["verification_ref"]
         self.assertEqual(self.admin.patch(path,headers=self.headers,json=dict(previous="New",status="Qualified")).status_code,409)
-        with patch.dict(os.environ,KHADIJA_QUOTE_CODES="email",QUOTE_CODE_SECRET="z"*40):
-            self.assertEqual(self.public.post("/quote-code",json=dict(ref=ref,action="start")).json["channel"],"email")
-            code=re.search(r"[0-9]{6}",self.mail.pop().get_content()).group()
+        from test_showcase import provider
+        with patch("contact_check.enabled",return_value=True),patch("contact_check.verify_request",side_effect=provider):
+            self.assertEqual(self.public.post("/quote-code",json=dict(ref=ref,action="start")).json["channel"],"sms")
+            code="777777"
             self.assertTrue(self.public.post("/quote-code",json=dict(ref=ref,action="check",code=code)).json["done"])
         return path
 

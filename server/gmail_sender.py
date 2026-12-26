@@ -90,7 +90,7 @@ def send(config,recipient,message):
     if not address(recipient):
         raise ValueError("Invalid recipient")
     mail=EmailMessage(policy=SMTP)
-    mail["From"]="Khadija Roofing Marketplace <"+config["email"]+">"
+    mail["From"]="OneCallOnePro <"+config["email"]+">"
     mail["To"]=recipient
     mail["Subject"]=message["subject"]
     mail.set_content(message["body"])
@@ -103,13 +103,13 @@ def send(config,recipient,message):
 def message(demo,company,reference):
     if demo:
         return dict(subject="[Demo] Your roofing request was qualified",
-            body=f"This is a demonstration of Khadija Roofing Marketplace. Your sample request for {company} "
+            body=f"This is a demonstration of OneCallOnePro by Khadija Inc.. Your sample request for {company} "
                  "was marked qualified. No visit, contractor follow-up or payment has been arranged.\n\n"
                  f"Reference {reference}")
     return dict(subject="Your roofing request has been qualified",
-        body=f"Khadija reviewed and qualified your request for {company}. The contractor can follow up "
+        body=f"OneCallOnePro reviewed and qualified your request for {company}. The contractor can follow up "
              "using the contact details you provided. This email does not confirm an appointment.\n\n"
-             f"Reference {reference}\nKhadija Roofing Marketplace")
+             f"Reference {reference}\nOneCallOnePro by Khadija Inc.")
 
 
 ERRORS=(InvalidToken,KeyError,ValueError,TypeError,OSError,http.client.HTTPException)
@@ -184,7 +184,7 @@ def register(app,d,current):
             db.commit()
             try:
                 receipt=send(unseal(row),row["owner"],dict(subject="Khadija Gmail delivery check",
-                    body="This is a sender-only test from Khadija Roofing Marketplace. No homeowner or contractor was contacted."))
+                    body="This is a sender-only test from OneCallOnePro by Khadija Inc.. No homeowner or contractor was contacted."))
                 if not receipt:
                     raise ValueError()
             except ERRORS:

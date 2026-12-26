@@ -1,6 +1,5 @@
-"""Two independent, short-lived contact challenges. No provider traffic by default."""
+"""Phone-only quote verification with Twilio Verify. No provider traffic by default."""
 import hashlib
-import hmac
 import os
 import re
 import secrets
@@ -24,7 +23,7 @@ def begin(db,key):
 
 def pending(db,lid):
     return db.run("""SELECT 1 FROM contact_checks v JOIN quote_details q ON q.fingerprint=v.fingerprint
-        WHERE q.lead_id=? AND v.mail_ok=0""",(lid,)).fetchone()
+        WHERE q.lead_id=? AND v.sms_ok=0""",(lid,)).fetchone()
 
 def trial():
     return os.getenv("KHADIJA_QUOTE_CODES") == "verify-trial"
@@ -37,7 +36,7 @@ def trial_auth():
         raise ValueError("Invalid Verify key")
     return base64.b64encode(f"{key}:{secret}".encode()).decode()
 
-def verify_request(endpoint, fields):
+def verify_request(endpoint, fields, phone):
     import channels, http.client, json
     from urllib.parse import urlencode
     service=os.environ["TWILIO_VERIFY_SERVICE_SID"]
@@ -52,42 +51,19 @@ def verify_request(endpoint, fields):
         if res.status not in (200,201):
             raise ValueError("Verify unavailable")
         data=json.loads(res.read(8192))
-        if data.get("service_sid")!=service or data.get("to")!=os.environ["QUOTE_TEST_PHONE"]:
+        if data.get("service_sid")!=service or data.get("to")!=phone:
             raise ValueError("Unexpected verification")
         return data
     finally:
         conn.close()
 
 def enabled(db):
-    import gmail_sender
-    return (db.pg and os.getenv("KHADIJA_QUOTE_CODES") in ("verify-trial","approved","email")
-            and len(os.getenv("QUOTE_CODE_SECRET",""))>=32 and bool(gmail_sender.active(db)))
-
-def optional_sms(details):
-    if not trial():
-        return False
     try:
         trial_auth()
-        return bool(re.fullmatch("VA[0-9a-fA-F]{32}",os.environ["TWILIO_VERIFY_SERVICE_SID"])
-                    and os.getenv("QUOTE_CODE_DAILY_LIMIT")=="1"
-                    and details["email"].lower()==os.environ["QUOTE_TEST_EMAIL"].lower()
-                    and "+1"+re.sub("[^0-9]","",details["phone"])[-10:]==os.environ["QUOTE_TEST_PHONE"])
-    except (KeyError,ValueError):
+        return bool(db.pg and os.getenv("KHADIJA_QUOTE_CODES") in ("verify-trial","sms")
+                    and re.fullmatch("VA[0-9a-fA-F]{32}",os.environ["TWILIO_VERIFY_SERVICE_SID"]))
+    except (ValueError, KeyError):
         return False
-
-def sign(ref,channel,code):
-    return hmac.new(os.environ["QUOTE_CODE_SECRET"].encode(),
-                    f"{ref}:{channel}:{code}".encode(),"sha256").hexdigest()
-
-def notify(db,contact,channel,code,ref):
-    import channels,gmail_sender
-    if channel=="email":
-        cfg=gmail_sender.unseal(gmail_sender.connection(db))
-        db.commit()
-        gmail_sender.send(cfg,contact,dict(subject="Confirm your Khadija roofing request",
-            body=f"Your email code is {code}. It expires in 10 minutes. Enter it only on the Khadija verification page. If you did not request a quote, ignore this email."))
-    else:
-        channels.sms(contact,f"Khadija roofing request: your phone code is {code}. Expires in 10 minutes. Do not share this code.")
 
 def register(app,d):
     app.jinja_env.globals["quote_codes_ready"]=lambda: bool(enabled(d()))
@@ -120,48 +96,42 @@ def register(app,d):
             if not waiting or not waiting["details"]:
                 return jsonify(error="Please reload the page."),409
             details=json.loads(waiting["details"])
-        offer=not row["sms_ok"] and optional_sms(details)
+        if row["sms_ok"]:
+            return jsonify(done=True,sms_ok=True)
+        digits=re.sub(r"[ ().+-]", "", details["phone"])
+        if not re.fullmatch("1?[0-9]{10}", digits):
+            return jsonify(error="Use a US mobile number."),400
+        contact="+1"+digits[-10:]
+        if trial() and contact!=os.getenv("QUOTE_TEST_PHONE"):
+            return jsonify(error="Public mobile verification is paused."),503
         action=body.get("action")
-        if row["mail_ok"] and (not offer or action not in ("request_sms","check_sms")):
-            return jsonify(done=True,sms_ok=bool(row["sms_ok"]),optional_sms=offer)
-        if not row["mail_ok"] and action in ("request_sms","check_sms"):
-            return jsonify(error="Confirm your email first."),409
-        channel="sms" if row["mail_ok"] else "email"
-        if action=="request_sms":
-            action="start"
-        if action in ("check","check_sms"):
+        channel="sms"
+        active=bool(re.fullmatch("VE[0-9a-fA-F]{32}",row["digest"]))
+        if action=="check":
             code=body.get("code","")
-            if not isinstance(code,str) or not re.fullmatch("[0-9]{6}",code) or row["attempts"]>=5 or row["expires"]<=now:
+            if not active or not isinstance(code,str) or not re.fullmatch("[0-9]{6}",code) or row["attempts"]>=5 or row["expires"]<=now:
                 return jsonify(error="Enter six digits or request a fresh code if expired or locked."),400
-            if row["digest"].startswith("VE"):
-                if channel!="sms" or not trial():
-                    return jsonify(error="Verification paused."),503
-                try:
-                    result=verify_request("VerificationCheck",{"VerificationSid":row["digest"],"Code":code})
-                    valid=result.get("sid")==row["digest"] and result.get("status")=="approved"
-                except Exception:
-                    return jsonify(error="Cannot confirm this code right now."),503
-            else:
-                valid=hmac.compare_digest(row["digest"],sign(ref,channel,code))
-            if not valid:
+            try:
+                result=verify_request("VerificationCheck",{"VerificationSid":row["digest"],"Code":code},contact)
+            except Exception:
+                return jsonify(error="Cannot confirm this code. Retry or request a new code."),503
+            if result.get("sid")!=row["digest"] or result.get("status")!="approved":
                 db.run("UPDATE contact_checks SET attempts=attempts+1 WHERE ref=?",(ref,))
                 db.commit()
                 return jsonify(error="Incorrect code. Five failed attempts lock this code."),400
-            col="mail_ok" if channel=="email" else "sms_ok"
-            db.run(f"UPDATE contact_checks SET {col}=1,digest='',sent=0,expires=0 WHERE ref=?",(ref,))
+            db.run("UPDATE contact_checks SET sms_ok=1,digest='',sent=0,expires=0 WHERE ref=?",(ref,))
             db.commit()
-            return jsonify(done=True,sms_ok=channel=="sms",optional_sms=channel=="email" and offer)
+            return jsonify(done=True,sms_ok=True)
         if action not in ("start","resend"):
             return jsonify(error="Invalid action."),400
-        if action=="start" and row["expires"]>now and row["attempts"]<5:
+        if active and action=="start" and row["expires"]>now and row["attempts"]<5:
             return jsonify(channel=channel)
         if row["sent"]+60>now:
             return jsonify(error="Wait a minute before requesting another code."),429
-        contact=details["email"].lower() if channel=="email" else "+1"+re.sub("[^0-9]","",details["phone"])[-10:]
         try:
-            limit=1 if channel=="sms" else int(os.getenv("QUOTE_EMAIL_DAILY_LIMIT","50"))
+            limit=1 if trial() else min(25,int(os.getenv("QUOTE_CODE_DAILY_LIMIT","25")))
         except ValueError:
-            limit=0
+            return jsonify(error="Mobile verification is paused."),503
         for scope,maximum in (("global",limit),(contact,3),("ip:"+str(request.remote_addr),10)):
             bucket=hashlib.sha256(f"verify:{channel}:{scope}:{int(now//86400)}".encode()).hexdigest()
             hits=db.run("""INSERT INTO quote_throttle(bucket,expires,hits) VALUES(?,?,1)
@@ -170,20 +140,16 @@ def register(app,d):
             if hits>maximum:
                 db.c.rollback()
                 return jsonify(error="Verification sending limit reached. Try again tomorrow."),429
-        code=f"{secrets.randbelow(1000000):06d}"
-        remote=channel=="sms"
-        digest=secrets.token_hex(32) if remote else sign(ref,channel,code)
+        # Commit the atomic quota reservations before contacting the provider.
+        digest=secrets.token_hex(32)
         db.run("UPDATE contact_checks SET digest=?,expires=?,sent=?,attempts=0 WHERE ref=?",(digest,now+600,now,ref))
         db.commit()
         try:
-            if remote:
-                data=verify_request("Verifications",{"To":contact,"Channel":"sms"})
-                if data.get("status")!="pending" or not re.fullmatch("VE[0-9a-fA-F]{32}",data["sid"]):
-                    raise ValueError()
-                db.run("UPDATE contact_checks SET digest=? WHERE ref=? AND digest=?",(data["sid"],ref,digest))
-                db.commit()
-            else:
-                notify(db,contact,channel,code,ref)
+            data=verify_request("Verifications",{"To":contact,"Channel":"sms"},contact)
+            if data.get("status")!="pending" or not re.fullmatch("VE[0-9a-fA-F]{32}",data["sid"]):
+                raise ValueError()
+            db.run("UPDATE contact_checks SET digest=? WHERE ref=? AND digest=?",(data["sid"],ref,digest))
+            db.commit()
         except Exception:
             db.c.rollback()
             db.run("UPDATE contact_checks SET digest='',expires=0 WHERE ref=? AND digest=?",(ref,digest))

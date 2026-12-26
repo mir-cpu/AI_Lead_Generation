@@ -10,7 +10,7 @@ MATCH_NOTICE=NOTICE.replace("this contractor","one matched contractor")
 
 def route(db,lid):
     row=db.run("""SELECT c.id,c.slug,c.name,c.license,c.notification_emails,o.recipients,o.company,
-         p.wording,l.customer_name,q.message,q.email,v.mail_ok
+         p.wording,l.customer_name,q.message,q.email,v.sms_ok
          FROM leads l JOIN contractors c ON c.id=l.contractor_id
          JOIN quote_permissions p ON p.lead_id=l.id JOIN quote_details q ON q.lead_id=l.id
          JOIN contact_checks v ON v.fingerprint=q.fingerprint
@@ -30,7 +30,7 @@ def route(db,lid):
                  row["customer_name"]+" "+row["message"],re.I) or re.search(r"\btest\b",row["customer_name"],re.I):
         return None
     address=profile["contact_email"]
-    if not row["mail_ok"] or row["company"]!=row["name"] or row["recipients"]!=address or row["notification_emails"]!=address:
+    if not row["sms_ok"] or row["company"]!=row["name"] or row["recipients"]!=address or row["notification_emails"]!=address:
         return ""
     return address
 
