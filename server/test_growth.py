@@ -51,10 +51,16 @@ class GrowthTests(unittest.TestCase):
 
     def test_render_origin(self):
         from marketplace_launch import HOST
-        with patch.dict("os.environ",{"KHADIJA_PUBLIC_ORIGIN":"","RENDER_EXTERNAL_HOSTNAME":HOST}):
+        with patch("market_signals.wake"), patch.dict("os.environ",{"KHADIJA_PUBLIC_ORIGIN":"","RENDER_EXTERNAL_HOSTNAME":HOST}):
             url=self.page["public_url"]
             html=self.public.get(url+"?utm_medium=organic").text
-            self.assertIn('rel="canonical" href="https://'+HOST+url+'"',html)
+            base="https://onecallonepro.com"
+            self.assertIn('rel="canonical" href="'+base+url+'"',html)
+            with patch("organic.threading.Thread"):
+                for path in ("/sitemap.xml","/robots.txt","/roofing-feed.xml","/guides/","/areas/","/"):
+                    response=self.public.get(path,base_url=base)
+                    self.assertEqual(response.status_code,200)
+                    self.assertIn(base+"/",response.text)
             self.assertIn('content="index,follow"',html)
             self.assertIn('RoofingContractor',html)
             self.assertNotIn('noindex',html)

@@ -18,8 +18,13 @@ import growth
 from marketplace_launch import HOST
 
 
+# Keep provider callbacks and admin sessions on their registered host.
+PUBLIC_HOST = "onecallonepro.com"
+
 def origin():
-    return growth.public_origin() or ("https://"+HOST if os.getenv("RENDER_EXTERNAL_HOSTNAME")==HOST else "")
+    if os.getenv("RENDER_EXTERNAL_HOSTNAME")==HOST:
+        return "https://"+PUBLIC_HOST
+    return growth.public_origin()
 
 
 # Stable editorial topics, independent of contractor identity or location.
@@ -105,12 +110,12 @@ def manifest(db):
         if slug in ("roof-repair","roof-replacement"): urls["/guides/"+slug].append("comparison-20261218")
     for c in acquisition.inventory(db):
         urls["/roofing/"+c["slug"]] = c["vid"]
-    return {path:hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()
+    return {path:hashlib.sha256(json.dumps([PUBLIC_HOST,value],sort_keys=True).encode()).hexdigest()
             for path,value in urls.items()}
 
 
 def send(key, paths):
-    payload = dict(host=HOST,key=key,urlList=["https://"+HOST+p for p in paths])
+    payload = dict(host=PUBLIC_HOST,key=key,urlList=["https://"+PUBLIC_HOST+p for p in paths])
     req = Request("https://api.indexnow.org/indexnow",data=json.dumps(payload).encode(),
                   headers={"Content-Type":"application/json"})
     with urlopen(req,timeout=6) as response:
@@ -225,7 +230,7 @@ def register(app,d):
             abort(404)
         root = ET.Element("rss",version="2.0")
         channel = ET.SubElement(root,"channel")
-        ET.SubElement(channel,"title").text = "Khadija roofing guides"
+        ET.SubElement(channel,"title").text = "OneCallOnePro roofing guides"
         ET.SubElement(channel,"link").text = base+"/guides/"
         ET.SubElement(channel,"description").text = "Roofing estimates and local coverage"
         def item(title,link,summary):
@@ -254,7 +259,7 @@ def register(app,d):
         nonlocal next_check
         if (request.method=="GET" and response.status_code==200 and
                 (request.path.startswith(("/guides/","/areas/")) or request.path in ("/","/api/acquisition","/admin","/sitemap.xml","/find-roofers","/roofing-feed.xml"))
-                and os.getenv("RENDER_EXTERNAL_HOSTNAME")==HOST and origin()=="https://"+HOST
+                and os.getenv("RENDER_EXTERNAL_HOSTNAME")==HOST and origin()=="https://"+PUBLIC_HOST
                 and time.monotonic() >= next_check):
             next_check = time.monotonic()+60
             threading.Thread(target=background,daemon=True).start()
