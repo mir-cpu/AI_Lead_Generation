@@ -39,7 +39,8 @@ header .logo{background:none;display:flex;align-items:center;width:auto;font:700
 header .logo span{color:#aa431e}
 .pitch h1{font-size:6.55vw}
 @media(max-width:800px){header .logo{font-size:min(6.8vw,32px)}.pitch h1{font-size:12.7vw}}
-</style></head><body>
+</style>{% if request.host == 'onecallonepro.com' and request.path == '/' and not searched %}<meta name="google-site-verification" content="gRuah2L86YCild0Mb871LlhHBZ41hRUrNLyvwYeLYYM" />{% endif %}
+</head><body>
 <header><a class="logo" href="/" aria-label="OneCallOnePro Roofing Marketplace">OneCall<span>OnePro</span></a>
 <nav aria-label="Main"><a href="#steps">How it works</a><a href="/#coverage">Service areas</a><a href="/guides/">Roofing guides</a><a href="/portal">For contractors</a></nav>
 <a class="cta" href="#zip">Find roofers</a></header>
