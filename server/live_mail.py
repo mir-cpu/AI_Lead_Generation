@@ -143,7 +143,7 @@ def deliver(db,lid,kind,actor,preview,approval=None,gmail=None):
             return jsonify(error="Automatic delivery only."),403
         if kind=="Contractor":
             if (not contractor_mail.ready(db,lid) or recipients!=[contractor_mail.route(db,lid)]
-                    or gmail["email"]!=contractor_mail.SENDER):
+                    or gmail["email"] not in contractor_mail.SENDERS):
                 return jsonify(error="No approved contractor destination."),403
         else:
             mail=gmail_sender.message(demo_lead(db,lid) and not contractor_mail.route(db,lid),row["company"],lid)

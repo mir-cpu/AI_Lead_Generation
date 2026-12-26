@@ -152,6 +152,30 @@ class GmailTests(unittest.TestCase):
         self.assertEqual(self.action("selfcheck").status_code,429)
         self.assertEqual(self.admin.get("/api/gmail").json["mode"],"active")
 
+    def test_brand_switch(self):
+        import contractor_mail as cm
+        self.sender=cm.SENDER
+        self.connect()
+        def switch(identity):
+            r=self.action("brand")
+            state=parse_qs(urlparse(r.json["url"]).query)["state"][0]
+            with patch.object(self,"sender",identity):
+                return self.admin.post(gm.CALLBACK,data=dict(state=state,code="temporary")).location
+        self.assertIn("failed",switch("other@gmail.com"))
+        self.assertFalse(self.mail)
+        with patch("gmail_sender.send",side_effect=TimeoutError()):
+            self.assertIn("failed",switch(cm.BRAND_SENDER))
+        self.assertEqual(self.admin.get("/api/gmail").json["sender"],cm.SENDER)
+        self.assertIn("renewed",switch(cm.BRAND_SENDER))
+        self.assertEqual(self.admin.get("/api/gmail").json["sender"],cm.BRAND_SENDER)
+        self.assertEqual([str(m["To"]) for m in self.mail],[cm.SENDER]*2)
+        self.assertTrue(all(cm.BRAND_SENDER in str(m["From"]) for m in self.mail))
+
+    def test_new_sender_delivery(self):
+        import contractor_mail as cm
+        with patch.object(cm,"SENDER",cm.BRAND_SENDER):
+            self.test_listing_delivery()
+
     def test_renew(self):
         self.connect()
         for wrong in (True,False):
@@ -313,3 +337,22 @@ class GmailTests(unittest.TestCase):
         self.drain()
         self.assertFalse(self.mail)
         self.assertEqual(self.admin.get(path+"/drafts").json["automation"]["contractor_gmail"],"Skipped")
+
+class MailboxHeaderTests(unittest.TestCase):
+    @patch("gmail_sender.exchange",return_value={"access_token":"mock"})
+    @patch("gmail_sender.google",return_value={"id":"mock"})
+    def test_domain_headers(self,google,exchange):
+        client="rooferskhadija@gmail.com"
+        mailbox="hello@onecallonepro.com"
+        other="other@example.test"
+        for mode,account,sender,reply in [
+            ("",client,client,None),("reply",client,client,mailbox),
+            ("verified-alias",client,mailbox,mailbox),
+            ("verified-alias",other,other,None),("unknown",client,client,None)]:
+            with patch.dict(os.environ,ONECALL_MAILBOX_MODE=mode):
+                gm.send(dict(email=account,refresh="mock"),"recipient@example.com",
+                        dict(subject="Mailbox test",body="No external delivery."))
+            raw=json.loads(google.call_args.args[2])["raw"]
+            msg=BytesParser(policy=policy.default).parsebytes(base64.urlsafe_b64decode(raw))
+            self.assertEqual(msg["From"].addresses[0].addr_spec,sender)
+            self.assertEqual(msg["Reply-To"].addresses[0].addr_spec if msg["Reply-To"] else None,reply)

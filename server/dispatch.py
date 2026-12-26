@@ -65,7 +65,7 @@ def target(db,lid,kind):
     elif kind=="contractor_gmail":
         if not contractor_mail.ready(db,lid):
             return None
-        dest=[contractor_mail.SENDER,contractor_mail.route(db,lid)]
+        dest=[gmail_sender.active(db),contractor_mail.route(db,lid)]
     elif demo_lead(db,lid):
         return None
     elif kind=="homeowner":

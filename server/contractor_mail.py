@@ -4,6 +4,8 @@ import os
 from marketplace_launch import PROFILES, company_id
 
 SENDER="rooferskhadija@gmail.com"
+BRAND_SENDER="onecallonepro@gmail.com"
+SENDERS=(SENDER,BRAND_SENDER)
 APPROVED={"moran","abrc"}
 NOTICE="I authorize Khadija to email my name, phone, email, ZIP code and project description to this contractor for quote follow-up."
 MATCH_NOTICE=NOTICE.replace("this contractor","one matched contractor")
@@ -36,5 +38,5 @@ def route(db,lid):
 
 def ready(db,lid):
     import gmail_sender
-    return bool(db.pg and route(db,lid) and gmail_sender.active(db)==SENDER
+    return bool(db.pg and route(db,lid) and gmail_sender.active(db) in SENDERS
                 and os.getenv("KHADIJA_PAUSE_CONTRACTOR_GMAIL")!="1")

@@ -90,7 +90,15 @@ def send(config,recipient,message):
     if not address(recipient):
         raise ValueError("Invalid recipient")
     mail=EmailMessage(policy=SMTP)
-    mail["From"]="OneCallOnePro <"+config["email"]+">"
+    # Enable only after confirming inbound routing and, for From, Gmail send-as.
+    mode=os.getenv("ONECALL_MAILBOX_MODE","")
+    mailbox="hello@onecallonepro.com"
+    sender=config["email"]
+    if sender=="rooferskhadija@gmail.com" and mode in ("reply","verified-alias"):
+        mail["Reply-To"]="OneCallOnePro <"+mailbox+">"
+        if mode=="verified-alias":
+            sender=mailbox
+    mail["From"]="OneCallOnePro <"+sender+">"
     mail["To"]=recipient
     mail["Subject"]=message["subject"]
     mail.set_content(message["body"])
@@ -142,17 +150,20 @@ def register(app,d,current):
             db.run("DELETE FROM gmail_authorization")
             db.commit()
             return jsonify(ok=True)
-        if action in ("connect","renew"):
+        if action in ("connect","renew","brand"):
             client=body.get("id")
             secret=body.get("secret")
             renewal={}
-            if action=="renew":
+            if action in ("renew","brand"):
+                import contractor_mail
+                if action=="brand" and (not row or row["owner"]!=contractor_mail.SENDER):
+                    return jsonify(error="Unexpected current sender."),409
                 if not row or row["mode"]!="active" or body.get("sender")!=row["owner"]:
                     return jsonify(error="Refresh the sender settings."),409
                 try:
                     config=unseal(row)
                     client,secret=config["id"],config["secret"]
-                    renewal=dict(owner=row["owner"],version=hashlib.sha256(row["encrypted"].encode()).hexdigest())
+                    renewal=dict(brand=action=="brand",owner=row["owner"],version=hashlib.sha256(row["encrypted"].encode()).hexdigest())
                 except ERRORS:
                     return jsonify(error="Check sender settings."),503
             elif row and row["mode"]=="active":
@@ -243,6 +254,7 @@ def register(app,d,current):
             return redirect("/admin?gmail=failed",303)
         try:
             client=unseal(pending)
+            brand=client.pop("brand",False)
             owner=client.pop("owner",None)
             version=client.pop("version",None)
             result=exchange(client,code=request.form["code"],redirect_uri=callback(),
@@ -257,7 +269,9 @@ def register(app,d,current):
             if not client["refresh"]:
                 raise ValueError()
             if owner:
-                if email!=owner or result.get("refresh_token_expires_in"):
+                import contractor_mail
+                expected=contractor_mail.BRAND_SENDER if brand else owner
+                if email!=expected or result.get("refresh_token_expires_in"):
                     raise ValueError()
                 check=exchange(client,grant_type="refresh_token",refresh_token=client["refresh"])
                 if SCOPE not in check["scope"].split() or not check["access_token"]:
@@ -269,8 +283,20 @@ def register(app,d,current):
             old=connection(db,True)
             if not old or old["mode"]!="active" or old["owner"]!=owner or hashlib.sha256(old["encrypted"].encode()).hexdigest()!=version:
                 return redirect("/admin?gmail=failed",303)
-            db.run("UPDATE gmail_authorization SET encrypted=? WHERE slot='sender'",(encrypted,))
-            db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),admin["email"],"gmail_renewed",request.remote_addr))
+            if brand:
+                if owner!=contractor_mail.SENDER:
+                    return redirect("/admin?gmail=failed",303)
+                try:
+                    for sample in (message(False,"Example Roofing","TEST-OC-HOME"),
+                                   dict(subject="New roofing quote request",body="Reference TEST-OC-PRO\nRoof Repair in 94550\nFictional homeowner\n408-555-0100\nexample@example.com\n\nTest roof repair only.")):
+                        if not send(client,owner,dict(subject="[Test only] "+sample["subject"],
+                                body="Fictional delivery check. No contact or action required.\n\n"+sample["body"])):
+                            raise ValueError()
+                except ERRORS:
+                    db.c.rollback()
+                    return redirect("/admin?gmail=failed",303)
+            db.run("UPDATE gmail_authorization SET encrypted=?,owner=? WHERE slot='sender'",(encrypted,email))
+            db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),admin["email"],"gmail_sender_changed" if brand else "gmail_renewed",request.remote_addr))
             db.commit()
             return redirect("/admin?gmail=renewed",303)
         db.run("""INSERT INTO gmail_authorization VALUES('sender',?,?,0,'connected')
