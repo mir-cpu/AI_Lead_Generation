@@ -1,12 +1,13 @@
 # Render Blueprint: one web service + one Postgres database (both on the free plan; see limits in the README notes)
 databases:
   - name: khadija-db
-    plan: free
+    plan: 0.1c-256mb
+    diskSizeGB: 1
 services:
   - type: web
     name: khadija-admin
     runtime: python
-    plan: free
+    plan: 0.5c-512mb
     buildCommand: pip install -r server/requirements.txt
     startCommand: gunicorn --chdir server --workers 1 --timeout 30 app:app
     healthCheckPath: /healthz
