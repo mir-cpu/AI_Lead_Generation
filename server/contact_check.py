@@ -107,6 +107,8 @@ def register(app,d):
         action=body.get("action")
         channel="sms"
         active=bool(re.fullmatch("VE[0-9a-fA-F]{32}",row["digest"]))
+        if action=="status":
+            return jsonify(done=False,waiting=active and row["attempts"]<5 and row["expires"]>now,channel="sms")
         if action=="check":
             code=body.get("code","")
             if not active or not isinstance(code,str) or not re.fullmatch("[0-9]{6}",code) or row["attempts"]>=5 or row["expires"]<=now:

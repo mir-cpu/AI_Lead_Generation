@@ -5,7 +5,7 @@
 <p>Confirm your mobile number to submit your request for review. No email code is needed. No appointment is confirmed.</p>
 <p id="note" role="status">Message and data rates may apply.</p>
 <form hidden><label>Six-digit code<br><input autocomplete="one-time-code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label><button>Confirm</button></form>
-<button id="sms">Text me a code</button><button id="retry" hidden>Resend code</button></main>
+<button hidden id="sms">Text me a code</button><button id="retry" hidden>Resend code</button></main>
 <script>
 const ref=location.hash.slice(1),form=document.querySelector('form'),code=form.querySelector('input'),note=document.getElementById('note'),retry=document.getElementById('retry');
 const sms=document.getElementById('sms');
@@ -20,10 +20,11 @@ async function run(action){
         if(!r.ok){note.textContent=result.error;retry.hidden=false;return}
         if(result.done){note.textContent='Mobile number confirmed.'+' Your request is ready for review. You can close this page.';form.hidden=true;return}
         
+        if(action==='status'&&!result.waiting){sms.hidden=false;return}
         note.textContent='Enter the code sent by '+result.channel.toUpperCase()+'. It expires in 10 minutes.';
         form.hidden=false;retry.hidden=false;code.focus()
     }catch{note.textContent='Connection interrupted. Reload this page to resume.'}
     finally{form.querySelector('button').disabled=false}
 }
-form.onsubmit=e=>{e.preventDefault();run('check')};retry.onclick=()=>run('resend')
+form.onsubmit=e=>{e.preventDefault();run('check')};retry.onclick=()=>run('resend');run('status')
 </script></html>

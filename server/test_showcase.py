@@ -94,6 +94,8 @@ class ShowcaseTests(unittest.TestCase):
             self.assertEqual(challenge().status_code,503)
             notify.assert_not_called()
         with patch('contact_check.enabled',return_value=True):
+            self.assertFalse(challenge('status').json['waiting'])
+            notify.assert_not_called()
             channel='sms'
             self.assertEqual(challenge().json['channel'],channel)
             self.assertEqual(challenge('resend').status_code,429)
@@ -101,6 +103,7 @@ class ShowcaseTests(unittest.TestCase):
             self.assertEqual(challenge('check','000001' if code=='000000' else '000000').status_code,400)
             self.assertEqual(qualify().status_code,409)
             self.assertTrue(challenge('check',code).json['done'])
+            self.assertTrue(challenge('status').json['done'])
             self.assertEqual(qualify().status_code,200)
             self.assertEqual(notify.call_count,3)
 
