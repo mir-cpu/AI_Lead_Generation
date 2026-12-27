@@ -99,7 +99,12 @@ def send(config,recipient,message):
         if mode=="verified-alias":
             sender=mailbox
     mail["From"]="OneCallOnePro <"+sender+">"
+    if sender=="onecallonepro@gmail.com":
+        mail["Reply-To"]=mail["From"]
     mail["To"]=recipient
+    from email.utils import formatdate, make_msgid
+    mail["Date"]=formatdate(localtime=False)
+    mail["Message-ID"]=make_msgid(domain="onecallonepro.com")
     mail["Subject"]=message["subject"]
     mail.set_content(message["body"])
     raw=base64.urlsafe_b64encode(mail.as_bytes()).decode()
@@ -114,7 +119,7 @@ def message(demo,company,reference):
             body=f"This is a demonstration of OneCallOnePro by Khadija Inc.. Your sample request for {company} "
                  "was marked qualified. No visit, contractor follow-up or payment has been arranged.\n\n"
                  f"Reference {reference}")
-    return dict(subject="Your roofing request has been qualified",
+    return dict(subject="OneCallOnePro reviewed your roofing request",
         body=f"OneCallOnePro reviewed and qualified your request for {company}. The contractor can follow up "
              "using the contact details you provided. This email does not confirm an appointment.\n\n"
              f"Reference {reference}\nOneCallOnePro by Khadija Inc.")
@@ -188,6 +193,16 @@ def register(app,d,current):
                 code_challenge=challenge,code_challenge_method="S256")))
         if not row or body.get("sender")!=row["owner"]:
             return jsonify(error="Refresh the sender settings."),409
+        if action=="rehearse" and row["mode"]=="active" and row["owner"]=="onecallonepro@gmail.com":
+            import mail_rehearsal
+            if db.run("SELECT 1 FROM audit WHERE event='gmail_rehearsal' AND ts>?",(time.time()-3600,)).fetchone():
+                return jsonify(error="Check the inbox. Limit one practice run per hour."),429
+            db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),admin["email"],"gmail_rehearsal",request.remote_addr))
+            db.commit()
+            try:
+                return jsonify(ok=True,reference=mail_rehearsal.run(db))
+            except ERRORS:
+                return jsonify(error="Practice incomplete. Check both messages before retrying."),502
         if action=="selfcheck" and row["mode"]=="active":
             if db.run("SELECT 1 FROM audit WHERE event='gmail_selfcheck' AND ts>?",(time.time()-300,)).fetchone():
                 return jsonify(error="Wait five minutes before another check."),429

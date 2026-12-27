@@ -31,7 +31,8 @@ def route(db,lid):
     if re.search(r"\b(demo|fictional|sample test|test lead|test quote|test only|do not contact|no contact)\b",
                  row["customer_name"]+" "+row["message"],re.I) or re.search(r"\btest\b",row["customer_name"],re.I):
         return None
-    address=profile["contact_email"]
+    from mail_rehearsal import Rehearsal
+    address=BRAND_SENDER if isinstance(db,Rehearsal) else profile["contact_email"]
     if not row["sms_ok"] or row["company"]!=row["name"] or row["recipients"]!=address or row["notification_emails"]!=address:
         return ""
     return address

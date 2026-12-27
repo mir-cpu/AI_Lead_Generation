@@ -334,7 +334,7 @@ async function gmailPanel(box){
  const b=el('button',label,pane);b.type='button';
  b.onclick=async()=>{
  if(!confirm(ask))return;b.disabled=true;
- try{const reply=await api('/api/gmail','POST',{action:verb,sender:g.sender});if(verb==='renew'||verb==='brand'){location.assign(reply.url);return}history.replaceState(null,'','/admin?gmail=settings');await gmailPanel(box)}
+ try{const reply=await api('/api/gmail','POST',{action:verb,sender:g.sender});if(verb==='rehearse'){note.textContent='Both practice messages accepted by Gmail. Check inbox and spam for '+reply.reference;return}if(verb==='renew'||verb==='brand'){location.assign(reply.url);return}history.replaceState(null,'','/admin?gmail=settings');await gmailPanel(box)}
  catch(e){note.textContent=e.message;b.disabled=false}
  };
  }
@@ -343,6 +343,7 @@ async function gmailPanel(box){
  if(location.search.includes('gmail=renewed'))note.textContent='Gmail access renewed and checked.';
  if(g.mode==='active'&&g.sender==='rooferskhadija@gmail.com')action('Connect OneCallOnePro Gmail','brand','Authorize onecallonepro@gmail.com. Send two fictional checks to rooferskhadija@gmail.com and switch only if Gmail accepts both. Avoid qualifying leads during this step.');
  if(g.mode==='active')action('Renew Gmail access','renew','Continue with '+g.sender+' in Google. The current connection stays active during renewal.');
+ if(g.mode==='active'&&g.sender==='onecallonepro@gmail.com')action('Practice lead qualification','rehearse','Qualify a fictional request in temporary tables and send both notices only to onecallonepro@gmail.com? No real budget, SMS or contractor contact.');
  if(g.mode==='active')action('Test active sender','selfcheck','Send one delivery check only to '+g.sender+'?');
  if(g.mode==='active')action('Pause Gmail','pause','Pause automatic Gmail confirmations?');
  if(g.sender)action('Remove Gmail connection','disconnect','Remove stored Gmail authorization? You can also revoke access in Google Account settings.');

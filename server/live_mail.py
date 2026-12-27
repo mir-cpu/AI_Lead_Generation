@@ -145,8 +145,18 @@ def deliver(db,lid,kind,actor,preview,approval=None,gmail=None):
             if (not contractor_mail.ready(db,lid) or recipients!=[contractor_mail.route(db,lid)]
                     or gmail["email"] not in contractor_mail.SENDERS):
                 return jsonify(error="No approved contractor destination."),403
+            mail=dict(subject="OneCallOnePro roofing request for "+row["company"],
+                      body="Hello "+row["company"]+" team,\n\nA homeowner requested a quote from your team through OneCallOnePro. "
+                           "Please use the contact details below for this request only.\n\n"+mail["body"]+
+                           "\n\nFor help with this referral, reply to OneCallOnePro.")
         else:
             mail=gmail_sender.message(demo_lead(db,lid) and not contractor_mail.route(db,lid),row["company"],lid)
+    from mail_rehearsal import Rehearsal
+    if isinstance(db,Rehearsal):
+        if not gmail or recipients!=[contractor_mail.BRAND_SENDER] or gmail["email"]!=recipients[0] or not lid.startswith("QA-"):
+            raise ValueError("Rehearsal restricted to brand inbox")
+        mail=dict(subject=mail["subject"]+" (practice "+lid+")",
+                  body="OneCallOnePro staff practice. All details are fictional. No action is needed.\n\n"+mail["body"])
     payload=json.dumps({"from":gmail["email"] if gmail else os.environ["KHADIJA_FROM_EMAIL"],"to":recipients,
                        "subject":mail["subject"],"text":mail["body"]},sort_keys=True)
     digest=hashlib.sha256(payload.encode()).hexdigest()

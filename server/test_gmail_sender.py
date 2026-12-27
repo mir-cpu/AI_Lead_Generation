@@ -143,7 +143,22 @@ class GmailTests(unittest.TestCase):
             self.assertIn('href="'+path+'"',home.text)
             page=self.public.get(path)
             self.assertEqual(page.status_code,200)
-            self.assertIn("rooferskhadija@gmail.com",page.text)
+            self.assertIn("onecallonepro@gmail.com",page.text)
+
+    def test_rehearsal(self):
+        self.sender="onecallonepro@gmail.com"
+        self.connect()
+        before=self.admin.get("/api/leads").json
+        result=self.action("rehearse")
+        self.assertEqual(result.status_code,200,result.text)
+        self.assertEqual(len(self.mail),2)
+        for msg in self.mail:
+            self.assertEqual(msg["To"],self.sender)
+            self.assertIn(self.sender,str(msg["Reply-To"]))
+            self.assertIn(result.json["reference"],msg.get_content())
+        self.assertEqual(self.admin.get("/api/leads").json,before)
+        self.assertEqual(self.action("rehearse").status_code,429)
+        self.resend.assert_not_called()
 
     def test_active_check(self):
         self.connect()
