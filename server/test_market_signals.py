@@ -8,7 +8,7 @@ class Signals(unittest.TestCase):
         self.assertEqual(m.SITE,"https://onecallonepro.com/")
         rows=m.tracked_queries([dict(keys=["one call one PRO"],clicks=2,impressions=9,position=3.84),
                                 dict(keys=["private unrelated query"],impressions=1)])
-        self.assertEqual(len(rows),4)
+        self.assertEqual(len(rows),10)
         self.assertEqual(rows[0]["position"],3.8)
         self.assertNotIn("clicks",rows[1])
         self.assertNotIn("private",str(rows))

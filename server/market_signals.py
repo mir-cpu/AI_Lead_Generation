@@ -8,11 +8,13 @@ import gmail_sender as auth
 SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
 SITE = "https://onecallonepro.com/"
 SEARCH_KEY = "google:onecallonepro.com"
-TERMS = ("One Call One Pro","OneCallOnePro","roofers in Livermore","roofers in Pleasanton")
+TERMS = ("One Call One Pro","OneCallOnePro","roofers in Livermore","roofers in Pleasanton",
+         "roofing services Bay Area","roofing services Livermore CA","roofing services Pleasanton CA",
+         "roofing services in Livermore","roofing services in Pleasanton","Bay Area roofers")
 
 
 def tracked_queries(rows):
-    # Persist only the four public search terms, never arbitrary query text.
+    # Persist only the selected public search terms, never arbitrary query text.
     indexed={" ".join(r["keys"][0].lower().split()):r for r in rows if r.get("keys")}
     result=[]
     for term in TERMS:

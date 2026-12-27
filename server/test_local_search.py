@@ -26,6 +26,11 @@ class LocalSearchTests(unittest.TestCase):
             self.assertIn(rule,rules)
         self.assertIn("/areas/",self.web.get("/").text)
         self.assertIn("95112",self.web.get("/areas/").text)
+        directory=self.web.get("/areas/").text
+        self.assertIn("Bay Area Roofing Services",directory)
+        self.assertIn('href="#zip-94550"',directory)
+        self.assertNotIn("94551",directory)
+        self.assertNotIn("Walnut Creek",directory)
         city = self.web.get("/areas/livermore")
         self.assertEqual(city.status_code,200)
         self.assertIn('id="estimate"',city.text)

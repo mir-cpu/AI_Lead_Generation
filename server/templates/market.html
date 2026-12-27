@@ -110,7 +110,7 @@ header .logo span{color:#aa431e}
 <div class="wrap">
 {% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers in {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a> · <a href="/areas/{{ key }}#estimate">{{ city.name }} estimate checklist</a></p>{% endfor %}
 {% if 'Roof Repair' in options %}<p><a href="/guides/roof-repair">Roof leaking? Prepare a repair request</a></p>{% endif %}
-<p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
+<p><a href="/areas/">Compare Bay Area roofing services by city and ZIP code →</a></p></section>{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
 {% if 'Roof Replacement' in options %}<p><a href="/guides/roof-replacement#compare">Compare two roof replacement estimates →</a></p>{% endif %}
 <details><summary>How do I compare roofing quotes in my area?</summary>

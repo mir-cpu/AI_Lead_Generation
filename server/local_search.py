@@ -14,6 +14,15 @@ CITIES = {
 }
 
 
+# Coverage is determined by the published inventory, never by this label map.
+BAY_AREAS = {
+    "Livermore": ("94550","94551"), "Pleasanton": ("94566","94588"),
+    "Dublin": ("94568",), "Danville": ("94506","94526"), "Alamo": ("94507",),
+    "San Ramon": ("94582","94583"), "Walnut Creek": ("94595","94596","94597","94598"),
+    "Menlo Park": ("94025",), "Atherton": ("94027",)
+}
+
+
 def markets(db):
     index = {}
     for c in acquisition.inventory(db):
@@ -46,6 +55,8 @@ def register(app,d):
             abort(404)
         areas = city["zips"] if city else data["areas"]
         services = {z:sorted({s for c in rows for s in c["services"]}) for z,rows in areas.items()}
-        return render_template("areas.html",city=city,cities=data["cities"],areas=areas,
+        regions = {name:[z for z in zips if z in areas] for name,zips in BAY_AREAS.items()
+                   if not city and any(z in areas for z in zips)}
+        return render_template("areas.html",regions=regions,city=city,cities=data["cities"],areas=areas,
                                services=services,canonical=organic.origin()+"/areas/"+(slug or ""),
                                guides={v[0]:k for k,v in organic.GUIDES.items()})
