@@ -1,44 +1,50 @@
 """Approximate, advisory network location. No IP is sent to a lookup service."""
-import base64, hashlib, http.client, ipaddress, json, os, shutil, tarfile, tempfile, threading
+import hashlib, http.client, ipaddress, json, os, tempfile, threading
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 import time
 from flask import request
 
-ARCHIVE="https://registry.npmjs.org/@ip-location-db/dbip-city-mmdb/-/dbip-city-mmdb-2.3.2026060513.tgz"
-CHECKSUM="zrTJXW4+5MpTCbdy0gFXDJxAvqBNsJB8alih0Kcy09BC7EP2SfPA2lZpuJZZjhO4UCcs/xg9qAkO8x5sAw84Ng=="
+BASE="https://unpkg.com/@ip-location-db/dbip-city-mmdb@2.3.2026060513/"
+DIGESTS={4:"7235af9e1617c4d513980d7c8df8b60f1e2f3409f424b5fff25b89104316553b",
+         6:"c2dc2ec42542cbcc2fdc6bd244684720bce376564967dcc287dd8152e211853f"}
 ROOT=Path(os.getenv("OC_GEO_DIR",str(Path(tempfile.gettempdir())/"oc-dbip-202606")))
 FILES=["dbip-city-ipv4.mmdb","dbip-city-ipv6.mmdb"]
 readers={}
 
 health="Not started"
-def load(source=ARCHIVE):
+def load():
     global health
     import maxminddb
     ROOT.mkdir(mode=0o700,parents=True,exist_ok=True)
-    if not all((ROOT/f).is_file() for f in FILES):
-        with tempfile.TemporaryDirectory(dir=ROOT) as folder:
-            archive=Path(folder)/"geo.tgz"
-            h=hashlib.sha512()
-            health="Downloading IP database"
-            with urlopen(Request(source, headers={"User-Agent":"OneCallOnePro/1.0"}),timeout=45) as r,archive.open("wb") as out:
-                while chunk:=r.read(262144):
-                    h.update(chunk)
-                    out.write(chunk)
-                    health="Downloading IP database (%d MB)"%(out.tell()//1000000)
-                    if out.tell()>150_000_000: raise ValueError()
-            if h.digest()!=base64.b64decode(CHECKSUM): raise ValueError()
-            health="Extracting verified archive"
-            with tarfile.open(archive,"r|gz",bufsize=131072) as tar:
-                for item in tar:
-                    if item.isfile() and item.name in ("package/"+f for f in FILES):
-                        name=Path(item.name).name
-                        with (Path(folder)/name).open("wb") as out:
-                            shutil.copyfileobj(tar.extractfile(item),out)
-                        os.replace(Path(folder)/name,ROOT/name)
     for version,name in zip((4,6),FILES):
-        readers[version]=maxminddb.open_database(str(ROOT/name),mode=maxminddb.MODE_MMAP)
+        if version in readers: continue
+        target=ROOT/name
+        if target.is_file():
+            with target.open("rb") as f:
+                valid=hashlib.file_digest(f,"sha256").hexdigest()==DIGESTS[version]
+        else: valid=False
+        if not valid:
+            health=f"Starting IPv{version} download"
+            with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+                temp=Path(folder)/name
+                h=hashlib.sha256()
+                with urlopen(Request(BASE+name,headers={"User-Agent":"OneCallOnePro/1.0"}),timeout=45) as r,temp.open("wb") as out:
+                    while chunk:=r.read(262144):
+                        h.update(chunk)
+                        out.write(chunk)
+                        health=f"Downloading IPv{version} ({out.tell()//1000000} MB)"
+                        if out.tell()>80000000: raise ValueError()
+                if h.hexdigest()!=DIGESTS[version]: raise ValueError("integrity")
+                os.replace(temp,target)
+        health=f"Opening IPv{version}"
+        reader=maxminddb.open_database(str(target),mode=maxminddb.MODE_MMAP)
+        health=f"Checking IPv{version}"
+        if not reader.get("8.8.8.8" if version==4 else "2001:4860:4860::8888"):
+            reader.close()
+            raise ValueError("lookup")
+        readers[version]=reader
 
 def start():
     if not any(os.getenv(k) for k in ("RENDER","RENDER_EXTERNAL_HOSTNAME","OC_GEO_DIR","KHADIJA_SECURE_COOKIES")): return
@@ -48,9 +54,7 @@ def start():
             time.sleep(delay)
             health="Loading IP database"
             try:
-                load(ARCHIVE if attempt%2==0 else ARCHIVE.replace("registry.npmjs.org","registry.yarnpkg.com"))
-                if not all(readers[v].get(ip) for v,ip in [(4,"8.8.8.8"),(6,"2001:4860:4860::8888")]):
-                    raise ValueError("lookup")
+                load()
                 health="IPv4 and IPv6 lookups passed"
                 return
             except Exception as exc:
