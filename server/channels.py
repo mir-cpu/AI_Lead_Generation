@@ -98,7 +98,7 @@ def checkout(row):
         mode="payment",payment_method_types=["card"],customer_email=row["contact_email"],
         client_reference_id=lid,metadata={"lead_id":lid,"contractor_id":row["contractor_id"]},
         line_items=[{"quantity":1,"price_data":{"currency":"usd","unit_amount":row["amount_cents"],
-                    "product_data":{"name":"Khadija qualified lead "+lid[:8]}}}],
+                    "product_data":{"name":"One Call One Pro qualified lead "+lid[:8]}}}],
         success_url=BASE+"/checkout/return",cancel_url=BASE+"/checkout/cancel")
     if not session.url.startswith("https://checkout.stripe.com/"):
         raise ValueError()
@@ -131,7 +131,7 @@ def details(db,lid):
         if kind=="sms":
             phone=recipient(row)
             if phone:
-                actions[kind]=dict(to=phone,body=f"Khadija: New qualified roofing request {lid[:8]}. Open your contractor portal. Reply STOP to opt out.")
+                actions[kind]=dict(to=phone,body=f"One Call One Pro: New qualified roofing request {lid[:8]}. Open your contractor portal. Reply STOP to opt out.")
         elif kind=="jobber":
             preview=jobber.preview(row,db)
             if preview:
@@ -192,7 +192,7 @@ def register(app,d,current):
 
     @app.get("/checkout/cancel")
     def checkout_cancel():
-        return "Checkout closed. Contact your Khadija coordinator if you need assistance."
+        return "Checkout closed. Contact your One Call One Pro coordinator if you need assistance."
 
     @app.post("/api/leads/<lid>/payment-status")
     def payment_status(lid):

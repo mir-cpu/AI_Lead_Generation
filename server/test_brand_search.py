@@ -14,14 +14,20 @@ class BrandTests(unittest.TestCase):
                 self.assertEqual(response.headers["Cache-Control"],'no-store')
 
     def test_brand(self):
+        for url in ('/', '/portal', '/login', '/terms', '/privacy', '/join', '/areas/livermore', '/guides/'):
+            response = self.web.get(url, follow_redirects=True)
+            self.addCleanup(response.close)
+            self.assertEqual(response.status_code, 200, url)
+            self.assertIn("One Call One Pro",response.text,url)
+            self.assertNotRegex(response.text, r"(?i)\bkhadija\b",url)
         home = self.web.get('/').text
         self.assertIn('<title>One Call One Pro | Roofers in Livermore', home)
         self.assertIn('/roofing/test-roofing', home)
         schema = re.search(r'<script type="application/ld\+json">(.*?)</script>',home,re.S)
-        self.assertEqual(json.loads(schema[1])['name'],'OneCallOnePro')
-        self.assertIn("One Call One Pro",json.loads(schema[1])["alternateName"])
+        self.assertEqual(json.loads(schema[1])['name'],'One Call One Pro')
+        self.assertIn("OneCallOnePro",json.loads(schema[1])["alternateName"])
         self.assertIn('Use One Call One Pro to compare',home.split('<form')[0])
-        self.assertIn('property="og:site_name" content="OneCallOnePro"',home)
+        self.assertIn('property="og:site_name" content="One Call One Pro"',home)
         self.assertIn('content="One Call One Pro helps you compare roofers',home)
         city=self.web.get("/areas/livermore").text
         self.assertIn("Compare roofing companies in Livermore",city)

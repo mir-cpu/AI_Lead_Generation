@@ -95,10 +95,10 @@ def send(config,recipient,message):
     mailbox="hello@onecallonepro.com"
     sender=config["email"]
     if sender=="rooferskhadija@gmail.com" and mode in ("reply","verified-alias"):
-        mail["Reply-To"]="OneCallOnePro <"+mailbox+">"
+        mail["Reply-To"]="One Call One Pro <"+mailbox+">"
         if mode=="verified-alias":
             sender=mailbox
-    mail["From"]="OneCallOnePro <"+sender+">"
+    mail["From"]="One Call One Pro <"+sender+">"
     if sender=="onecallonepro@gmail.com":
         mail["Reply-To"]=mail["From"]
     mail["To"]=recipient
@@ -116,13 +116,13 @@ def send(config,recipient,message):
 def message(demo,company,reference):
     if demo:
         return dict(subject="[Demo] Your roofing request was qualified",
-            body=f"This is a demonstration of OneCallOnePro by Khadija Inc.. Your sample request for {company} "
+            body=f"This is a demonstration of One Call One Pro. Your sample request for {company} "
                  "was marked qualified. No visit, contractor follow-up or payment has been arranged.\n\n"
                  f"Reference {reference}")
-    return dict(subject="OneCallOnePro reviewed your roofing request",
-        body=f"OneCallOnePro reviewed and qualified your request for {company}. The contractor can follow up "
+    return dict(subject="One Call One Pro reviewed your roofing request",
+        body=f"One Call One Pro reviewed and qualified your request for {company}. The contractor can follow up "
              "using the contact details you provided. This email does not confirm an appointment.\n\n"
-             f"Reference {reference}\nOneCallOnePro by Khadija Inc.")
+             f"Reference {reference}\nOne Call One Pro")
 
 
 ERRORS=(InvalidToken,KeyError,ValueError,TypeError,OSError,http.client.HTTPException)
@@ -209,8 +209,8 @@ def register(app,d,current):
             db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),admin["email"],"gmail_selfcheck",request.remote_addr))
             db.commit()
             try:
-                receipt=send(unseal(row),row["owner"],dict(subject="Khadija Gmail delivery check",
-                    body="This is a sender-only test from OneCallOnePro by Khadija Inc.. No homeowner or contractor was contacted."))
+                receipt=send(unseal(row),row["owner"],dict(subject="One Call One Pro Gmail delivery check",
+                    body="This is a sender-only test from One Call One Pro. No homeowner or contractor was contacted."))
                 if not receipt:
                     raise ValueError()
             except ERRORS:
@@ -220,7 +220,7 @@ def register(app,d,current):
             db.run("UPDATE gmail_authorization SET mode='checking' WHERE slot='sender'")
             db.commit()
             try:
-                receipt=send(unseal(row),row["owner"],message(True,"Khadija Test Contractor","TEST"))
+                receipt=send(unseal(row),row["owner"],message(True,"One Call One Pro Test Contractor","TEST"))
                 if not receipt:
                     raise ValueError()
             except ERRORS:

@@ -14,7 +14,7 @@ import delivery
 import growth
 from landing_pages import allow_quote, utc_now
 
-CONSENT = ("I agree that Khadija may store my request, contact me about it and share it "
+CONSENT = ("I agree that One Call One Pro may store my request, contact me about it and share it "
            "with one matched roofing company for a quote, including if a match becomes available later. I request a one-time verification code by SMS. Message and data rates may apply.")
 
 
@@ -198,8 +198,8 @@ def register(app,d,current):
             response.delete_cookie("quote_ref")
             return response
         return render_template_string("""<!doctype html><meta name="viewport" content="width=device-width">
-        <title>Request received | Khadija</title><main style="font:18px/1.6 system-ui;color:#123e39;max-width:520px;margin:12vh auto;padding:24px">
-        KHADIJA · ROOFING<h1>Request received</h1>
+        <title>Request received | One Call One Pro</title><main style="font:18px/1.6 system-ui;color:#123e39;max-width:520px;margin:12vh auto;padding:24px">
+        One Call One Pro · ROOFING<h1>Request received</h1>
         {% if waiting %}No company is available for this request yet. We saved it for review if coverage opens up.
         {% else %}We matched your request with one roofing company. Our team will review it before delivery.{% endif %}
         <p>No appointment has been booked.</p><a href="/">Return to the directory</a></main>""",
@@ -238,7 +238,7 @@ def register(app,d,current):
                 return jsonify(error="Check current coverage"),409
             tip = ("Include when the leak started and where you see water." if "repair" in service.lower()
                    else "Include your roof’s approximate age and the work you have in mind.")
-            copy = f"Looking for {service.lower()} in {area}? {tip} Browse local roofing companies or ask Khadija to match you with one for a quote."
+            copy = f"Looking for {service.lower()} in {area}? {tip} Browse local roofing companies or ask One Call One Pro to match you with one for a quote."
             db.run("INSERT INTO campaigns(id,area,service,medium,copy_text,created) VALUES(?,?,?,?,?,?)",
                    (str(uuid.uuid4()),area,service,medium,copy,utc_now()))
         elif action=="approve":

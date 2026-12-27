@@ -63,8 +63,8 @@ def invite(db,cid):
     link="https://khadija-admin.onrender.com/budget/"+row["token"]
     try:
         gmail.send(gmail.unseal(sender),row["contact_email"].strip(),dict(
-            subject=label+"Khadija | Choose your monthly roofing lead budget",
-            body=f"""Welcome to Khadija, {row['name']}!
+            subject=label+"One Call One Pro | Choose your monthly roofing lead budget",
+            body=f"""Welcome to One Call One Pro, {row['name']}!
 
 Choose your monthly budget and complete Stripe {"live" if live else "sandbox"} checkout using your private link.
 
@@ -171,7 +171,7 @@ def register(app,d):
         cid,period=c["id"],month()
         live=live_account(db,cid)
         if mode()!=("live" if live else "sandbox"):
-            return "This billing link is inactive. Contact Khadija support.",409
+            return "This billing link is inactive. Contact One Call One Pro support.",409
         p=payment(db,cid,period)
         if request.method=="GET":
             return render_template_string(PAGE,c=c,p=p,period=period,live=live),200,{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}
@@ -230,7 +230,7 @@ def register(app,d):
                     mode="payment",payment_method_types=["card"],client_reference_id=cid,
                     metadata={"period":period,"attempt":p["attempt"],"purpose":"monthly_budget"},**extra,success_url=url+"?return=1",cancel_url=url,
                     line_items=[{"quantity":1,"price_data":{"currency":"usd","unit_amount":p["cents"],
-                    "product_data":{"name":("Khadija lead budget " if live else "Khadija demo lead budget ")+period}}}])
+                    "product_data":{"name":("One Call One Pro lead budget " if live else "One Call One Pro demo lead budget ")+period}}}])
                 if s.livemode is not live:
                     abort(409)
                 db.run("UPDATE budget_payments SET sid=? WHERE attempt=? AND sid IS NULL",(s.id,p["attempt"]))
@@ -245,11 +245,11 @@ def register(app,d):
         return jsonify(error="Payment unconfirmed. Check again shortly."),409
 
 PAGE="""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Monthly budget | Khadija</title>
+<title>Monthly budget | One Call One Pro</title>
 <style>body{font:17px/1.55 system-ui;background:#eff5fa;color:#142d45;margin:7vh auto;padding:20px;max-width:550px}
 main{background:white;padding:7%;border-radius:22px}button,input{font:inherit;padding:12px;border-radius:8px;border:1px solid #abc}
 button{background:#2546aa;color:white;cursor:pointer}strong{color:#2952ac}input{width:85%}</style>
-<main><strong>KHADIJA &nbsp; / &nbsp; STRIPE {{ "LIVE" if live else "SANDBOX" }}</strong><h1>{{c.name}}</h1>
+<main><strong>One Call One Pro &nbsp; / &nbsp; STRIPE {{ "LIVE" if live else "SANDBOX" }}</strong><h1>{{c.name}}</h1>
 <p>Monthly lead budget · {{period}} UTC<br>{{ "One real USD payment. No automatic renewal." if live else "One simulated payment. No real charge or automatic renewal." }}</p>
 {% if p and p.paid %}<h2>Payment verified · ${{p.cents//100}}</h2>Staff can now activate your profile and create your landing page.
 {% else %}<label>Budget in USD<input id="amount" type="number" min="1" step="1" value="{{p.cents//100 if p else (c.monthly_budget_cents+99)//100}}" {{'readonly' if p else ''}}></label>

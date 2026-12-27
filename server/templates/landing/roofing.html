@@ -196,7 +196,7 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
 {% if search_zip %}<div style="padding:12px 6%;background:white"><a style="color:#164d42" href="{{ url_for('find_roofers',zip=search_zip,service=search_service) }}">← Back to roofers serving {{ search_zip }}</a></div>{% endif %}
 
 <div class="notice">
-    {% if live_version %}Requests are reviewed by Khadija before the selected contractor is notified.
+    {% if live_version %}Requests are reviewed by One Call One Pro before the selected contractor is notified.
     {% else %}Preview only — requests are not saved or sent.
     {% if generation %}<br>{{ generation.model if generation.method == 'local_ai' else 'Template' }}
     · {{ generation.reason or 'Check all claims and contractor details before publishing.' }}{% if generation.template_fields %}<br>Template used for {{ generation.template_fields|join(', ') }}.{% endif %}{% endif %}{% endif %}
@@ -423,9 +423,9 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
     {% endif %}
 
     {% if live_version and public_origin %}
-    <p><a href="/">OneCallOnePro marketplace</a> &middot; <a href="/areas/">Compare service areas</a> &middot; <a href="/guides/">Roofing guides</a></p>
+    <p><a href="/">One Call One Pro marketplace</a> &middot; <a href="/areas/">Compare service areas</a> &middot; <a href="/guides/">Roofing guides</a></p>
     {% endif %}
-    <small>OneCallOnePro by Khadija Inc.</small>
+    <small>One Call One Pro</small>
 
 </footer>
 

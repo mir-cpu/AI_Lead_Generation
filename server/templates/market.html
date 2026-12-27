@@ -12,9 +12,9 @@
 {% if not searched and cities %}{% set title = "One Call One Pro | Roofers in " ~ (nearby.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
 <title>{{ title }}</title>
 <meta property="og:title" content="{{ title }}">
-<meta property="og:site_name" content="OneCallOnePro">
+<meta property="og:site_name" content="One Call One Pro">
 {% if public_root and not searched %}
-<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"OneCallOnePro","alternateName":["One Call One Pro","OneCallOnePro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
+<script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"One Call One Pro","alternateName":["OneCallOnePro","One Call One Pro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
 {% endif %}
 <meta name="description" content="{% if not searched %}One Call One Pro helps you compare roofers{% else %}Compare roofers{% endif %}{% if cities %} serving {{ nearby.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
@@ -36,13 +36,13 @@ footer{margin:60px 0 0;padding:25px 0 40px;border-top:1px solid #b9cbc3;font-siz
 <link rel="preload" as="image" href="/static/market-v1.webp" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="/static/market.css?v=2">
 <style>
-header .logo{background:none;display:flex;align-items:center;width:auto;font:700 2.85vw Georgia,serif;letter-spacing:-.065em;color:#07382b}
+header .logo{white-space:nowrap;background:none;display:flex;align-items:center;width:auto;font:700 2.85vw Georgia,serif;letter-spacing:-.065em;color:#07382b}
 header .logo span{color:#aa431e}
 .pitch h1{font-size:6.55vw}
 @media(max-width:800px){header .logo{font-size:min(6.8vw,32px)}.pitch h1{font-size:12.7vw}}
 </style>{% if request.host == 'onecallonepro.com' and request.path == '/' and not searched %}<meta name="google-site-verification" content="gRuah2L86YCild0Mb871LlhHBZ41hRUrNLyvwYeLYYM" />{% endif %}
 </head><body>
-<header><a class="logo" href="/" aria-label="OneCallOnePro Roofing Marketplace">OneCall<span>OnePro</span></a>
+<header><a class="logo" href="/" aria-label="One Call One Pro Roofing Marketplace">One Call<span style="margin-left:.22em"> One Pro</span></a>
 <nav aria-label="Main"><a href="#steps">How it works</a><a href="/#coverage">Service areas</a><a href="/guides/">Roofing guides</a><a href="/portal">For contractors</a></nav>
 <a class="cta" href="#zip">Find roofers</a></header>
 {% set repair = 'Roof Repair' if 'Roof Repair' in options else '' %}
@@ -127,14 +127,14 @@ header .logo span{color:#aa431e}
 <article><b>03</b><h3>Request a quote</h3><p>Describe the issue and share your contact details with the company you choose.</p></article></div></section>
 <section id="contractor-application"><small>For roofing companies</small><h2>Serve homeowners in your area</h2>
 <p>Tell us which ZIP codes you cover, including areas where we don’t have a listing yet. We review applications before any business goes live.</p>
-<a href="/join">Apply to join OneCallOnePro →</a> · <a href="/portal">Contractor sign in</a></section>
+<a href="/join">Apply to join One Call One Pro →</a> · <a href="/portal">Contractor sign in</a></section>
 <section id="questions"><small>Common questions</small><h2>Before you request a quote</h2>
 <details><summary>Do I need an account?</summary><p>No. Search and request a quote without signing in or entering payment details.</p></details>
-<details><summary>Who receives my information?</summary><p>Khadija reviews your request and routes it to your selected or matched roofing company. Your request is not broadcast to other contractors.</p></details>
+<details><summary>Who receives my information?</summary><p>One Call One Pro reviews your request and routes it to your selected or matched roofing company. Your request is not broadcast to other contractors.</p></details>
 <details><summary>Does submitting a request book a visit?</summary><p>No. Wait for confirmation from the roofing company before planning for a visit.</p></details>
 <details><summary>How should I choose a roofer?</summary><p>Ask for proof of insurance, check any required local licenses and compare written estimates. A directory listing does not certify qualifications.</p></details>
 </section>
-<footer><span>OneCallOnePro (One Call One Pro) by Khadija Inc.</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
+<footer><span>One Call One Pro</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/portal">Contractor portal</a><a href="/admin">Staff sign in</a></footer>
 </div>
 <script>
 document.querySelectorAll('[data-service]').forEach(link => link.addEventListener('click', () => {

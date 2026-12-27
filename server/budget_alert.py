@@ -45,17 +45,17 @@ def queue(db,c,lid,period,remaining):
 def message(c,period,left,demo):
     prefix="[Demo] " if demo else ""
     note="This is a sandbox budget. No money was charged.\n\n" if demo else ""
-    return dict(subject=prefix+"Khadija | Monthly lead budget cannot cover another lead",
+    return dict(subject=prefix+"One Call One Pro | Monthly lead budget cannot cover another lead",
         body=note+f"""Hello {c['name']},
 
 Your {period} UTC lead budget has ${left/100:,.2f} available out of ${c['monthly_budget_cents']/100:,.2f}.
 Each qualified lead requires ${c['lead_price_cents']/100:,.2f}.
 
-Khadija will hold new leads that exceed your available budget. You can still follow up on previously assigned leads.
+One Call One Pro will hold new leads that exceed your available budget. You can still follow up on previously assigned leads.
 
-Review Billing & Payments at https://khadija-admin.onrender.com/portal or contact the Khadija team about your next budget.
+Review Billing & Payments at https://khadija-admin.onrender.com/portal or contact the One Call One Pro team about your next budget.
 
-Khadija Roofing Marketplace""")
+One Call One Pro Roofing Marketplace""")
 
 
 def process(db):

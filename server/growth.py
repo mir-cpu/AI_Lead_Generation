@@ -118,8 +118,8 @@ def register(app,d,current):
         out=io.StringIO(newline="")
         writer=csv.writer(out,quoting=csv.QUOTE_ALL)
         writer.writerow(["Full name","Email","Phone number","Lead Source","Note"])
-        note=f"Khadija {lid} | {row['service']} | ZIP {row['zip']} | {row['message']}"
-        writer.writerow([cell(row[key]) for key in ("customer_name","email","phone")]+["Khadija AI",cell(note)])
+        note=f"One Call One Pro {lid} | {row['service']} | ZIP {row['zip']} | {row['message']}"
+        writer.writerow([cell(row[key]) for key in ("customer_name","email","phone")]+["One Call One Pro",cell(note)])
         return Response(out.getvalue(),mimetype="text/csv",headers={
             "Content-Disposition":f'attachment; filename="jobber-{cid}-{lid}.csv"'})
 

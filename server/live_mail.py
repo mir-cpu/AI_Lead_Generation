@@ -49,9 +49,9 @@ def homeowner_ready():
 
 def confirmation(company,reference,scheduling):
     return dict(subject="Your roofing request has been qualified",
-                body=f"Hello,\n\nKhadija reviewed and qualified your request for {company}. "
+                body=f"Hello,\n\nOne Call One Pro reviewed and qualified your request for {company}. "
                      f"The contractor can now follow up with you. {scheduling}\n\n"
-                     f"Reference {reference}\nKhadija Roofing Marketplace")
+                     f"Reference {reference}\nOne Call One Pro Roofing Marketplace")
 
 
 def register(app,d,current,drafts):
@@ -86,7 +86,7 @@ def register(app,d,current,drafts):
             return jsonify(error="Already attempted today. Check Resend."),409
         db.run("INSERT INTO audit VALUES(?,?,?,?)",(time.time(),session["email"],event,request.remote_addr))
         db.commit()
-        message=confirmation("Khadija Test Contractor","TEST","No appointment was scheduled.")
+        message=confirmation("One Call One Pro Test Contractor","TEST","No appointment was scheduled.")
         payload=json.dumps(dict({"from":sender},to=[pilot["contact_email"]],
                     subject="[Test] "+message["subject"],text="Delivery test only. No real request.\n\n"+message["body"]))
         try:
@@ -145,10 +145,10 @@ def deliver(db,lid,kind,actor,preview,approval=None,gmail=None):
             if (not contractor_mail.ready(db,lid) or recipients!=[contractor_mail.route(db,lid)]
                     or gmail["email"] not in contractor_mail.SENDERS):
                 return jsonify(error="No approved contractor destination."),403
-            mail=dict(subject="OneCallOnePro roofing request for "+row["company"],
-                      body="Hello "+row["company"]+" team,\n\nA homeowner requested a quote from your team through OneCallOnePro. "
+            mail=dict(subject="One Call One Pro roofing request for "+row["company"],
+                      body="Hello "+row["company"]+" team,\n\nA homeowner requested a quote from your team through One Call One Pro. "
                            "Please use the contact details below for this request only.\n\n"+mail["body"]+
-                           "\n\nFor help with this referral, reply to OneCallOnePro.")
+                           "\n\nFor help with this referral, reply to One Call One Pro.")
         else:
             mail=gmail_sender.message(demo_lead(db,lid) and not contractor_mail.route(db,lid),row["company"],lid)
     from mail_rehearsal import Rehearsal
@@ -156,7 +156,7 @@ def deliver(db,lid,kind,actor,preview,approval=None,gmail=None):
         if not gmail or recipients!=[contractor_mail.BRAND_SENDER] or gmail["email"]!=recipients[0] or not lid.startswith("QA-"):
             raise ValueError("Rehearsal restricted to brand inbox")
         mail=dict(subject=mail["subject"]+" (practice "+lid+")",
-                  body="OneCallOnePro staff practice. All details are fictional. No action is needed.\n\n"+mail["body"])
+                  body="One Call One Pro staff practice. All details are fictional. No action is needed.\n\n"+mail["body"])
     payload=json.dumps({"from":gmail["email"] if gmail else os.environ["KHADIJA_FROM_EMAIL"],"to":recipients,
                        "subject":mail["subject"],"text":mail["body"]},sort_keys=True)
     digest=hashlib.sha256(payload.encode()).hexdigest()

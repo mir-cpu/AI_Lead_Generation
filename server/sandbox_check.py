@@ -47,7 +47,7 @@ def main():
     import tkinter as tk
     from tkinter import ttk
     root=tk.Tk()
-    root.title("Khadija AI | Provider checks")
+    root.title("One Call One Pro | Provider checks")
     tabs=ttk.Notebook(root)
     tabs.pack(padx=18,pady=16)
     def tab(provider):

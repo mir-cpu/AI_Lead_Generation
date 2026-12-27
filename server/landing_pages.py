@@ -80,7 +80,7 @@ def init_landing_pages(db):
 
 
 def consent_text(company,share=True):
-    return f"I agree that Khadija and {company} may contact me about this request. I request a one-time verification code by SMS. Message and data rates may apply." + (" "+contractor_mail.NOTICE if share else "")
+    return f"I agree that One Call One Pro and {company} may contact me about this request. I request a one-time verification code by SMS. Message and data rates may apply." + (" "+contractor_mail.NOTICE if share else "")
 
 
 def allow_quote(db):

@@ -7,8 +7,11 @@ SENDER="rooferskhadija@gmail.com"
 BRAND_SENDER="onecallonepro@gmail.com"
 SENDERS=(SENDER,BRAND_SENDER)
 APPROVED={"moran","abrc"}
-NOTICE="I authorize Khadija to email my name, phone, email, ZIP code and project description to this contractor for quote follow-up."
+NOTICE="I authorize One Call One Pro to email my name, phone, email, ZIP code and project description to this contractor for quote follow-up."
 MATCH_NOTICE=NOTICE.replace("this contractor","one matched contractor")
+
+# Previously submitted permissions keep their exact, original wording.
+LEGACY_NOTICES = tuple(n.replace("One Call One Pro", "Khadija") for n in (NOTICE, MATCH_NOTICE))
 
 def route(db,lid):
     row=db.run("""SELECT c.id,c.slug,c.name,c.license,c.notification_emails,o.recipients,o.company,
@@ -26,7 +29,7 @@ def route(db,lid):
     if row["id"]!=company_id(row["slug"]) and not db.run(
         "SELECT 1 FROM audit WHERE event=?",("demo_marketplace:"+row["id"],)).fetchone():
         return None
-    if not row["wording"].endswith((NOTICE,MATCH_NOTICE)):
+    if not row["wording"].endswith((NOTICE,MATCH_NOTICE) + LEGACY_NOTICES):
         return None
     if re.search(r"\b(demo|fictional|sample test|test lead|test quote|test only|do not contact|no contact)\b",
                  row["customer_name"]+" "+row["message"],re.I) or re.search(r"\btest\b",row["customer_name"],re.I):

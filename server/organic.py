@@ -230,7 +230,7 @@ def register(app,d):
             abort(404)
         root = ET.Element("rss",version="2.0")
         channel = ET.SubElement(root,"channel")
-        ET.SubElement(channel,"title").text = "OneCallOnePro roofing guides"
+        ET.SubElement(channel,"title").text = "One Call One Pro roofing guides"
         ET.SubElement(channel,"link").text = base+"/guides/"
         ET.SubElement(channel,"description").text = "Roofing estimates and local coverage"
         def item(title,link,summary):

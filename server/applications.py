@@ -93,7 +93,7 @@ def register(app,d,current):
                    VALUES(?,?,?,?,?,?,'pending')""",(ref,json.dumps(data),email,key,digest(ref+code),now))
         db.commit()
         try:
-            if not gmail_sender.send(gmail_sender.unseal(sender),email,dict(subject="Confirm your OneCallOnePro contractor application",
+            if not gmail_sender.send(gmail_sender.unseal(sender),email,dict(subject="Confirm your One Call One Pro contractor application",
                 body="Enter "+code+" in the application form within 15 minutes. Do not share this code. If you did not apply, ignore this message.")):
                 raise ValueError()
         except gmail_sender.ERRORS:

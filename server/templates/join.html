@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://onecallonepro.com/join">
-<title>Join OneCallOnePro | Roofing contractor application</title>
+<title>Join One Call One Pro | Roofing contractor application</title>
 {% if mode!='apply' %}<meta name="robots" content="noindex">{% endif %}
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6f0;color:#103f36;font:16px/1.55 system-ui}nav,main{max-width:950px;margin:auto;padding:20px}nav{display:flex;justify-content:space-between}a{color:inherit}header{background:#0d463c;color:white;padding:clamp(20px,4vw,42px);border-radius:20px}h1{font: bold clamp(34px,5vw,52px)/1.1 Georgia;margin:.35em 0}header small{color:#ffe2ac;letter-spacing:.12em}form{background:white;border:1px solid #dedfd5;border-radius:18px;margin:18px 0;padding:clamp(16px,3vw,32px)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}input:not([type=checkbox]){display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #9bada5;border-radius:8px;font:inherit}label{font-weight:600}button{background:#a0401a;color:white;font:inherit;font-weight:bold;padding:13px 22px;border:none;border-radius:8px;cursor:pointer}button:disabled{opacity:.6}[role=alert]{color:#902500}
-</style></head><body><nav><a href="/"><b>OneCallOnePro</b></a><a href="/portal">Contractor sign in</a></nav><main>
+</style></head><body><nav><a href="/"><b>One Call One Pro</b></a><a href="/portal">Contractor sign in</a></nav><main>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if mode=='apply' %}
 <header><small>CONTRACTOR APPLICATION</small><h1>Bring your roofing business to local homeowners.</h1>
@@ -25,5 +25,5 @@
 <h1>Check your business inbox</h1><p>Enter the eight-digit code within 15 minutes. Check spam if needed. You have five attempts.</p>
 <form method="post" action="/join/confirm"><input type="hidden" name="ref" value="{{ ref }}"><label>Verification code<input name="code" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{8}" maxlength="8"></label><p><button>Verify and submit application</button></p></form><a href="/join">Start again</a>
 {% else %}
-<h1>Application received</h1><p>Your email is confirmed. Our team will review the business details before contacting you. You haven’t been charged and your listing is still private.</p><a href="/">Return to OneCallOnePro</a>
+<h1>Application received</h1><p>Your email is confirmed. Our team will review the business details before contacting you. You haven’t been charged and your listing is still private.</p><a href="/">Return to One Call One Pro</a>
 {% endif %}</main></body></html>
