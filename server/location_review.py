@@ -46,7 +46,26 @@ def load():
             raise ValueError("lookup")
         readers[version]=reader
 
+def prepare():
+    """Run during hosting build. Fail the build instead of shipping invalid data."""
+    global ROOT
+    ROOT=Path(__file__).resolve().parent/"geo_data"
+    load()
+    print("DB-IP ready for production: IPv4 and IPv6 test lookups passed",flush=True)
+
+
 def start():
+    global ROOT,health
+    bundled=Path(__file__).resolve().parent/"geo_data"
+    if all((bundled/name).is_file() for name in FILES):
+        ROOT=bundled
+        try:
+            load()
+            health="IPv4 and IPv6 lookups passed"
+            return
+        except Exception:
+            health="Bundled data unavailable"
+
     if not any(os.getenv(k) for k in ("RENDER","RENDER_EXTERNAL_HOSTNAME","OC_GEO_DIR","KHADIJA_SECURE_COOKIES")): return
     def worker():
         global health

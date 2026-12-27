@@ -120,11 +120,6 @@ def register(app,d,current):
         db.commit()
         return page("done")
 
-    @app.get("/api/contractors/location-status")
-    def location_status():
-        import location_review
-        return jsonify(ready=location_review.health=="IPv4 and IPv6 lookups passed", detail=location_review.health)
-
     @app.get("/api/contractors/website-check")
     def website_status():
         return jsonify(result=check_site("onecallonepro.com",diagnostic=True))

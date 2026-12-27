@@ -113,6 +113,12 @@ def review(row):
     return d
 
 def register(app,d,current):
+    @app.get("/api/leads/location-status")
+    def location_status():
+        if not current(): abort(401)
+        import location_review
+        return jsonify(ready=location_review.health=="IPv4 and IPv6 lookups passed", detail=location_review.health)
+
     app.jinja_env.globals.update(quality_options=OPTIONS,quality_labels=LABELS)
     @app.get("/api/leads/<lid>/roof-photo")
     def roof_photo(lid):

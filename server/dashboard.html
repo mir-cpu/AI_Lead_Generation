@@ -324,7 +324,11 @@ if (name === 'Landing Pages') {
     el('h3','Total reserved · '+money(d.contractors.reduce((sum,c)=>sum+c.demo_used,0)),section);
     return;
 }
-if(name==='Leads'){el('h2',d.lead_count+' recorded leads',view);
+if(name==='Leads'){
+ const geoStatus=await api('/api/leads/location-status');
+ el('p',(geoStatus.ready?'IP location database ready':'IP location database not ready, review manually')+' - '+geoStatus.detail,view,'muted');
+ if(token!==epoch)return;
+el('h2',d.lead_count+' recorded leads',view);
 const mailBox=el('div','',view);
 gmailPanel(mailBox).catch(()=>el('p','Gmail status unavailable.',mailBox));
 async function gmailPanel(box){
@@ -651,8 +655,6 @@ if(name==='Contractors'){
  const inbox=el('section','',card,'card');
  el('h3','Contractor applications',inbox);
  const invite=el('a','Open public application ↗',inbox);invite.href='/join';invite.target='_blank';invite.rel='noopener';
- const geoStatus=await api('/api/contractors/location-status');
- el('p',(geoStatus.ready?'IP location database ready':'IP location database not ready, review manually')+' - '+geoStatus.detail,inbox,'muted');
  const checkSite=el('p','',inbox,'muted');
  button('Test website check',inbox,async()=>{try{checkSite.textContent='OneCallOnePro website - '+(await api('/api/contractors/website-check')).result}catch(e){checkSite.textContent=e.message}},'secondary');
  const pending=await api('/api/contractors/applications');

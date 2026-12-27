@@ -60,6 +60,14 @@ class Join(unittest.TestCase):
                 self.assertIn(word,res.text)
                 self.assertNotIn("94582",res.text)
 
+    def test_lead_only(self):
+        self.assertEqual(self.guest.get('/api/leads/location-status').status_code,401)
+        self.assertEqual(self.client.get('/api/leads/location-status').status_code,200)
+        with patch.object(geo,'network') as lookup:
+            self.guest.post('/join/confirm',data=self.apply())
+            self.client.get(self.api)
+            lookup.assert_not_called()
+
     def test_limits(self):
         body=self.apply()
         for i in range(5):
