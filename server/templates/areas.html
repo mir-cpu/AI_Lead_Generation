@@ -24,7 +24,7 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 </style></head><body>
 <nav><a href="/"><strong>OneCallOnePro</strong> · Find a roofer</a><a href="/areas/">Service areas</a><a href="/guides/">Homeowner guides</a></nav>
 <main><header><small>ROOFING DIRECTORY</small><h1>{{ 'Roofers in ' ~ place if city else ('Bay Area roofing services' if regions else 'Find roofing companies by ZIP code') }}</h1>
-{% if city %}<a style="color:white" href="#estimate">Get the {{ city.name }} estimate checklist ↓</a>{% endif %}
+{% if city %}<a style="color:white" href="#estimate">Get the {{ city.name }} estimate checklist ↓</a>{% if city.name in ["Livermore","Pleasanton"] %} · <a style="color:white" href="#handoff">Printable handoff sheet</a>{% endif %}{% endif %}
 <p>Choose your property ZIP to compare services and request a quote. Listings show service coverage. Confirm scheduling with the company.</p></header>
 {% if city %}
 <section aria-labelledby="local-options"><h2 id="local-options">Compare roofing companies in {{ city.name }}</h2>
@@ -74,6 +74,27 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 {% for question in questions+['Does the total include disposal, cleanup and permit fees?','What does the workmanship warranty cover, and for how long?'] %}
 <label><input type="checkbox">{{ question }}</label>
 {% endfor %}
+
+
+{% if city.name in ['Livermore','Pleasanton'] %}
+<div id="handoff">
+{% if city.name=='Livermore' %}
+<h3>Livermore roof repair handoff sheet</h3>
+<p>Before accepting a repair bid, ask for a marked photo showing the proposed work. If two bids cover different roof sections, ask each roofer to price the same area before you compare totals.</p>
+<p><strong>Example:</strong> One estimate covers flashing around a vent. Another includes the surrounding shingles. Ask what each price covers if the crew finds damage beneath those shingles and who must approve extra work.</p>
+<p>Use the <a href="https://www.livermoreca.gov/departments/community-development/permit-center/apply-for-a-permit">city’s online permit instructions</a> for applications. For inspection scheduling, use the separate city instructions linked above.</p>
+<p>Roof section __________ · Extra work approved by __________</p>
+{% else %}
+<h3>Pleasanton reroof handoff sheet</h3>
+<p>If your solar installer and roofer provide separate estimates, put both dates on one timeline. Before panels go back on, ask who confirms that roofing work and any required inspections are complete for that stage.</p>
+<p><strong>Example:</strong> A panel removal quote may cover lifting and storage only. Ask whether remounting, reconnection and a final system check are included. Record any separate invoice alongside the roofing bid.</p>
+<p>For permitted work, the <a href="https://www.cityofpleasantonca.gov/assets/our-government/community-development/permits-forms-fees/Inspection%20Scheduling%20Handout-2026.pdf">city’s inspection guide</a> explains how to schedule through the online portal. Ask who will check the result before the next crew arrives.</p>
+<p>Removal date __________ · Reinstallation contact __________</p>
+{% endif %}
+<p>Permit reference if applicable __________ · Inspection contact __________</p>
+<p>Written total __________ · Items excluded ________________________</p>
+</div>
+{% endif %}
 <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
 <p>One Call One Pro · {{ canonical }}</p>
 </article></section>

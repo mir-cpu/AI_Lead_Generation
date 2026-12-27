@@ -28,6 +28,9 @@ class BrandTests(unittest.TestCase):
         self.assertIn('href="/roofing/test-roofing"',city)
         self.assertNotIn("95112",city)
         self.assertIn("Roof repair in Livermore",city)
+        self.assertIn("Livermore roof repair handoff sheet",city)
+        self.assertNotIn("Pleasanton reroof handoff sheet",city)
+        self.assertIn('href="#handoff"',city)
         library=self.web.get("/guides/").text
         self.assertIn('href="/areas/livermore"',library)
         self.assertNotIn("95112",library)
