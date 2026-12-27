@@ -18,9 +18,13 @@ article{background:white;border:1px solid #cdded7;border-radius:16px;padding:22p
 .btn{background:#105b4c;color:white;border-radius:9px;padding:10px 16px;display:inline-block;text-decoration:none}
 .chip{display:inline-block;background:#e3f0e7;border-radius:10px;padding:7px 12px;margin:4px 4px 4px 0}
 p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inherit;border-radius:9px;max-width:100%;margin:4px 0}button{cursor:pointer}
+#estimate label{display:flex;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid #dae6de}
+#estimate input{accent-color:#105b4c;flex:none;width:18px;height:18px}
+@media print{nav,header,main>section:not(#estimate),main>a,#estimate button{display:none}#estimate{margin:0}body{background:white}}
 </style></head><body>
 <nav><a href="/"><strong>OneCallOnePro</strong> · Find a roofer</a><a href="/areas/">Service areas</a><a href="/guides/">Homeowner guides</a></nav>
 <main><header><small>ROOFING DIRECTORY</small><h1>{{ 'Roofers in ' ~ place if city else 'Find roofing companies by ZIP code' }}</h1>
+{% if city %}<a style="color:white" href="#estimate">Get the {{ city.name }} estimate checklist ↓</a>{% endif %}
 <p>Choose your property ZIP to compare services and request a quote. Listings show service coverage. Confirm scheduling with the company.</p></header>
 {% if city %}
 <section aria-labelledby="local-options"><h2 id="local-options">Compare roofing companies in {{ city.name }}</h2>
@@ -33,6 +37,22 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 </article>
 {% endfor %}
 </section>
+<section id="estimate"><article>
+<h2>{{ city.name }} roofing estimate checklist</h2>
+<p>Use one copy per bid. Check an item when the roofer has answered it in writing. Your selections stay on this page.</p>
+{% if city.name=='Livermore' %}
+{% set questions=['Does the leak investigation include a written diagnosis and photos?','How much of the existing roof will be removed?','If the crew finds damaged decking, what is the price per sheet?','Who arranges inspections and provides the permit number and final sign-off?'] %}
+<p>For work in {{ areas|join(' or ') }}, ask who will be on site for the inspection. See <a href="https://www.livermoreca.gov/departments/community-development/building/inspections">Livermore’s inspection scheduling instructions</a>.</p>
+{% else %}
+{% set questions=['Does the estimate cover the house, garage and any shared sections separately?','If solar panels need moving, who handles removal, reinstallation and the warranty?','Who obtains any required association approvals before scheduling the job?','Who checks permit conditions and books the final inspection?'] %}
+<p>For work in {{ areas|join(' or ') }}, keep the permit information with the bid. See <a href="https://www.cityofpleasantonca.gov/assets/our-government/community-development/permits-forms-fees/Inspection%20Scheduling%20Handout-2026.pdf">Pleasanton’s inspection scheduling guide (PDF)</a>.</p>
+{% endif %}
+{% for question in questions+['Does the total include disposal, cleanup and permit fees?','What does the workmanship warranty cover, and for how long?'] %}
+<label><input type="checkbox">{{ question }}</label>
+{% endfor %}
+<button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
+<p>One Call One Pro · {{ canonical }}</p>
+</article></section>
 <section><h2>Planning work in {{ city.name }}</h2>
 {% if city.name == 'Livermore' %}
 <p>For a leak in {{ areas|join(' or ') }}, describe when water appeared and whether it returned after an earlier repair. Ask for the cost of finding the source separately from the repair itself.</p>

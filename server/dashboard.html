@@ -134,8 +134,13 @@ function showAcquisition(data){
  const report=data.signals||{};
  el('p','Automatic checks every six hours while the site receives traffic. Up to three organic drafts per 24 hours across distinct ZIPs. Only staff can publish.',panel);
  el('p',data.running?'Checking markets… Refresh for results.':report.checked?'Last check · '+report.checked.replace('T',' ')+' UTC · '+report.created+' new drafts':'Waiting for the first check',panel);
- el('h3','Google Search Console',panel);
- el('p',data.connected?(report.google && report.google!=='Not connected'?report.google:'Connected · awaiting new scan'):'Not connected · weather analysis can run independently.',panel);
+ el('h3','Google Search Console · onecallonepro.com',panel);
+ if(data.connected && report.site==='https://onecallonepro.com/'){
+   for(const q of report.terms||[]){
+     el('p',q.term+' · '+(q.impressions?q.clicks+' clicks / '+q.impressions+' impressions'+(q.position?' · average position '+q.position:''):'No query data reported'),panel);
+   }
+ }
+ el('p',data.connected?(report.site==="https://onecallonepro.com/" && report.google && report.google!=='Not connected'?report.google:'Connected · awaiting new scan'):'Not connected · weather analysis can run independently.',panel);
  el('p','Uses impressions for this site from the top 5,000 reported queries. ZIP and city names in searches indicate interest, not the visitor’s location. City totals may overlap ZIP codes.',panel);
  button(data.connected?'Reconnect Google':'Connect Google · read only',panel,async()=>{
    try{const result=await api('/api/acquisition','POST',{action:'connect_search'});location.assign(result.url)}
@@ -155,7 +160,7 @@ function showAcquisition(data){
  const search=card('Organic distribution');
  const dist=data.distribution;
  const consoleLink=el('a','Google Search Console · queries and clicks',search);
- consoleLink.href='https://search.google.com/search-console/performance/search-analytics?resource_id='+encodeURIComponent(location.origin+'/');
+ consoleLink.href='https://search.google.com/search-console/performance/search-analytics?resource_id='+encodeURIComponent('https://onecallonepro.com/');
  consoleLink.target='_blank';consoleLink.rel='noopener';
  el('p','Compare the last 28 days with the previous period. Check clicks, impressions and average position by page. Compare those trends with qualified requests below. Google access is required.',search);
  el('p','IndexNow · '+dist.result+(dist.checked?' · '+new Date(dist.checked*1000).toLocaleString():'')+'. Searches and indexing are not guaranteed.',search);

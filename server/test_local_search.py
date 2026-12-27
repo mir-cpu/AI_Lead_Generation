@@ -28,6 +28,10 @@ class LocalSearchTests(unittest.TestCase):
         self.assertIn("95112",self.web.get("/areas/").text)
         city = self.web.get("/areas/livermore")
         self.assertEqual(city.status_code,200)
+        self.assertIn('id="estimate"',city.text)
+        self.assertIn('price per sheet',city.text)
+        self.assertIn('/areas/livermore#estimate',self.web.get('/').text)
+        self.assertNotIn('association approvals',city.text)
         for value in ("94550","Test Roofing","/roofing/test-roofing","/guides/roof-repair","/areas/livermore"):
             self.assertIn(value,city.text)
         for value in ("95112","94551","@example.com","monthly_budget"):

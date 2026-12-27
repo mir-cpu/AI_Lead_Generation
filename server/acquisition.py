@@ -132,7 +132,7 @@ def overview(db):
     import organic
     import guide_content
     metrics = organic.report(db)
-    return jsonify(signals=json.loads(signals.get(db,"report") or "{}"),connected=bool(signals.get(db,"google")),running=signals.LOCK.locked(),faqs=guide_content.queue(organic.catalog(db),metrics),guides=metrics,distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
+    return jsonify(signals=json.loads(signals.get(db,"report") or "{}"),connected=bool(signals.get(db,signals.SEARCH_KEY)),running=signals.LOCK.locked(),faqs=guide_content.queue(organic.catalog(db),metrics),guides=metrics,distribution=dict(distribution),opportunities=opportunities,campaigns=campaigns,pending=pending)
 
 
 def register(app,d,current):

@@ -4,6 +4,15 @@ import test_acquisition as a
 import market_signals as m
 
 class Signals(unittest.TestCase):
+    def test_terms(self):
+        self.assertEqual(m.SITE,"https://onecallonepro.com/")
+        rows=m.tracked_queries([dict(keys=["one call one PRO"],clicks=2,impressions=9,position=3.84),
+                                dict(keys=["private unrelated query"],impressions=1)])
+        self.assertEqual(len(rows),4)
+        self.assertEqual(rows[0]["position"],3.8)
+        self.assertNotIn("clicks",rows[1])
+        self.assertNotIn("private",str(rows))
+
     def test_draft(self):
         f=a.AcquisitionTests()
         f.setUp()
@@ -46,7 +55,7 @@ class Signals(unittest.TestCase):
                 self.assertTrue(f.state()["connected"])
             with srv.app.app_context():
                 db=srv.d()
-                db.run("DELETE FROM market_state WHERE k='google'")
+                db.run("DELETE FROM market_state WHERE k='google:onecallonepro.com'")
                 db.commit()
                 with patch.object(m,"coverage",return_value={("95112","Roof Repair"),("95112","Roof Inspection")}), patch.object(m,"weather",return_value=dict(city="San Jose",wet=True,forecast="Rain")):
                     m.scan(db)

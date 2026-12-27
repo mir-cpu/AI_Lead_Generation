@@ -6,7 +6,23 @@ from flask import jsonify, redirect, request
 import gmail_sender as auth
 
 SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
-SITE = "https://khadija-admin.onrender.com/"
+SITE = "https://onecallonepro.com/"
+SEARCH_KEY = "google:onecallonepro.com"
+TERMS = ("One Call One Pro","OneCallOnePro","roofers in Livermore","roofers in Pleasanton")
+
+
+def tracked_queries(rows):
+    # Persist only the four public search terms, never arbitrary query text.
+    indexed={" ".join(r["keys"][0].lower().split()):r for r in rows if r.get("keys")}
+    result=[]
+    for term in TERMS:
+        row=indexed.get(term.lower())
+        if not row or not row.get("impressions"):
+            result.append(dict(term=term))
+            continue
+        result.append(dict(term=term,impressions=int(row["impressions"]),clicks=int(row.get("clicks",0)),
+                           position=round(row["position"],1) if row.get("position") else None))
+    return result
 LOCK = threading.Lock()
 next_check = 0
 
@@ -60,7 +76,7 @@ def finish(db,user):
         if set(r["scope"].split())!={SCOPE} or not r.get("refresh_token"):
             raise ValueError()
         search(r["access_token"])
-        put(db,"google",auth.seal(dict(id=c["id"],secret=c["secret"],refresh=r["refresh_token"])),315360000)
+        put(db,SEARCH_KEY,auth.seal(dict(id=c["id"],secret=c["secret"],refresh=r["refresh_token"])),315360000)
         db.run("DELETE FROM market_state WHERE k IN ('due','cooldown')")
         db.commit()
         global next_check
@@ -71,7 +87,7 @@ def finish(db,user):
 
 
 def fetch(host,path,body=None,token=None):
-    headers={"User-Agent":"KhadijaRoofers (onecallonepro@gmail.com)","Accept":"application/json"}
+    headers={"User-Agent":"OneCallOnePro (onecallonepro@gmail.com)","Accept":"application/json"}
     if token:
         headers.update(Authorization="Bearer "+token)
         headers["Content-Type"]="application/json"
@@ -177,7 +193,7 @@ def save(db,report):
 
 def scan(db):
     pairs=coverage(db)
-    encrypted=get(db,"google")
+    encrypted=get(db,SEARCH_KEY)
     db.commit()
     rows=[]
     status="Not connected"
@@ -196,7 +212,7 @@ def scan(db):
         except Exception:
             continue
     signals=analyze(pairs,rows,forecasts)
-    save(db,dict(google=status,forecasts=forecasts,total=len({z for z,s in pairs}),signals=signals))
+    save(db,dict(site=SITE,terms=tracked_queries(rows),google=status,forecasts=forecasts,total=len({z for z,s in pairs}),signals=signals))
 
 
 def wake(app,d,manual=False):
