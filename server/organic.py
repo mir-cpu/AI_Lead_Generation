@@ -105,7 +105,7 @@ def manifest(db):
         urls[path] = ["marketplace-20261218",urls[path]]
     urls["/"].append([(c["slug"],c["vid"],c["services"]) for c in acquisition.inventory(db)])
     for slug,page in pages.items():
-        urls["/guides/"+slug] = [page["title"],page["intro"],page["compare"],page["areas"],
+        urls["/guides/"+slug] = ["city-links-v1",page["title"],page["intro"],page["compare"],page["areas"],
             [c["vid"] for c in page["rows"]],page["offers"],page["faq"]["revision"] if page.get("faq",{}).get("live") else None]
         if slug in ("roof-repair","roof-replacement"): urls["/guides/"+slug].append("comparison-20261218")
     for c in acquisition.inventory(db):
@@ -221,7 +221,7 @@ def register(app,d):
                      ON CONFLICT(guide) DO UPDATE SET views=guide_views.views+1""",(slug,))
             d().commit()
         return render_template("guides.html",slug=slug,pages=pages,page=pages.get(slug),
-                               canonical=origin()+request.path)
+                               cities=local_search.CITIES,canonical=origin()+request.path)
 
     @app.get("/roofing-feed.xml")
     def feed():

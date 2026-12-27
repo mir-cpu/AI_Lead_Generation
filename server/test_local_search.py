@@ -31,6 +31,9 @@ class LocalSearchTests(unittest.TestCase):
         self.assertIn('href="#zip-94550"',directory)
         self.assertNotIn("94551",directory)
         self.assertNotIn("Walnut Creek",directory)
+        repair=self.web.get("/guides/roof-repair").text
+        self.assertIn('href="/areas/livermore">Roof Repair in Livermore',repair)
+        self.assertNotIn('href="/areas/pleasanton"',repair)
         city = self.web.get("/areas/livermore")
         self.assertEqual(city.status_code,200)
         self.assertIn('id="estimate"',city.text)

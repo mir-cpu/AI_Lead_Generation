@@ -52,6 +52,10 @@ button{background:#115848;color:white;cursor:pointer}footer{padding:28px 0}p{max
 <input type="hidden" name="guide" value="{{ slug }}"><input type="hidden" name="service" value="{{ page.service }}">
 <label>Property ZIP <select name="zip" required><option value="">Choose ZIP</option>{% for area in page.areas %}<option>{{ area }}</option>{% endfor %}</select></label>
 <button>Compare roofers →</button></form>
+{% for key,city in cities.items() %}
+{% set served = city[1]|select('in',page.areas)|list %}
+{% if served %}<p><a href="/areas/{{ key }}">{{ page.service }} in {{ city[0] }}</a> · {{ served|join(' / ') }}</p>{% endif %}
+{% endfor %}
 {% for offer in page.offers %}<p><a href="{{ offer.link|replace("#results","&guide=" ~ slug ~ "#results") }}">Request a match in {{ offer.area }} →</a></p>{% endfor %}
 </section>
 <section><h2>Companies offering this service</h2>
