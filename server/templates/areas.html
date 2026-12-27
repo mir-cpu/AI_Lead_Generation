@@ -37,6 +37,24 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 </article>
 {% endfor %}
 </section>
+{% if city.name in ['Livermore','Pleasanton'] %}
+<section id="quote-example"><article>
+{% if city.name == 'Livermore' %}
+<h2>Roof repair in Livermore: what to include in your request</h2>
+<p>For a leak in {{ areas|join(' or ') }}, start with the room where you saw water and when it appeared. Mention any previous repair in that spot. A ceiling stain alone may not tell the roofer where water entered.</p>
+<p><strong>Example request</strong></p>
+<blockquote>After the last rain I noticed a damp patch above the garage, near the wall shared with the house. The garage was reroofed separately. Can you inspect the joint between the two roofs, photograph the cause and quote a repair separately from any replacement?</blockquote>
+<p>Compare the inspection fee, whether it counts toward the repair and what the roofer will do if the leak returns.</p>
+{% else %}
+<h2>Comparing roof replacement quotes in Pleasanton</h2>
+<p>For a home in {{ areas|join(' or ') }} with solar panels, a lower roofing bid may leave out work billed by the solar installer. Ask for both totals before choosing a start date.</p>
+<p><strong>Example request</strong></p>
+<blockquote>My panels cover one slope. Please list which sections need replacement, who will remove and reconnect the panels and who will check the roof around the mounts afterward. Which costs would I pay separately?</blockquote>
+<p>Write down the contact for each step so you know who to call if the schedule changes.</p>
+{% endif %}
+<a href="#estimate">Check a {{ city.name }} estimate</a>
+</article></section>
+{% endif %}
 <section id="estimate"><article>
 <h2>{{ city.name }} roofing estimate checklist</h2>
 <p>Use one copy per bid. Check an item when the roofer has answered it in writing. Your selections stay on this page.</p>

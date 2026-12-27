@@ -8,8 +8,8 @@
 {% endif %}
 <link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Local roofing guides">
 {% set nearby = dict((cities.items()|list)[:2]) %}
-{% set title = "OneCallOnePro Roofing Marketplace | Find a Roofer Near You" %}
-{% if not searched and cities %}{% set title = "OneCallOnePro Roofing Marketplace | Roofers in " ~ (nearby.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
+{% set title = "One Call One Pro | Find a Roofer Near You" %}
+{% if not searched and cities %}{% set title = "One Call One Pro | Roofers in " ~ (nearby.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
 <title>{{ title }}</title>
 <meta property="og:title" content="{{ title }}">
 <meta property="og:site_name" content="OneCallOnePro">

@@ -62,6 +62,13 @@ button{background:#115848;color:white;cursor:pointer}footer{padding:28px 0}p{max
 {% for c in page.rows %}<p><a href="/roofing/{{ c.slug }}?guide={{ slug }}&amp;service={{ page.service|urlencode }}&amp;utm_medium=organic">{{ c.company.name }}</a><br>ZIP codes served · {{ c.areas|sort|join(', ') }}</p>{% endfor %}</section>
 {% else %}
 <header><small>OneCallOnePro · HOMEOWNER LIBRARY</small><h1>Plan your roofing project</h1><p>Choose your project to see what to ask, how to compare estimates and which companies serve your area.</p></header>
+{% set covered = pages.values()|map(attribute='areas')|map('list')|sum(start=[]) %}
+
+{% for key,city in cities.items() if city[1]|select('in',covered)|list %}
+{% if loop.first %}<section><h2>Compare local roofing estimates</h2>{% endif %}
+<p><a href="/areas/{{ key }}">Roofers in {{ city[0] }}, CA</a> · {{ city[1]|select('in',covered)|join(' / ') }} · Estimate checklist</p>
+{% if loop.last %}</section>{% endif %}
+{% endfor %}
 {% for slug,guide in pages.items() %}<section><h2><a href="/guides/{{ slug }}">{{ guide.title }}</a></h2><p>{{ guide.intro }}</p>
 <strong>{{ guide.areas|length }} ZIP codes covered</strong></section>{% else %}<p>Check back as companies publish their services.</p>{% endfor %}
 {% endif %}
