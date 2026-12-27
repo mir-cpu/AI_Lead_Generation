@@ -61,7 +61,8 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 {% for row in rows %}<article><h3>{{ row.name }}</h3>{% if not city %}<p>{% for s in row.services %}{% if s in guides %}<a href="/guides/{{ guides[s] }}">{{ s }}</a>{% else %}{{ s }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
 <a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=z,utm_medium='organic') }}">Request a quote in {{ z }} →</a></article>{% endfor %}</section>
 {% endfor %}
-{% if city %}<section><h2>Before requesting estimates</h2>
+{% if city %}<section><h2>How to choose a roofing contractor in {{ city.name }}</h2>
+<p>Check the contractor’s California license and insurance, confirm coverage for your property ZIP code, and ask whether the estimate includes permits, cleanup and warranty terms. Verify license status with the <a href="https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/CheckLicense.aspx">California Contractors State License Board</a>.</p>
 <p><a href="/guides/roof-replacement#compare">Compare written estimates</a> for disposal, materials, labor and changes to the scope. Ask each company which items are excluded before comparing totals.</p>
 {% for key,other in cities.items() if other.name != city.name %}<p><a href="/areas/{{ key }}">Roofers in {{ other.name }}, CA</a></p>{% endfor %}</section>{% endif %}
 <a href="/">Search another ZIP</a></main></body></html>
