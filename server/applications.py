@@ -20,12 +20,12 @@ def clean_host(value):
         raise ValueError("Enter the company homepage, such as https://example.com")
     return host
 
-def check_site(host):
+def check_site(host,diagnostic=False):
     # Pin the verified public IP at connect time. No redirects, cookies or response body.
     try:
         ips=[ipaddress.ip_address(r[4][0]) for r in socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)]
         if not ips or any(not ip.is_global or ip.is_multicast or ip.is_reserved for ip in ips):
-            return "Unavailable"
+            return "Non-public DNS" if diagnostic else "Unavailable"
         ip=next((x for x in ips if x.version==4),ips[0])
         with socket.create_connection((str(ip),443),timeout=3) as sock:
             with ssl.create_default_context().wrap_socket(sock,server_hostname=host) as secure:
@@ -33,9 +33,9 @@ def check_site(host):
                 with http.client.HTTPResponse(secure) as response:
                     response.begin()
                     if 200<=response.status<300: return "HTTPS reachable"
-                    if 300<=response.status<400: return "Redirect · review destination"
-                    return "HTTP "+str(response.status)+" · review manually"
-    except Exception: return "Unavailable"
+                    if 300<=response.status<400: return "Redirect Â· review destination"
+                    return "HTTP "+str(response.status)+" Â· review manually"
+    except Exception as exc: return type(exc).__name__ if diagnostic else "Unavailable"
 
 def details(f):
     data={}
@@ -120,7 +120,11 @@ def register(app,d,current):
     @app.get("/api/contractors/location-status")
     def location_status():
         import location_review
-        return jsonify(ready=all(v in location_review.readers for v in (4,6)))
+        return jsonify(ready=location_review.health=="IPv4 and IPv6 lookups passed", detail=location_review.health)
+
+    @app.get("/api/contractors/website-check")
+    def website_status():
+        return jsonify(result=check_site("onecallonepro.com",diagnostic=True))
 
     @app.get("/api/contractors/applications")
     def applications():

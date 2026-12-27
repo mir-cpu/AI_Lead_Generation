@@ -20,22 +20,22 @@ function renderGrowth(d){
         const pct=c.monthly_budget_cents ? Math.round(100*c.demo_used/c.monthly_budget_cents) : 0;
         const bar=el('progress','',panel);
         bar.max=100;bar.value=Math.min(100,pct);bar.setAttribute('aria-label',c.name+' monthly budget used');
-        el('span',' '+pct+'% reserved · '+money(c.demo_remaining)+' available',panel);
+        el('span',' '+pct+'% reserved Â· '+money(c.demo_remaining)+' available',panel);
         const review=d.review?.[c.id];
         const providers=review?.providers||{};
         for(const [key,v] of Object.entries(providers)){
-            el('h4',key==='ads'?'Google Ads · account month':'Twilio · inbound calls this month',panel);
+            el('h4',key==='ads'?'Google Ads Â· account month':'Twilio Â· inbound calls this month',panel);
             if(v.error)el('p','Sync failed. Check account mapping and provider permissions.',panel);
             else if(key==='ads'){
-                el('p',v.clicks+' clicks · '+v.cost+' '+v.currency+' spend · '+v.conversions+' attributed conversions',panel);
-                if(v.review.length)el('p','Campaign IDs to review · '+v.review.join(', '),panel);
-            }else el('p',v.inbound+' inbound · '+v.completed+' completed · '+v.seconds+' seconds total',panel);
+                el('p',v.clicks+' clicks Â· '+v.cost+' '+v.currency+' spend Â· '+v.conversions+' attributed conversions',panel);
+                if(v.review.length)el('p','Campaign IDs to review Â· '+v.review.join(', '),panel);
+            }else el('p',v.inbound+' inbound Â· '+v.completed+' completed Â· '+v.seconds+' seconds total',panel);
             el('small','Last sync attempt '+v.checked,panel);
         }
         if(review && Object.keys(review.checks).length){
             const group=el('details','',panel);
-            el('summary','Growth review · '+Object.keys(review.checks).length+' checks',group);
-            if(review.priority)el('p','Local AI priority today · '+review.priority,group);
+            el('summary','Growth review Â· '+Object.keys(review.checks).length+' checks',group);
+            if(review.priority)el('p','Local AI priority today Â· '+review.priority,group);
             for(const [kind,advice] of Object.entries(review.checks)){
                 el('strong',kind,group);
                 el('p',advice,group);
@@ -50,14 +50,14 @@ function renderGrowth(d){
         for(const label of ['Source','Views','Starts','Quotes','Quote rate','Phone clicks','Booking clicks'])el('th',label,header);
         for(const [source,v] of rows){
             const tr=el('tr','',table);
-            for(const item of [source,v.view||0,v.start||0,v.quote||0,v.view?((v.quote||0)*100/v.view).toFixed(1)+'%':'—',v.phone||0,v.booking||0])el('td',String(item),tr);
+            for(const item of [source,v.view||0,v.start||0,v.quote||0,v.view?((v.quote||0)*100/v.view).toFixed(1)+'%':'â€”',v.phone||0,v.booking||0])el('td',String(item),tr);
         }
         if(tests.length){
             el('h4','Quote button experiment',panel);
             el('p','Random assignment per page load. A = Request a Quote. B = Get a Roofing Quote. Results are grouped by page version.',panel,'muted');
             for(const [key,v] of tests){
-                const rate=v.view?((v.quote||0)*100/v.view).toFixed(1)+'%':'—';
-                el('p',key.slice(0,16)+' · '+(v.view||0)+' views · '+(v.quote||0)+' quotes · '+rate,panel);
+                const rate=v.view?((v.quote||0)*100/v.view).toFixed(1)+'%':'â€”';
+                el('p',key.slice(0,16)+' Â· '+(v.view||0)+' views Â· '+(v.quote||0)+' quotes Â· '+rate,panel);
             }
         }
         const totals=rows.reduce((a,[source,v])=>{
@@ -70,7 +70,7 @@ function renderGrowth(d){
             el('p','Review paid search terms and targeting before increasing ad spend.',panel);
         const calc=el('details','',panel);
         el('summary','Estimate contractor return',calc);
-        el('p','Enter gross profit from this month’s leads before lead fees and additional ad costs. Estimates are not saved.',calc,'muted');
+        el('p','Enter gross profit from this monthâ€™s leads before lead fees and additional ad costs. Estimates are not saved.',calc,'muted');
         const fields=['Gross profit ($)','Additional ad costs ($)'].map(title=>{
             const label=el('label',title,calc),input=el('input','',label);
             input.type='number';input.min='0';input.step='0.01';input.required=true;return input;
@@ -80,8 +80,8 @@ function renderGrowth(d){
             if(!fields.every(i=>i.validity.valid)){result.textContent='Enter both amounts.';return}
             const cost=c.demo_used+Math.round(fields[1].valueAsNumber*100);
             const profit=Math.round(fields[0].valueAsNumber*100);
-            result.textContent='Cost per reserved lead '+(c.demo_count?money(cost/c.demo_count):'—')+
-                ' · Estimated ROI '+(cost?((profit-cost)*100/cost).toFixed(1)+'%':'—');
+            result.textContent='Cost per reserved lead '+(c.demo_count?money(cost/c.demo_count):'â€”')+
+                ' Â· Estimated ROI '+(cost?((profit-cost)*100/cost).toFixed(1)+'%':'â€”');
         };
     }
 }
@@ -133,16 +133,16 @@ function showAcquisition(data){
  };
  const report=data.signals||{};
  el('p','Automatic checks every six hours while the site receives traffic. Up to three organic drafts per 24 hours across distinct ZIPs. Only staff can publish.',panel);
- el('p',data.running?'Checking markets… Refresh for results.':report.checked?'Last check · '+report.checked.replace('T',' ')+' UTC · '+report.created+' new drafts':'Waiting for the first check',panel);
- el('h3','Google Search Console · onecallonepro.com',panel);
+ el('p',data.running?'Checking marketsâ€¦ Refresh for results.':report.checked?'Last check Â· '+report.checked.replace('T',' ')+' UTC Â· '+report.created+' new drafts':'Waiting for the first check',panel);
+ el('h3','Google Search Console Â· onecallonepro.com',panel);
  if(data.connected && report.site==='https://onecallonepro.com/'){
    for(const q of report.terms||[]){
-     el('p',q.term+' · '+(q.impressions?q.clicks+' clicks / '+q.impressions+' impressions'+(q.position?' · average position '+q.position:''):'No query data reported'),panel);
+     el('p',q.term+' Â· '+(q.impressions?q.clicks+' clicks / '+q.impressions+' impressions'+(q.position?' Â· average position '+q.position:''):'No query data reported'),panel);
    }
  }
- el('p',data.connected?(report.site==="https://onecallonepro.com/" && report.google && report.google!=='Not connected'?report.google:'Connected · awaiting new scan'):'Not connected · weather analysis can run independently.',panel);
- el('p','Uses impressions for this site from the top 5,000 reported queries. ZIP and city names in searches indicate interest, not the visitor’s location. City totals may overlap ZIP codes.',panel);
- button(data.connected?'Reconnect Google':'Connect Google · read only',panel,async()=>{
+ el('p',data.connected?(report.site==="https://onecallonepro.com/" && report.google && report.google!=='Not connected'?report.google:'Connected Â· awaiting new scan'):'Not connected Â· weather analysis can run independently.',panel);
+ el('p','Uses impressions for this site from the top 5,000 reported queries. ZIP and city names in searches indicate interest, not the visitorâ€™s location. City totals may overlap ZIP codes.',panel);
+ button(data.connected?'Reconnect Google':'Connect Google Â· read only',panel,async()=>{
    try{const result=await api('/api/acquisition','POST',{action:'connect_search'});location.assign(result.url)}
    catch(e){status.textContent=e.message}
  });
@@ -151,19 +151,19 @@ function showAcquisition(data){
  el('p','Checks are limited to once every three minutes.',panel);
  const forecasts=Object.entries(report.forecasts||{});
  const details=el('details','',panel);
- el('summary','National Weather Service · '+forecasts.length+' of '+(report.total||0)+' eligible ZIPs · next four forecast periods',details);
- for(const [zip,f] of forecasts)el('p',zip+' · '+f.city+' · '+f.forecast,details);
+ el('summary','National Weather Service Â· '+forecasts.length+' of '+(report.total||0)+' eligible ZIPs Â· next four forecast periods',details);
+ for(const [zip,f] of forecasts)el('p',zip+' Â· '+f.city+' Â· '+f.forecast,details);
  if(report.total>forecasts.length)el('p','Some forecasts unavailable. Missing data is excluded.',panel);
  el('h3','Top campaign opportunities',panel);
- for(const s of (report.signals||[]).slice(0,5))el('p',s.area+' · '+s.service+' — '+s.reason,panel);
+ for(const s of (report.signals||[]).slice(0,5))el('p',s.area+' Â· '+s.service+' â€” '+s.reason,panel);
  if(!report.signals?.length)el('p','No matching signals yet.',panel);
  const search=card('Organic distribution');
  const dist=data.distribution;
- const consoleLink=el('a','Google Search Console · queries and clicks',search);
+ const consoleLink=el('a','Google Search Console Â· queries and clicks',search);
  consoleLink.href='https://search.google.com/search-console/performance/search-analytics?resource_id='+encodeURIComponent('https://onecallonepro.com/');
  consoleLink.target='_blank';consoleLink.rel='noopener';
  el('p','Compare the last 28 days with the previous period. Check clicks, impressions and average position by page. Compare those trends with qualified requests below. Google access is required.',search);
- el('p','IndexNow · '+dist.result+(dist.checked?' · '+new Date(dist.checked*1000).toLocaleString():'')+'. Searches and indexing are not guaranteed.',search);
+ el('p','IndexNow Â· '+dist.result+(dist.checked?' Â· '+new Date(dist.checked*1000).toLocaleString():'')+'. Searches and indexing are not guaranteed.',search);
  for(const [label,path] of [['Local coverage','/areas/'],['Homeowner guides','/guides/'],['RSS feed','/roofing-feed.xml'],['Search sitemap','/sitemap.xml']]){
    const a=el('a',label,search);a.href=path;a.target='_blank';a.rel='noopener';a.style.marginRight='18px'
  }
@@ -173,16 +173,16 @@ function showAcquisition(data){
  if(!data.guides.length)el('p','No guide activity recorded yet.',guides);
  for(const g of data.guides){
    el('strong',g.service,guides);
-   el('p',g.views+' page views · '+g.requests+' requests · '+g.assigned+' assigned · '+g.qualified+' qualified',guides);
+   el('p',g.views+' page views Â· '+g.requests+' requests Â· '+g.assigned+' assigned Â· '+g.qualified+' qualified',guides);
  }
  const faqBox=card('Homeowner FAQ drafts');
  el('p','Templates use current coverage. Review drafts with the biggest gap between page views and requests first. Views include previews and bots. Changed coverage requires a new review.',faqBox);
  for(const item of data.faqs){
    const row=el('details','',faqBox);
    row.style.cssText='padding:12px 0;border-top:1px solid #d7e3e9';
-   const title=el('summary',(item.live?'Published':'Draft')+' · '+item.service+' · '+item.coverage+' ZIP codes',row);
+   const title=el('summary',(item.live?'Published':'Draft')+' Â· '+item.service+' Â· '+item.coverage+' ZIP codes',row);
    title.style.cursor='pointer';
-   el('p',item.views+' views · '+item.requests+' requests',row);
+   el('p',item.views+' views Â· '+item.requests+' requests',row);
    el('strong',item.question,row);
    el('p',item.answer,row);el('p',item.local,row);
    const link=el('a','Open guide',row);link.href='/guides/'+item.slug;link.target='_blank';link.rel='noopener';
@@ -195,27 +195,27 @@ function showAcquisition(data){
  el('p','Ranked by estimated matches per visit using a Bayesian model. New markets start tied, with wider coverage first. Drafts use local templates. No ad spend or automatic posting.',box);
  if(data.opportunities.length){
    const choices=el('select','',box);choices.setAttribute('aria-label','Market');choices.style.maxWidth='100%';
-   data.opportunities.forEach((p,i)=>el('option',p.area+' · '+p.service+' · '+p.count+' eligible · '+p.matches+' matches / '+p.views+' visits',choices).value=i);
+   data.opportunities.forEach((p,i)=>el('option',p.area+' Â· '+p.service+' Â· '+p.count+' eligible Â· '+p.matches+' matches / '+p.views+' visits',choices).value=i);
    const channel=el('select','',box);channel.setAttribute('aria-label','Channel');
    for(const m of ['social','organic','referral'])el('option',m,channel);
    button('Create draft',box,()=>{const p=data.opportunities[choices.value];run({action:'draft',area:p.area,service:p.service,medium:channel.value})});
  }else el('p','No published service has available budget.',box);
- const wait=card('Waiting for coverage · '+data.pending.length);
+ const wait=card('Waiting for coverage Â· '+data.pending.length);
  for(const p of data.pending){
-   const line=el('p',p.created.slice(0,10)+' · '+p.area+' · '+p.service+' ',wait);
+   const line=el('p',p.created.slice(0,10)+' Â· '+p.area+' Â· '+p.service+' ',wait);
    button('Retry match',line,()=>run({action:'retry',id:p.id}));
    button('Remove',line,()=>{if(confirm('Delete this unmatched request and its contact details?'))run({action:'remove',id:p.id})});
  }
- el('h2','Campaigns · '+data.campaigns.length,root);
+ el('h2','Campaigns Â· '+data.campaigns.length,root);
  el('p','Visits count tracked page loads. Requests include tracked direct quotes and Match me submissions. Review assigned requests in Leads.',root);
  for(const c of data.campaigns){
-   const row=card(c.area+' · '+c.service+' · '+c.medium);
-   if(c.reason)el('p','Automatic suggestion · '+c.created.slice(0,10)+' · '+c.reason,row);
+   const row=card(c.area+' Â· '+c.service+' Â· '+c.medium);
+   if(c.reason)el('p','Automatic suggestion Â· '+c.created.slice(0,10)+' Â· '+c.reason,row);
    el('p',c.copy_text,row);
    if(c.reason&&!c.link)button('Dismiss draft',row,()=>run({action:'dismiss',id:c.id}));
    if(!c.link){button('Approve and publish',row,()=>run({action:'approve',id:c.id}));continue}
    const link=location.origin+c.link;
-   el('p',c.visits+' visits · '+c.requests+' requests · '+c.matches+' matches · '+c.qualified+' qualified',row);
+   el('p',c.visits+' visits Â· '+c.requests+' requests Â· '+c.matches+' matches Â· '+c.qualified+' qualified',row);
    const a=el('a','Preview tracked page',row);a.href=link;a.target='_blank';a.rel='noopener';
    button('Copy post and link',row,async e=>{
      const text=c.copy_text+' '+link;
@@ -224,15 +224,15 @@ function showAcquisition(data){
    });
  }
 }
-async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loading…',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if(name==='Appointments'){
+async function render(name=moduleName,offset=0){const token=++epoch;selectModule(name);view.replaceChildren();el('h1',name,view);const msg=el('p','Loadingâ€¦',view,'muted');try{csrf=(await api('/api/me')).csrf;if(token!==epoch)return;if(name==='Appointments'){
     const contractors=await api('/api/contractors');
     if(token!==epoch)return;
-    msg.textContent='Times use this device’s time zone. Confirm only after qualification. Contact the homeowner separately about changes.';
+    msg.textContent='Times use this deviceâ€™s time zone. Confirm only after qualification. Contact the homeowner separately about changes.';
     const card=el('section','',view,'card');
     if(!contractors.length){el('p','Add a contractor first.',card);return}
     const who=el('select','',card);
     who.setAttribute('aria-label','Contractor');
-    for(const c of contractors)el('option',c.name+' · '+c.status,who).value=c.id;
+    for(const c of contractors)el('option',c.name+' Â· '+c.status,who).value=c.id;
     const label=el('label',' Offer a 30-minute appointment ',card);
     const time=el('input','',label);time.type='datetime-local';time.step='1800';
     const add=button('Add time',card,()=>change({action:'open',starts:Math.floor(time.valueAsNumber/1000)+new Date(time.value).getTimezoneOffset()*60}));
@@ -246,7 +246,7 @@ async function render(name=moduleName,offset=0){const token=++epoch;selectModule
     }
     async function load(){
         const current=++sequence;
-        list.replaceChildren();notice.textContent='Loading…';
+        list.replaceChildren();notice.textContent='Loadingâ€¦';
         add.disabled=contractors.find(c=>c.id===who.value).status!=='active';
         try{
             const rows=await api(endpoint());
@@ -254,8 +254,8 @@ async function render(name=moduleName,offset=0){const token=++epoch;selectModule
             notice.textContent=rows.length?'Upcoming appointments and the last 24 hours':'No times scheduled.';
             for(const r of rows){
                 const line=el('section','',list,'card');
-                el('strong',new Date(r.starts*1000).toLocaleString()+' · '+r.state,line);
-                if(r.customer_name)el('p',[r.customer_name,r.service,r.stage].join(' · '),line);
+                el('strong',new Date(r.starts*1000).toLocaleString()+' Â· '+r.state,line);
+                if(r.customer_name)el('p',[r.customer_name,r.service,r.stage].join(' Â· '),line);
                 if(r.state==='Requested' && r.stage==='Qualified')button('Confirm',line,()=>change({action:'confirm',id:r.id}));
                 if(r.state!=='Canceled')button('Cancel',line,()=>{
                     if(confirm('Cancel this time? No message will be sent.'))change({action:'cancel',id:r.id,previous:r.state});
@@ -284,15 +284,15 @@ if(name==='Operations'){
     if(!data.sites.length)el('p','No worker results available. Check the public origin and worker settings.',section,'muted');
     for(const site of data.sites){
         const stale=Date.now()-Date.parse(site.checked)>7200000;
-        el('strong',site.path+' · '+(stale?'Stale':site.ready?'Passed':'Needs review'),section);
-        el('p',(site.status?'HTTP '+site.status:'Connection failed')+' · '+site.latency_ms+' ms · '+site.checked,section,'muted');
+        el('strong',site.path+' Â· '+(stale?'Stale':site.ready?'Passed':'Needs review'),section);
+        el('p',(site.status?'HTTP '+site.status:'Connection failed')+' Â· '+site.latency_ms+' ms Â· '+site.checked,section,'muted');
     }
     return;
 }
 if (name === 'Landing Pages') {
     await renderLandingPages(token, msg);
     return;
-}if(!['Dashboard','Contractors','Leads','Reports'].includes(name)){msg.textContent='This module is not yet available.';return}const d=await api('/api/dashboard');if(token!==epoch)return;msg.textContent='Database records • '+d.month+' (UTC)';if(name==='Reports'){
+}if(!['Dashboard','Contractors','Leads','Reports'].includes(name)){msg.textContent='This module is not yet available.';return}const d=await api('/api/dashboard');if(token!==epoch)return;msg.textContent='Database records â€¢ '+d.month+' (UTC)';if(name==='Reports'){
     const activity = d.activity;
     el('h2','Lead activity',view);
     el('p','Requests received this month, grouped by their current status.',view,'muted');
@@ -321,7 +321,7 @@ if (name === 'Landing Pages') {
     if(token!==epoch)return;
     renderGrowth(d);
     if(!d.contractors.length) el('p','Add a contractor to see monthly limits.',section);
-    el('h3','Total reserved · '+money(d.contractors.reduce((sum,c)=>sum+c.demo_used,0)),section);
+    el('h3','Total reserved Â· '+money(d.contractors.reduce((sum,c)=>sum+c.demo_used,0)),section);
     return;
 }
 if(name==='Leads'){el('h2',d.lead_count+' recorded leads',view);
@@ -331,7 +331,7 @@ async function gmailPanel(box){
  const g=await api('/api/gmail');
  box.replaceChildren();
  const pane=el('details','',box,'card');
- el('summary','Gmail confirmations · '+g.mode,pane);
+ el('summary','Gmail confirmations Â· '+g.mode,pane);
  pane.open=location.search.includes('gmail=') || ['connected','tested','checking'].includes(g.mode);
  if(g.sender)el('p',g.sender,pane);
  const note=el('p',location.search.includes('gmail=failed')?'Authorization was not completed. Try again.':'',pane,'muted');
@@ -406,7 +406,7 @@ const [leads,statuses,checks] = await Promise.all([api('/api/leads?offset='+offs
 if (token===epoch && !checks.enabled) el('p','Mobile verification is paused. New requests require a confirmed mobile number to qualify.',view,'error');
 if (token !== epoch) return;
 const pages = el('div','',view,'row');
-el('p', leads.length ? 'Requests '+(offset+1)+' to '+(offset+leads.length)+' · UTC · Filter this page' : 'No requests on this page.',pages,'muted');
+el('p', leads.length ? 'Requests '+(offset+1)+' to '+(offset+leads.length)+' Â· UTC Â· Filter this page' : 'No requests on this page.',pages,'muted');
 if(offset>0) button('Newer requests',pages,()=>render('Leads',offset-100),'secondary');
 if(offset+leads.length<d.lead_count) button('Older requests',pages,()=>render('Leads',offset+100),'secondary');
 const filters = el('div','',view,'row');
@@ -443,44 +443,44 @@ for (const lead of leads) {
     const header = el('div','',card,'row');
     el('p',lead.created_at.slice(0,16).replace('T',' ')+' UTC',header,'muted');
     const badge = el('span',lead.status,header,'pill');
-    el('h2',lead.customer_name+' · '+lead.service,card);
-    el('p',[lead.contractor,lead.zip].filter(Boolean).join(' · '),card);
-    el('p',[lead.phone,lead.email].filter(Boolean).join(' · '),card);
+    el('h2',lead.customer_name+' Â· '+lead.service,card);
+    el('p',[lead.contractor,lead.zip].filter(Boolean).join(' Â· '),card);
+    el('p',[lead.phone,lead.email].filter(Boolean).join(' Â· '),card);
     const q=lead.quality;
     if(q){
         const strip=el('div','',card,'row');
         strip.style.cssText='padding:14px;border-radius:12px;background:'+(q.flags.length?'#fff1dc':'#e7f5ef')+';color:#163930';
-        el('strong',q.score+' / 100 · '+q.band,strip);
+        el('strong',q.score+' / 100 Â· '+q.band,strip);
         const meter=el('meter','',strip);meter.max=100;meter.value=q.score;meter.setAttribute('aria-label','Lead quality');
-        el('span',q.flags.length?'Review flags: '+q.flags.join(' · '):'No warning signals detected',strip);
+        el('span',q.flags.length?'Review flags: '+q.flags.join(' Â· '):'No warning signals detected',strip);
         const info=q.info;
         if(info.location){
           const loc=info.location;
           el('strong','Property and location checks',card);
-          el('p',loc.city+' · '+loc.address,card);
-          el('p','Approximate network location · '+loc.network,card);
+          el('p',loc.city+' Â· '+loc.address,card);
+          el('p','Approximate network location Â· '+loc.network,card);
           el('small','Travel, mobile networks and VPNs can differ from the property. Street ranges do not confirm a building. ',card);
           const credit=el('a','IP Geolocation by DB-IP',card);credit.href='https://db-ip.com';credit.target='_blank';credit.rel='noreferrer';
         }
-        el('p',[info.property_type,info.relationship,info.timeline,'Call: '+info.contact_time].join(' · '),card);
+        el('p',[info.property_type,info.relationship,info.timeline,'Call: '+info.contact_time].join(' Â· '),card);
         const more=el('details','',card);
         el('summary','Score breakdown, property and staff review',more);
-        el('p',info.street+', '+info.property_city+' '+lead.zip+' · Roof age: '+(info.roof_age||'Unknown')+' · Budget: '+(info.estimate||'Not provided'),more);
+        el('p',info.street+', '+info.property_city+' '+lead.zip+' Â· Roof age: '+(info.roof_age||'Unknown')+' Â· Budget: '+(info.estimate||'Not provided'),more);
         el('p','Review priority only. Address and authority are self-reported. A repeat may be a follow-up. Verify concerns before rejecting.',more,'muted');
         const list=el('ul','',more);
-        for(const [label,value] of Object.entries(q.points))el('li',label+' · '+value+' pts',list);
+        for(const [label,value] of Object.entries(q.points))el('li',label+' Â· '+value+' pts',list);
         const path='/api/leads/'+encodeURIComponent(lead.id);
         if(q.has_photo){const pic=el('img','',more);pic.alt='Roof photo supplied by requester';pic.loading='lazy';pic.style.maxWidth='100%';pic.src=path+'/roof-photo'}
         const notes=el('textarea','',el('label','Private review notes',more));notes.maxLength=500;notes.value=q.notes;
         const reason=el('input','',el('label','Rejection reason (if applicable)',more));reason.maxLength=120;reason.value=q.reason;
         const saved=el('span','',more);saved.setAttribute('role','status');
         button('Save review',more,async()=>{try{await api(path+'/review','POST',{notes:notes.value,reason:reason.value});saved.textContent='Review saved. Status unchanged.'}catch(e){saved.textContent=e.message}},'secondary');
-    }else el('p','Unscored · Earlier intake',card,'muted');
-    if(lead.contractor_inbox)el('p','Live contractor email on qualification · '+lead.contractor_inbox,card,'pill');
+    }else el('p','Unscored Â· Earlier intake',card,'muted');
+    if(lead.contractor_inbox)el('p','Live contractor email on qualification Â· '+lead.contractor_inbox,card,'pill');
     else if(lead.contractor_inbox==='')el('p','Delivery blocked: check the approved recipient.',card,'error');
-    else if(lead.sms_ok && ['Moran Roofing','A Better Roofing Company'].includes(lead.contractor))el('p','Demo or earlier request · No contractor email',card,'muted');
+    else if(lead.sms_ok && ['Moran Roofing','A Better Roofing Company'].includes(lead.contractor))el('p','Demo or earlier request Â· No contractor email',card,'muted');
     if(lead.verification_ref){
-        el('p','Mobile '+(lead.sms_ok?'confirmed':'pending')+' · Email unverified',card,'pill');
+        el('p','Mobile '+(lead.sms_ok?'confirmed':'pending')+' Â· Email unverified',card,'pill');
         if(!lead.sms_ok){
             el('p','Qualification blocked until mobile is confirmed. Only share the recovery link with this requester.',card,'muted');
             button('Copy verification link',card,async()=>{await navigator.clipboard.writeText(location.origin+'/confirm-quote#'+lead.verification_ref)},'secondary');
@@ -490,27 +490,27 @@ for (const lead of leads) {
     if(lead.status==='Qualified' && lead.reserved_cents && lead.contractor_id){
         const link=el('a','Download for Jobber (CSV)',card);
         link.href='/api/contractors/'+encodeURIComponent(lead.contractor_id)+'/jobber/'+encodeURIComponent(lead.id)+'.csv';
-        el('p','Import only into the assigned contractor’s account. Check for an existing client first.',card,'muted');
+        el('p','Import only into the assigned contractorâ€™s account. Check for an existing client first.',card,'muted');
     }
     if (lead.delivery) {
         const panel=el('details','',card);
-        const heading=el('summary','Delivery & payments · '+lead.delivery+(lead.hold_reason?' · '+lead.hold_reason:''),panel);
+        const heading=el('summary','Delivery & payments Â· '+lead.delivery+(lead.hold_reason?' Â· '+lead.hold_reason:''),panel);
         heading.style.cursor='pointer';
         const contents=el('div','',panel);
         const path='/api/leads/'+encodeURIComponent(lead.id);
         panel.ontoggle=async()=>{
             if(!panel.open) return;
-            contents.textContent='Loading drafts…';
+            contents.textContent='Loading draftsâ€¦';
             try {
                 const info=await api(path+'/drafts');
                 contents.replaceChildren();
                 for(const [kind,state] of Object.entries(info.automation||{})){
-                    el('p','Automatic '+(kind==='contractor_gmail'?'contractor email':kind==='gmail'?'Gmail confirmation':kind==='homeowner'?'homeowner confirmation':kind)+' · '+state,contents,'muted');
+                    el('p','Automatic '+(kind==='contractor_gmail'?'contractor email':kind==='gmail'?'Gmail confirmation':kind==='homeowner'?'homeowner confirmation':kind)+' Â· '+state,contents,'muted');
                 }
-                el('p',info.contractor_inbox?'Contractor email via Gmail · Billing locked':info.gmail?(info.demo?'Gmail sends a labeled demo confirmation to the homeowner only. Billing is locked.':'Automatic Gmail confirmation enabled for the homeowner.'):info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
-                el('p',info.state+' · '+info.updated.slice(0,16).replace('T',' ')+' UTC · '+money(info.amount_cents),contents);
+                el('p',info.contractor_inbox?'Contractor email via Gmail Â· Billing locked':info.gmail?(info.demo?'Gmail sends a labeled demo confirmation to the homeowner only. Billing is locked.':'Automatic Gmail confirmation enabled for the homeowner.'):info.demo?'Demo contractor. External delivery and billing are locked.':info.external?'External services enabled. Review recipients and amounts before continuing.':'Local simulation only. No messages sent or money charged.',contents,'muted');
+                el('p',info.state+' Â· '+info.updated.slice(0,16).replace('T',' ')+' UTC Â· '+money(info.amount_cents),contents);
                 for(const mail of info.messages){
-                    el('h3',mail.kind+' · '+(mail.to||'Recipient missing'),contents);
+                    el('h3',mail.kind+' Â· '+(mail.to||'Recipient missing'),contents);
                     el('strong',mail.subject,contents);
                     const body=el('p',mail.body,contents);
                     body.style.whiteSpace='pre-wrap';
@@ -549,7 +549,7 @@ for (const lead of leads) {
                                 try{
                                     const result=await api(path+'/payment-status','POST',{});
                                     await panel.ontoggle();
-                                    el('p','Stripe status · '+result.state,contents);
+                                    el('p','Stripe status Â· '+result.state,contents);
                                 }catch(error){el('p',error.message,contents,'error');sync.disabled=false}
                             },'secondary');
                         }
@@ -562,9 +562,9 @@ for (const lead of leads) {
                         continue;
                     }
                     const description=kind==='jobber'?
-                        action.company+' · Account '+action.account+' · '+action.first+' '+action.last+' · '+action.email+
-                        '. Check for an existing client first. This creates a contact only.':kind==='sms'?action.to+' · '+action.body:
-                        money(action.cents)+' for '+action.to+' · Copy the link to share privately with the contractor.';
+                        action.company+' Â· Account '+action.account+' Â· '+action.first+' '+action.last+' Â· '+action.email+
+                        '. Check for an existing client first. This creates a contact only.':kind==='sms'?action.to+' Â· '+action.body:
+                        money(action.cents)+' for '+action.to+' Â· Copy the link to share privately with the contractor.';
                     el('p',description,contents);
                     const send=button(kind==='jobber'?'Create Jobber client':kind==='sms'?'Send contractor SMS':'Create checkout link',contents,async()=>{
                         if(!confirm(send.textContent+'? '+description))return;
@@ -584,7 +584,7 @@ for (const lead of leads) {
                     simulate.disabled=true;
                     try {
                         const result=await api(path+'/simulate','POST',{});
-                        heading.textContent='Delivery & payments · '+result.state+(result.reason?' · '+result.reason:'');
+                        heading.textContent='Delivery & payments Â· '+result.state+(result.reason?' Â· '+result.reason:'');
                         if(token===epoch) await panel.ontoggle();
                     } catch(error){note.textContent=error.message;simulate.disabled=false}
                 });
@@ -602,9 +602,9 @@ for (const lead of leads) {
     feedback.setAttribute('role','status');
     const save = button('Save status',controls,async()=>{
         if(select.value==='Qualified' && !lead.reserved_cents &&
-           !confirm(lead.contractor_inbox?'Genuine request? Qualifying reserves the internal lead price and emails the homeowner and '+lead.contractor_inbox+'. This shares the homeowner’s contact details and project description. No payment is collected.':'Qualify and reserve the lead price? Configured notifications may run. Earlier demo leads do not email contractors. Over-budget delivery is held.')) return;
+           !confirm(lead.contractor_inbox?'Genuine request? Qualifying reserves the internal lead price and emails the homeowner and '+lead.contractor_inbox+'. This shares the homeownerâ€™s contact details and project description. No payment is collected.':'Qualify and reserve the lead price? Configured notifications may run. Earlier demo leads do not email contractors. Over-budget delivery is held.')) return;
         select.disabled = save.disabled = true;
-        feedback.textContent = 'Saving…';
+        feedback.textContent = 'Savingâ€¦';
         try {
             const result = await api('/api/leads/'+encodeURIComponent(lead.id),'PATCH',
                                      {status:select.value,previous:lead.status});
@@ -641,28 +641,28 @@ if(name==='Dashboard'){
  if(!latest.length)el('p','Scores will appear with new quote requests.',panel,'muted');
  for(const x of latest){
    const line=el('div','',panel,'row');
-   el('strong',x.quality.score+'/100 · '+x.quality.band,line,'pill');
-   el('span',x.customer_name+' · '+x.service+' · '+x.zip,line);
-   el('span',(x.sms_ok?'Mobile confirmed':'Mobile pending')+(x.quality.flags.length?' · '+x.quality.flags.length+' flags':''),line,'muted');
+   el('strong',x.quality.score+'/100 Â· '+x.quality.band,line,'pill');
+   el('span',x.customer_name+' Â· '+x.service+' Â· '+x.zip,line);
+   el('span',(x.sms_ok?'Mobile confirmed':'Mobile pending')+(x.quality.flags.length?' Â· '+x.quality.flags.length+' flags':''),line,'muted');
  }
 }
 const k=el('div','',view,'kpis');for(const [label,value] of [['Contractors',d.contractors.length],['Active contractors',d.contractors.filter(c=>c.status==='active').length],['Published pages',d.published],['Leads this month',d.activity.received],['Reserved this month',money(d.contractors.reduce((s,c)=>s+c.demo_used,0))],['Monthly budgets',money(d.contractors.reduce((s,c)=>s+c.monthly_budget_cents,0))]]){const card=el('div','',k,'card');el('span',label,card);el('strong',String(value),card)}const card=el('section','',view,'card'),head=el('div','',card,'row');el('h2','Contractors',head);button('+ Add Contractor',head,()=>edit(null));
 if(name==='Contractors'){
  const inbox=el('section','',card,'card');
  el('h3','Contractor applications',inbox);
- const invite=el('a','Open public application ↗',inbox);invite.href='/join';invite.target='_blank';invite.rel='noopener';
+ const invite=el('a','Open public application â†—',inbox);invite.href='/join';invite.target='_blank';invite.rel='noopener';
  const geoStatus=await api('/api/contractors/location-status');
- el('p',geoStatus.ready?'Lead checks · IP location database ready':'Lead checks · IP location database not ready, review manually',inbox,'muted');
+ el('p',geoStatus.ready?'Lead checks Â· IP location database ready':'Lead checks Â· IP location database not ready, review manually',inbox,'muted');
  const pending=await api('/api/contractors/applications');
  if(!pending.length)el('p','No verified applications awaiting review.',inbox,'muted');
  for(const entry of pending){
    const item=el('article','',inbox,'card'),v=entry.details;
-   el('strong',v.name+' · '+(entry.stage==='approved'?'Approved for onboarding':'Awaiting review'),item);
-   el('p',v.representative+' · '+v.contact_phone,item);
-   el('p','Verified inbox · '+v.contact_email+' · '+(entry.aligned?'Matches website domain':'Different domain — verify affiliation'),item);
-   el('p',v.website_url+' · '+(entry.site||'Website check pending'),item);
-   el('p',v.services+' · '+v.service_areas,item);
-   const lic=el('a','Check CA license '+v.license+' ↗',item);lic.href='https://web.cslb.ca.gov/OnlineServices/CheckLicenseII/checklicense.aspx';lic.target='_blank';lic.rel='noreferrer';
+   el('strong',v.name+' Â· '+(entry.stage==='approved'?'Approved for onboarding':'Awaiting review'),item);
+   el('p',v.representative+' Â· '+v.contact_phone,item);
+   el('p','Verified inbox Â· '+v.contact_email+' Â· '+(entry.aligned?'Matches website domain':'Different domain â€” verify affiliation'),item);
+   el('p',v.website_url+' Â· '+(entry.site||'Website check pending'),item);
+   el('p',v.services+' Â· '+v.service_areas,item);
+   const lic=el('a','Check CA license '+v.license+' â†—',item);lic.href='https://web.cslb.ca.gov/OnlineServices/CheckLicenseII/checklicense.aspx';lic.target='_blank';lic.rel='noreferrer';
    el('p','Verify the license, representative, website and coverage independently. Inbox access alone does not establish ownership.',item,'muted');
    const controls=el('div','',item,'row');
    async function decide(action){
@@ -675,23 +675,23 @@ if(name==='Contractors'){
  }
 }
 const funding=el('section','',card,'card');
-el('h3','Monthly budgets · Stripe '+d.budget_mode,funding);
+el('h3','Monthly budgets Â· Stripe '+d.budget_mode,funding);
 el('p','Saving a new contractor automatically emails a private Stripe payment link to the business email when Gmail is connected. Payment unlocks activation and page creation for the current UTC month. No automatic renewal. '+(d.budget_mode==='live'?'Real payments.':'No real charge.')+'',funding,'muted');
 button('Refresh payments',funding,()=>render('Contractors'),'secondary');
 for(const f of await api('/api/contractors/funding')){
  const line=el('div','',funding,'row');
- el('strong',f.name+(f.live?' · Live':' · Sandbox'),line);
+ el('strong',f.name+(f.live?' Â· Live':' Â· Sandbox'),line);
  if(!f.available){el('span','Inactive billing mode',line);continue}
  el('span',f.invitation||'No email recorded',line,'muted');
- el('span',(f.paid?'Verified':'Pending')+(f.cents?' · '+money(f.cents):''),line,'pill');
+ el('span',(f.paid?'Verified':'Pending')+(f.cents?' Â· '+money(f.cents):''),line,'pill');
  const link=el('a',f.paid?'View receipt':'Open Stripe budget',line);
  link.href='/budget/'+encodeURIComponent(f.token);link.target='_blank';link.rel='noopener noreferrer';
- button('Copy private link',line,async()=>{try{await navigator.clipboard.writeText(link.href);link.textContent='Copied · Open'}catch{prompt('Private checkout link',link.href)}},'secondary');
+ button('Copy private link',line,async()=>{try{await navigator.clipboard.writeText(link.href);link.textContent='Copied Â· Open'}catch{prompt('Private checkout link',link.href)}},'secondary');
  if(f.paid&&f.status!=='active')button('Activate',line,async()=>{try{await api('/api/contractors/'+f.cid,'PATCH',{status:'active'});await render('Contractors')}catch(e){alert(e.message)}});
 }
 const table=el('table','',el('div','',card,'tablewrap'));const tr=el('tr','',el('thead','',table));for(const x of ['Company','Status','Monthly budget','Paid','Cost per lead','Actions'])el('th',x,tr);const tb=el('tbody','',table);for(const c of d.contractors){const row=el('tr','',tb);el('td',c.name,row);el('span',c.status,el('td','',row),'pill');for(const x of [c.monthly_budget_cents,c.paid_cents,c.lead_price_cents])el('td',money(x),row);const actions=el('td','',row);
 button('Edit',actions,()=>edit(c),'secondary');
-if(c.budget_alert)el('p','Budget email this month · '+c.budget_alert,actions,'muted');
+if(c.budget_alert)el('p','Budget email this month Â· '+c.budget_alert,actions,'muted');
 if(c.jobber && c.status==='active'){
     const linked=c.jobber==='connected';
     const connect=button(linked?'Unlink Jobber':'Connect Jobber',actions,async()=>{
@@ -783,11 +783,11 @@ async function renderLandingPages(token, msg) {
     const options = el('div','',generateCard,'generation-options');
     const modeLabel = el('label','Generation method',options);
     const mode = el('select','',modeLabel);
-    el('option','Local AI · Llama 2',mode).value='local_ai';
+    el('option','Local AI Â· Llama 2',mode).value='local_ai';
     const generationOptions=await api('/api/generation-options');
     if(token!==epoch)return;
-    if(generationOptions.hosted)el('option','Hosted AI · metered API',mode).value='hosted_ai';
-    el('option','Template · Instant',mode).value='template';
+    if(generationOptions.hosted)el('option','Hosted AI Â· metered API',mode).value='hosted_ai';
+    el('option','Template Â· Instant',mode).value='template';
     const toneLabel = el('label','Writing style',options);
     const tone = el('select','',toneLabel);
     for(const voice of ['Friendly','Direct','Reassuring']) el('option',voice,tone).value=voice.toLowerCase();
@@ -807,14 +807,14 @@ async function renderLandingPages(token, msg) {
             const saved=await api('/api/landing-pages/style/'+encodeURIComponent(cid));
             if(seq!==loading)return;
             const layout=el('select','',el('label','Page design',fields));
-            for(const [key,title] of [['classic','Classic · quote first'],['portfolio','Portfolio · showcase first photo'],['editorial','Editorial · warm colors and serif headings']])
+            for(const [key,title] of [['classic','Classic Â· quote first'],['portfolio','Portfolio Â· showcase first photo'],['editorial','Editorial Â· warm colors and serif headings']])
                 el('option',title,layout).value=key;
             layout.value=saved.layout||'classic';
             function field(parent,title,value,max){
                 const input=el(max>110?'textarea':'input','',el('label',title,parent));
                 input.value=value||'';input.maxLength=max;input.style.width='100%';return input;
             }
-            const title=field(fields,'Custom headline · blank uses generated copy',saved.title,90);
+            const title=field(fields,'Custom headline Â· blank uses generated copy',saved.title,90);
             const about=field(fields,'About the crew',saved.about,500);
             const process=field(fields,'What happens after a quote request?',saved.process,300);
             const projects=[];
@@ -823,9 +823,9 @@ async function renderLandingPages(token, msg) {
                 const row=el('div','',fields,'card');
                 const photo=el('img','',row);photo.style.cssText='max-width:100%;max-height:140px';photo.hidden=!item.id;
                 if(item.id)photo.src='/project-photo/'+item.id;
-                const file=el('input','',el('label','Project photo '+(i+1)+' · under 5 MB',row));
+                const file=el('input','',el('label','Project photo '+(i+1)+' Â· under 5 MB',row));
                 file.type='file';file.accept='image/png,image/jpeg,image/webp';
-                const cap=field(row,'Project type and location · required with photo',item.caption,110);
+                const cap=field(row,'Project type and location Â· required with photo',item.caption,110);
                 let id=item.id;
                 file.onchange=()=>{if(file.files[0]){photo.src=URL.createObjectURL(file.files[0]);photo.hidden=false;id=null}};
                 button('Clear photo',row,()=>{id=null;file.value='';photo.hidden=true;cap.value=''},'secondary');
@@ -875,15 +875,15 @@ async function renderLandingPages(token, msg) {
         buttons.forEach(b => b.disabled = true);
 
         feedback.className = 'muted';
-        feedback.textContent = mode.value==='local_ai' && /generat/i.test(successMessage) ? 'Preparing your draft locally… Allow up to 90 seconds.' : 'Processing…';
+        feedback.textContent = mode.value==='local_ai' && /generat/i.test(successMessage) ? 'Preparing your draft locallyâ€¦ Allow up to 90 seconds.' : 'Processingâ€¦';
 
         try {
 
             const result = await action();
             if(result?.generation){
                 const g=result.generation;
-                successMessage='Draft v'+result.version+' · '+(g.reason || (['local_ai','hosted_ai'].includes(g.method)
-                    ? g.model+' · '+g.tone+' · '+g.tokens+' tokens'+(g.template_fields?.length?' · Template fields: '+g.template_fields.join(', '):'') : 'Template'))+' · Review before publishing.';
+                successMessage='Draft v'+result.version+' Â· '+(g.reason || (['local_ai','hosted_ai'].includes(g.method)
+                    ? g.model+' Â· '+g.tone+' Â· '+g.tokens+' tokens'+(g.template_fields?.length?' Â· Template fields: '+g.template_fields.join(', '):'') : 'Template'))+' Â· Review before publishing.';
             }
 
             if (token !== epoch) return;
@@ -992,7 +992,7 @@ async function renderLandingPages(token, msg) {
                     : 'Draft';
 
         el('span', status, header, 'pill');
-        el('p','Latest draft source · '+({hosted_ai:'Hosted AI',local_ai:'Local AI',fallback:'Template fallback'}[page.method]||'Template'),item,'muted');
+        el('p','Latest draft source Â· '+({hosted_ai:'Hosted AI',local_ai:'Local AI',fallback:'Template fallback'}[page.method]||'Template'),item,'muted');
 
         el(
             'p',
@@ -1224,12 +1224,12 @@ async function renderLandingPages(token, msg) {
 
 const groups=[[['name','Company name','text'],['license','Contractor license','text'],['contact_email','Business email','email'],['contact_phone','Business phone','tel'],['website_url','Company website','url'],['slug','Landing page slug','text'],['tagline','Tagline','text']],[['logo_url','Logo URL','url'],['primary_color','Primary color','color'],['secondary_color','Secondary color','color'],['services','Roofing services','text'],['service_areas','Serviceable ZIP codes','text'],['monthly_budget_cents','Monthly budget (USD)','number'],['lead_price_cents','Cost per lead (USD)','number'],['notification_emails','Notification emails (comma separated)','text'],['status','Status','select']]];
 const requiredFields=new Set(['name','license','contact_email','contact_phone','website_url','slug','services','service_areas','monthly_budget_cents','lead_price_cents','notification_emails']);
-function edit(c,application=null){++epoch;selectModule('Contractors');view.replaceChildren();el('p','Contractors  ›  '+(c?'Edit Contractor':'Add Contractor'),view,'muted');el('h1',c?'Edit a Contractor':'Add a Contractor',view);el('p','Contractor onboarding in three steps.',view,'muted');if(c){
+function edit(c,application=null){++epoch;selectModule('Contractors');view.replaceChildren();el('p','Contractors  â€º  '+(c?'Edit Contractor':'Add Contractor'),view,'muted');el('h1',c?'Edit a Contractor':'Add a Contractor',view);el('p','Contractor onboarding in three steps.',view,'muted');if(c){
  const access=el('div','',view);
  const directory=el('a','Find roofers',access);directory.href='/find-roofers';directory.target='_blank';
- const cred=el('p','Checking portal access…',access,'muted');
+ const cred=el('p','Checking portal accessâ€¦',access,'muted');
  api('/api/contractors/'+encodeURIComponent(c.id)+'/portal').then(r=>{
- cred.textContent='Contractor portal · '+r.status+(c.status==='active'?'':' · Activation required');
+ cred.textContent='Contractor portal Â· '+r.status+(c.status==='active'?'':' Â· Activation required');
  }).catch(()=>{cred.textContent='Portal status unavailable'});
  const output=el('p','',access);output.setAttribute('role','status');
  for(const action of ['issue','revoke']){
@@ -1240,7 +1240,7 @@ function edit(c,application=null){++epoch;selectModule('Contractors');view.repla
  b.disabled=true;output.textContent='';
  try{const r=await api('/api/contractors/'+encodeURIComponent(c.id)+'/portal','POST',{action});
  output.textContent=r.code?location.origin+'/portal/setup  |  Business email: '+r.email+'  |  Setup code (15 minutes): '+r.code+'  |  Share privately with the verified contractor.':'Access revoked.';
- cred.textContent=r.code?'Setup code issued · valid for 15 minutes':'Access revoked';
+ cred.textContent=r.code?'Setup code issued Â· valid for 15 minutes':'Access revoked';
  if(r.code){
  const copy=el('button','Copy setup code',output);
  copy.type='button';
@@ -1251,5 +1251,5 @@ function edit(c,application=null){++epoch;selectModule('Contractors');view.repla
  }
  }
 }
-const steps=el('div','',view,'steps');const indicators=['Business Information','Configuration','Review & Activate'].map((s,i)=>{const n=el('div','',steps,'step');el('b',String(i+1),n);el('span',s,n);return n});const form=el('form','',view,'card'),panels=[],inputs={};let step=0,busy=false;const original=c||(application?{...application.details,notification_emails:application.details.contact_email,slug:application.details.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'')}:{});for(let g=0;g<2;g++){const panel=el('section','',form);panels.push(panel);if(g===0){const ai=el('div','',panel,'ai');el('h2','✦ Start with your company website',ai);el('p','AI website import is planned for Phase 3. Enter business information manually for now.',ai);const row=el('div','',ai,'row');const url=el('input','',row);url.type='url';url.placeholder='https://companywebsite.com';url.setAttribute('aria-label','Website for future AI import');url.value=original.website_url||'';const b=button('✦ Import with AI',row,()=>{});b.disabled=true;url.oninput=()=>{inputs.website_url.value=url.value}}el('p','Fields marked * are required.',panel,'required-note');const grid=el('div','',panel,'grid');for(const [key,label,type] of groups[g]){const l=el('label',label,grid);if(requiredFields.has(key))el('span','*',l,'required-mark');const i=el(type==='select'?'select':'input','',l);inputs[key]=i;i.required=requiredFields.has(key);i.addEventListener('input',()=>{i.setCustomValidity('');i.classList.remove('field-invalid')});if(type==='select'){for(const s of ['paused','active','inactive'])el('option',s,i);i.value=original[key]||'paused'}else{i.type=type;i.maxLength=500;i.value=original[key]??({primary_color:'#0f2a4a',secondary_color:'#c9962b'}[key]||'');if(type==='number'){i.value=original[key]===undefined?'':(original[key]/100).toFixed(2);i.min=key==='lead_price_cents'?'0.01':'0';i.max='1000000';i.step='0.01';i.required=true}if(['name','slug'].includes(key))i.required=true;if(key==='slug'){i.maxLength=80;i.pattern='[a-z0-9]+(-[a-z0-9]+)*'}}}}inputs.name.addEventListener('input',()=>{if(!c&&!inputs.slug.dataset.manual)inputs.slug.value=inputs.name.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'')});inputs.slug.oninput=()=>inputs.slug.dataset.manual='1';const review=el('section','',form);panels.push(review);const msg=el('p','',form,'error');msg.setAttribute('role','alert');const actions=el('div','',form,'row actions');const left=el('div','',actions,'row');const back=button('Cancel',left,()=>step?show(step-1):render('Contractors'),'secondary');const draft=button('Save as paused',left,()=>save(true),'secondary');const next=button('Continue →',actions,()=>{if(step<2){if(valid(step))show(step+1)}else save(false)});form.noValidate=true;form.onsubmit=e=>{e.preventDefault();next.click()};function valid(g){for(const [key,label] of groups[g]){const i=inputs[key],v=i.value.trim();i.setCustomValidity('');if(requiredFields.has(key)&&!v)i.setCustomValidity(label+' is required.');else if(key==='website_url'&&v){try{const u=new URL(v);if(u.protocol!=='https:'||!u.hostname||u.username||u.password)throw Error()}catch{ i.setCustomValidity('Enter a valid HTTPS website URL.')}}else if(key==='service_areas'&&v&&!/^\d{5}(\s*,\s*\d{5})*$/.test(v))i.setCustomValidity('Enter five-digit ZIP codes separated by commas.');else if(key==='services'&&v&&!v.split(',').some(x=>x.trim()))i.setCustomValidity('Enter at least one roofing service.');else if(key==='contact_phone'&&v&&(!/^[0-9+().\-\s]{7,30}$/.test(v)||v.replace(/\D/g,'').length<7))i.setCustomValidity('Enter a valid business phone number.');else if(key==='notification_emails'&&v&&!v.split(',').every(x=>/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(x.trim())))i.setCustomValidity('Enter valid email addresses separated by commas.');if(!i.checkValidity()){show(g);i.classList.add('field-invalid');i.reportValidity();return false}i.classList.remove('field-invalid')}return true}function show(n){step=n;panels.forEach((p,i)=>p.hidden=i!==n);indicators.forEach((p,i)=>p.classList.toggle('current',i===n));back.textContent=n?'Back':'Cancel';next.textContent=n===2?(c?'Save contractor':'Save & collect budget'):'Continue →';if(n===2){review.replaceChildren();el('h2','Review contractor details',review);el('p','Review the settings before saving. Saving a new profile emails the private budget link to the business email. New profiles stay paused until Stripe payment and staff activation.',review,'muted');const grid=el('div','',review,'grid');for(const [key,label] of groups.flat()){const x=el('div','',grid);el('strong',label,x);el('p',inputs[key].value||'Not provided',x)}}}async function save(paused){if(busy||!valid(0)||!valid(1))return;const body={};for(const [key,i] of Object.entries(inputs))body[key]=key.endsWith('_cents')?Math.round(Number(i.value)*100):i.value;if(application)body.application_id=application.id;if(paused)body.status='paused';busy=true;next.disabled=draft.disabled=back.disabled=true;msg.textContent='Saving…';try{await api('/api/contractors'+(c?'/'+c.id:''),c?'PATCH':'POST',body);await render('Contractors')}catch(e){msg.textContent=e.message;busy=false;next.disabled=draft.disabled=back.disabled=false}}show(0)}if(location.search.includes("gmail="))render("Leads");else render();
+const steps=el('div','',view,'steps');const indicators=['Business Information','Configuration','Review & Activate'].map((s,i)=>{const n=el('div','',steps,'step');el('b',String(i+1),n);el('span',s,n);return n});const form=el('form','',view,'card'),panels=[],inputs={};let step=0,busy=false;const original=c||(application?{...application.details,notification_emails:application.details.contact_email,slug:application.details.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'')}:{});for(let g=0;g<2;g++){const panel=el('section','',form);panels.push(panel);if(g===0){const ai=el('div','',panel,'ai');el('h2','âœ¦ Start with your company website',ai);el('p','AI website import is planned for Phase 3. Enter business information manually for now.',ai);const row=el('div','',ai,'row');const url=el('input','',row);url.type='url';url.placeholder='https://companywebsite.com';url.setAttribute('aria-label','Website for future AI import');url.value=original.website_url||'';const b=button('âœ¦ Import with AI',row,()=>{});b.disabled=true;url.oninput=()=>{inputs.website_url.value=url.value}}el('p','Fields marked * are required.',panel,'required-note');const grid=el('div','',panel,'grid');for(const [key,label,type] of groups[g]){const l=el('label',label,grid);if(requiredFields.has(key))el('span','*',l,'required-mark');const i=el(type==='select'?'select':'input','',l);inputs[key]=i;i.required=requiredFields.has(key);i.addEventListener('input',()=>{i.setCustomValidity('');i.classList.remove('field-invalid')});if(type==='select'){for(const s of ['paused','active','inactive'])el('option',s,i);i.value=original[key]||'paused'}else{i.type=type;i.maxLength=500;i.value=original[key]??({primary_color:'#0f2a4a',secondary_color:'#c9962b'}[key]||'');if(type==='number'){i.value=original[key]===undefined?'':(original[key]/100).toFixed(2);i.min=key==='lead_price_cents'?'0.01':'0';i.max='1000000';i.step='0.01';i.required=true}if(['name','slug'].includes(key))i.required=true;if(key==='slug'){i.maxLength=80;i.pattern='[a-z0-9]+(-[a-z0-9]+)*'}}}}inputs.name.addEventListener('input',()=>{if(!c&&!inputs.slug.dataset.manual)inputs.slug.value=inputs.name.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80).replace(/-$/,'')});inputs.slug.oninput=()=>inputs.slug.dataset.manual='1';const review=el('section','',form);panels.push(review);const msg=el('p','',form,'error');msg.setAttribute('role','alert');const actions=el('div','',form,'row actions');const left=el('div','',actions,'row');const back=button('Cancel',left,()=>step?show(step-1):render('Contractors'),'secondary');const draft=button('Save as paused',left,()=>save(true),'secondary');const next=button('Continue â†’',actions,()=>{if(step<2){if(valid(step))show(step+1)}else save(false)});form.noValidate=true;form.onsubmit=e=>{e.preventDefault();next.click()};function valid(g){for(const [key,label] of groups[g]){const i=inputs[key],v=i.value.trim();i.setCustomValidity('');if(requiredFields.has(key)&&!v)i.setCustomValidity(label+' is required.');else if(key==='website_url'&&v){try{const u=new URL(v);if(u.protocol!=='https:'||!u.hostname||u.username||u.password)throw Error()}catch{ i.setCustomValidity('Enter a valid HTTPS website URL.')}}else if(key==='service_areas'&&v&&!/^\d{5}(\s*,\s*\d{5})*$/.test(v))i.setCustomValidity('Enter five-digit ZIP codes separated by commas.');else if(key==='services'&&v&&!v.split(',').some(x=>x.trim()))i.setCustomValidity('Enter at least one roofing service.');else if(key==='contact_phone'&&v&&(!/^[0-9+().\-\s]{7,30}$/.test(v)||v.replace(/\D/g,'').length<7))i.setCustomValidity('Enter a valid business phone number.');else if(key==='notification_emails'&&v&&!v.split(',').every(x=>/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(x.trim())))i.setCustomValidity('Enter valid email addresses separated by commas.');if(!i.checkValidity()){show(g);i.classList.add('field-invalid');i.reportValidity();return false}i.classList.remove('field-invalid')}return true}function show(n){step=n;panels.forEach((p,i)=>p.hidden=i!==n);indicators.forEach((p,i)=>p.classList.toggle('current',i===n));back.textContent=n?'Back':'Cancel';next.textContent=n===2?(c?'Save contractor':'Save & collect budget'):'Continue â†’';if(n===2){review.replaceChildren();el('h2','Review contractor details',review);el('p','Review the settings before saving. Saving a new profile emails the private budget link to the business email. New profiles stay paused until Stripe payment and staff activation.',review,'muted');const grid=el('div','',review,'grid');for(const [key,label] of groups.flat()){const x=el('div','',grid);el('strong',label,x);el('p',inputs[key].value||'Not provided',x)}}}async function save(paused){if(busy||!valid(0)||!valid(1))return;const body={};for(const [key,i] of Object.entries(inputs))body[key]=key.endsWith('_cents')?Math.round(Number(i.value)*100):i.value;if(application)body.application_id=application.id;if(paused)body.status='paused';busy=true;next.disabled=draft.disabled=back.disabled=true;msg.textContent='Savingâ€¦';try{await api('/api/contractors'+(c?'/'+c.id:''),c?'PATCH':'POST',body);await render('Contractors')}catch(e){msg.textContent=e.message;busy=false;next.disabled=draft.disabled=back.disabled=false}}show(0)}if(location.search.includes("gmail="))render("Leads");else render();
 </script></body></html>
