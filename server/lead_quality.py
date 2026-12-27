@@ -24,7 +24,7 @@ def init(db):
 def parse(f):
     if f.get("website_confirm"):
         raise ValueError("Please leave the hidden field empty.")
-    info={}
+    info={"address_opt_in":f.get("address_check")=="yes"}
     for k,opts in OPTIONS.items():
         v=f.get(k,"")
         if v not in opts and not (k in ("estimate","roof_age") and v==""):
@@ -55,7 +55,9 @@ def parse(f):
         raise ValueError("Choose another roof photo or remove the upload.") from exc
 
 def record(db,key,parsed,data,area):
+    import location_review
     info,photo=parsed
+    info["location"]=location_review.assess(info,area)
     now=time.time()
     email=data["email"].lower()
     local,domain=email.rsplit("@",1)
@@ -68,6 +70,9 @@ def record(db,key,parsed,data,area):
     keys=[digest(email),digest(re.sub("[^0-9]","",data["phone"])[-10:]),digest(area+street),
           digest(str(int(now//86400))+":"+str(request.remote_addr))]
     flags=[]
+    location=info["location"]
+    if location["city"].startswith("Check city"): flags.append("Review city and ZIP")
+    if "review manually" in location["address"]: flags.append("Review street range")
     for col,value,label in zip(("email_key","phone_key","address_key"),keys,("email","phone","address")):
         if db.run(f"SELECT 1 FROM quote_review WHERE {col}=? AND created>=? LIMIT 1",(value,now-30*86400)).fetchone():
             flags.append("Repeat "+label+" within 30 days")
@@ -95,13 +100,13 @@ def review(row):
     words=set(re.findall(r"\w+",d["message"].lower()))
     points={
         "Mobile confirmed":20 if d["sms_ok"] else 0,
-        "Covered ZIP and address supplied":20 if "Check street number" not in flags else 10,
+        "Covered ZIP and address supplied":10 if any(f in flags for f in ("Check street number","Review city and ZIP","Review street range")) else 20,
         "Owner or representative declared":15 if info["relationship"] in OPTIONS["relationship"][:3] else 0,
         "Detailed project":0 if "Check project description" in flags else 15 if len(words)>=8 else 5,
         "Timeline":10 if info["timeline"]!="Researching" else 0,
         "Phone format only":5,
         "Photo supplied":5 if fields["has_photo"] else 0,
-        "No repeat or abuse signals":0 if flags else 10}
+        "No repeat or abuse signals":0 if any(not f.startswith("Review ") for f in flags) else 10}
     score=sum(points.values())
     band="High priority" if score>=85 else "Review" if score>=65 else "Needs clarification" if score>=40 else "Low information"
     d["quality"]=dict(score=score,band=band,points=points,flags=flags,info=info,**fields)

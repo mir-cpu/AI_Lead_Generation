@@ -43,6 +43,12 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 {% if city.name=='Livermore' %}
 {% set questions=['Does the leak investigation include a written diagnosis and photos?','How much of the existing roof will be removed?','If the crew finds damaged decking, what is the price per sheet?','Who arranges inspections and provides the permit number and final sign-off?'] %}
 <p>For work in {{ areas|join(' or ') }}, ask who will be on site for the inspection. See <a href="https://www.livermoreca.gov/departments/community-development/building/inspections">Livermore’s inspection scheduling instructions</a>.</p>
+{% elif city.name=='Dublin' %}
+{% set questions=['Which roof sections will be opened, and how will they be protected overnight?','Will replacement material change the roof weight or profile?','Is the exact manufacturer, product line and color written into the bid?','Who will handle permit corrections and any additional design review?'] %}
+<p>For a material change in Dublin, compare the proposed roof system with a like-for-like replacement. Ask for separate prices for any extra structural work.</p>
+{% elif city.name=='San Ramon' %}
+{% set questions=['Which penetrations and roof-to-wall transitions need new flashing?','Is the price for matching broken tiles fixed or an allowance?','Who coordinates access to adjoining property if necessary?','Which documents will be handed over after final inspection?'] %}
+<p>For a tile roof, ask the roofer to show the difference between a surface repair and replacing the waterproof layer beneath the tiles. Keep each alternative on a separate estimate.</p>
 {% else %}
 {% set questions=['Does the estimate cover the house, garage and any shared sections separately?','If solar panels need moving, who handles removal, reinstallation and the warranty?','Who obtains any required association approvals before scheduling the job?','Who checks permit conditions and books the final inspection?'] %}
 <p>For work in {{ areas|join(' or ') }}, keep the permit information with the bid. See <a href="https://www.cityofpleasantonca.gov/assets/our-government/community-development/permits-forms-fees/Inspection%20Scheduling%20Handout-2026.pdf">Pleasanton’s inspection scheduling guide (PDF)</a>.</p>
@@ -93,6 +99,8 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 <a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=z,utm_medium='organic') }}">Request a quote in {{ z }} →</a></article>{% endfor %}</section>
 {% endfor %}
 {% if city %}<section><h2>Before requesting estimates</h2>
+<p>Look up the company’s license number in the <a href="https://web.cslb.ca.gov/OnlineServices/CheckLicenseII/checklicense.aspx">California contractor license directory</a>. Compare the business name on the estimate with the license record.</p>
+{% if city.name in ['Livermore','Pleasanton','Dublin'] %}<p>Removing asphalt shingles in {{ city.name }}? Ask for the hauling fee and disposal destination in writing. Check <a href="https://resource.stopwaste.org/items/roofing-asphalt-composition-shingles">StopWaste’s shingle disposal directory</a> and call the facility to confirm current fees and accepted materials.</p>{% endif %}
 <p><a href="/guides/roof-replacement#compare">Compare written estimates</a> for disposal, materials, labor and changes to the scope. Ask each company which items are excluded before comparing totals.</p>
 {% for key,other in cities.items() if other.name != city.name %}<p><a href="/areas/{{ key }}">Roofers in {{ other.name }}, CA</a></p>{% endfor %}</section>{% endif %}
 <a href="/">Search another ZIP</a></main></body></html>

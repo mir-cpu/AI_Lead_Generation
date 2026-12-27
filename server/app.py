@@ -65,6 +65,9 @@ def close_db(_):
 
 with app.app_context():
     init_db(d())
+    import applications, location_review
+    applications.init(d())
+    location_review.start()
     init_business(d())
     init_landing_pages(d())
     jobber_auth.init(d())
@@ -155,6 +158,7 @@ def current():
     return get_session(d(), request.cookies.get("sid"))
 
 register(app, d, current)
+applications.register(app,d,current)
 register_landing_pages(app, d, current)
 import growth
 import ai_copy

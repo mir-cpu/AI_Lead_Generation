@@ -226,6 +226,8 @@ def register(app,d,current):
     @app.patch('/api/contractors/<cid>')
     def save_contractor(cid=None):
         db=d(); body=request.get_json(silent=True)
+        ref=body.pop('application_id',None) if cid is None and isinstance(body,dict) else None
+        if ref is not None and (not isinstance(ref,str) or not re.fullmatch('[a-f0-9]{32}',ref)): return jsonify(error="Invalid application"),400
         if not isinstance(body,dict) or not body or set(body)-set(FIELDS): return jsonify(error='Invalid fields'),400
         if cid:
             old=db.run('SELECT * FROM contractors WHERE id=?',(cid,)).fetchone()
@@ -261,6 +263,11 @@ def register(app,d,current):
             if any(data[k]!=old[k] for k in ("monthly_budget_cents","lead_price_cents")):
                 return jsonify(error="Budget is managed through Stripe. Pricing is locked."),409
         try:
+            if ref:
+                import applications
+                if not applications.complete(db,ref,data,cid):
+                    db.c.rollback()
+                    return jsonify(error="Check approval and keep the verified email, notification address, license and website unchanged."),409
             if new: db.run('INSERT INTO contractors (id,'+','.join(FIELDS)+') VALUES ('+','.join('?' for _ in range(len(FIELDS)+1))+')',(cid,*(data[k] for k in FIELDS)))
             else: db.run('UPDATE contractors SET '+','.join(k+'=?' for k in FIELDS)+' WHERE id=?',(*(data[k] for k in FIELDS),cid))
             if prepaid:

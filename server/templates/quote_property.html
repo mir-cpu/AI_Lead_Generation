@@ -1,6 +1,8 @@
 <div data-stage="Property details">
 <label>Street address<input name="street" required maxlength="140" autocomplete="address-line1" placeholder="House number and street"></label>
 <label>City<input name="property_city" required maxlength="70" autocomplete="address-level2"></label>
+<small>Staff compare approximate network location with the property area. Travel and VPNs can affect this estimate. <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></small>
+<label><input style="width:auto" type="checkbox" name="address_check" value="yes"> Optional · Send my street, city, state and ZIP to the US Census geocoder for an address-range check. I can skip this and request a quote.</label>
 {% for key,choices in quality_options.items() %}
 {% set optional=key in ("roof_age","estimate") %}
 <label>{{ quality_labels[key] }}{% if optional %} (optional){% endif %}

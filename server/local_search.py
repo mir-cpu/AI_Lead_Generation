@@ -10,7 +10,14 @@ CITIES = {
     "pleasanton": ("Pleasanton", ("94566","94588"),
         "https://www.cityofpleasantonca.gov/our-government/community-and-economic-development/permits-forms-fees/",
         "Pleasanton permits, forms and fees",
-        "If the roof has solar panels or shared sections, ask who coordinates access, removal and reinstallation. Compare those charges separately from roofing materials and ask about permit fees.")
+        "If the roof has solar panels or shared sections, ask who coordinates access, removal and reinstallation. Compare those charges separately from roofing materials and ask about permit fees."),
+    "dublin": ("Dublin", ("94568",),
+        "https://dublin.ca.gov/586/Building-Permits","City of Dublin building permits",
+        "Before changing the roof material, ask for product details and a written explanation of any changes to the roof structure. Check the city’s application instructions before agreeing on a start date."),
+    "san-ramon": ("San Ramon", ("94582","94583"),
+        "https://www.sanramon.ca.gov/our_city/departments_and_divisions/community_development/building_and_safety_services",
+        "San Ramon Building and Safety",
+        "For a reroof, agree on who will submit the application, confirm the permit type with the city and keep the permit reference with the bid.")
 }
 
 

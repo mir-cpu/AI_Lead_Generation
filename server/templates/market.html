@@ -7,15 +7,16 @@
 {% if public_root %}<link rel="canonical" href="{{ public_root }}/">{% endif %}
 {% endif %}
 <link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Local roofing guides">
+{% set nearby = dict((cities.items()|list)[:2]) %}
 {% set title = "OneCallOnePro Roofing Marketplace | Find a Roofer Near You" %}
-{% if not searched and cities %}{% set title = "OneCallOnePro Roofing Marketplace | Roofers in " ~ (cities.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
+{% if not searched and cities %}{% set title = "OneCallOnePro Roofing Marketplace | Roofers in " ~ (nearby.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
 <title>{{ title }}</title>
 <meta property="og:title" content="{{ title }}">
 <meta property="og:site_name" content="OneCallOnePro">
 {% if public_root and not searched %}
 <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"OneCallOnePro","alternateName":["One Call One Pro","OneCallOnePro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
 {% endif %}
-<meta name="description" content="{% if not searched %}One Call One Pro helps you compare roofers{% else %}Compare roofers{% endif %}{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
+<meta name="description" content="{% if not searched %}One Call One Pro helps you compare roofers{% else %}Compare roofers{% endif %}{% if cities %} serving {{ nearby.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
 <style>
 *{box-sizing:border-box}body{margin:0;color:#113c36;font:17px/1.55 system-ui,sans-serif;background:#faf9f4}
@@ -51,7 +52,7 @@ header .logo span{color:#aa431e}
 <div class="intro">
 <div class="pitch"><h1>One Call. <em>The Right Pro.</em></h1>
 <strong>Find trusted local professionals.</strong>
-<p>{% if cities and not searched %}Use One Call One Pro to compare roofers in {% for key,city in cities.items() %}{{ " and " if loop.last and not loop.first else (", " if not loop.first else "") }}<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}. Choose who to contact.{% elif not searched %}Use One Call One Pro to compare local roofers and request a quote.{% else %}Compare local roofers and choose who to contact for a quote.{% endif %}</p>
+<p>{% if cities and not searched %}Use One Call One Pro to compare roofers in {% for key,city in nearby.items() %}{{ " and " if loop.last and not loop.first else (", " if not loop.first else "") }}<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}. Choose who to contact.{% elif not searched %}Use One Call One Pro to compare local roofers and request a quote.{% else %}Compare local roofers and choose who to contact for a quote.{% endif %}</p>
 <form action="/find-roofers#results" id="search" aria-label="Find a roofer">
 <select name="service" aria-label="Roofing service" id="kind"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt or (not searched and opt==repair) %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select>
 <input id="zip" aria-label="ZIP code" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required placeholder="ZIP code" value="{{ zipcode }}">
@@ -104,7 +105,7 @@ header .logo span{color:#aa431e}
 {% endif %}
 <div id="coverage"><h2>Find roofers in your<br>neighborhood</h2><a class="mini" href="/areas/" aria-label="Browse all service areas"></a><div>
 {% for key,city in cities.items() %}<a href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}
-{% for z,town in [('94568','Dublin'),('94582','San Ramon')] %}{% set ns=namespace(found=false) %}{% for contractor in listings if z in contractor.areas %}{% set ns.found=true %}{% endfor %}{% if ns.found %}<a href="/find-roofers?zip={{ z }}#results">{{ town }}</a>{% endif %}{% endfor %}
+
 </div></div>
 {% endif %}
 <div class="wrap">
@@ -124,6 +125,9 @@ header .logo span{color:#aa431e}
 <div class="steps"><article><b>01</b><h3>Search your area</h3><p>Use the ZIP code of the property where you need roofing work.</p></article>
 <article><b>02</b><h3>Compare companies</h3><p>Review the services each company offers and open the profile that fits your project.</p></article>
 <article><b>03</b><h3>Request a quote</h3><p>Describe the issue and share your contact details with the company you choose.</p></article></div></section>
+<section id="contractor-application"><small>For roofing companies</small><h2>Serve homeowners in your area</h2>
+<p>Tell us which ZIP codes you cover, including areas where we don’t have a listing yet. We review applications before any business goes live.</p>
+<a href="/join">Apply to join OneCallOnePro →</a> · <a href="/portal">Contractor sign in</a></section>
 <section id="questions"><small>Common questions</small><h2>Before you request a quote</h2>
 <details><summary>Do I need an account?</summary><p>No. Search and request a quote without signing in or entering payment details.</p></details>
 <details><summary>Who receives my information?</summary><p>Khadija reviews your request and routes it to your selected or matched roofing company. Your request is not broadcast to other contractors.</p></details>
