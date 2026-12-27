@@ -7,8 +7,8 @@
 {% if public_root %}<link rel="canonical" href="{{ public_root }}/">{% endif %}
 {% endif %}
 <link rel="alternate" type="application/rss+xml" href="/roofing-feed.xml" title="Local roofing guides">
-{% set title = "One Call One Pro | Find a Roofer Near You" %}
-{% if not searched and cities %}{% set title = "One Call One Pro | Roofers in " ~ (cities.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
+{% set title = "Roofing Services Near You | One Call One Pro" %}
+{% if not searched and cities %}{% set title = "Roofing Services in " ~ (cities.values()|map(attribute="name")|join(" & ")) ~ ", CA | One Call One Pro" %}{% endif %}
 <title>{{ title }}</title>
 <meta property="og:title" content="{{ title }}">
 <meta property="og:site_name" content="One Call One Pro">
@@ -16,7 +16,7 @@
 <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"One Call One Pro","alternateName":["OneCallOnePro","OneCallOnePro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
 <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"Organization","name":"One Call One Pro","alternateName":"OneCallOnePro","url":public_root ~ "/"}|tojson }}</script>
 {% endif %}
-<meta name="description" content="One Call One Pro helps you compare roofers{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
+<meta name="description" content="Find local roofing contractors with One Call One Pro. Compare roofers{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
 <style>
 *{box-sizing:border-box}body{margin:0;color:#113c36;font:17px/1.55 system-ui,sans-serif;background:#faf9f4}
@@ -50,8 +50,8 @@ header .logo span{color:#aa431e}
 {% set inspect = options|select('in',['Roof Inspection','Roof Inspection & Maintenance','Roof Inspections'])|first|default('') %}
 {% set choices=[('Roof repair',repair),('Roof replacement',replacement),('Roof inspection',inspect)] %}
 <div class="intro">
-<div class="pitch"><h1>One Call. <em>The Right Pro.</em></h1>
-<strong>Find local roofing professionals with One Call One Pro.</strong>
+<div class="pitch"><h1>Find local <em>roofing contractors.</em></h1>
+<strong>One Call. The Right Pro.</strong>
 <p>{% if cities and not searched %}Compare roofers in {% for key,city in cities.items() %}{{ " and " if loop.last and not loop.first else (", " if not loop.first else "") }}<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}. Choose who to contact.{% else %}Compare local roofers and choose who to contact for a quote.{% endif %}</p>
 <form action="/find-roofers#results" id="search" aria-label="Find a roofer">
 <select name="service" aria-label="Roofing service" id="kind"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt or (not searched and opt==repair) %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select>
@@ -91,7 +91,7 @@ header .logo span{color:#aa431e}
 {% elif not options %}<p class="note">No contractors are listed yet. Please check back as companies join.</p>{% endif %}
 </main>
 {% if not searched %}
-<section class="services"><h2>What does your roof need?</h2>
+<section class="services"><h2>Find roofing services near you</h2>
 {% for label,opt in choices %}<a href="#zip" data-service="{{ opt }}">{{ label }}</a>{% endfor %}
 </section>
 {% if listings %}
@@ -109,7 +109,7 @@ header .logo span{color:#aa431e}
 </div></div>
 {% endif %}
 <div class="wrap">
-{% if options %}<section><small>Service areas</small><h2>Roofers serving your neighborhood</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers in {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a></p>{% endfor %}
+{% if options %}<section><small>Service areas</small><h2>Compare local roofing contractors</h2>{% for key,city in cities.items() %}<p><a href="/areas/{{ key }}">Roofers in {{ city.name }}, CA · {{ city.zips|join(' / ') }}</a></p>{% endfor %}
 {% if 'Roof Repair' in options %}<p><a href="/guides/roof-repair">Roof leaking? Prepare a repair request</a></p>{% endif %}
 <p><a href="/areas/">Compare local companies by city and ZIP code →</a></p></section>{% endif %}
 <section><small>Homeowner guides</small><h2>Before you ask for a quote</h2>
