@@ -29,12 +29,15 @@ def check_site(host,diagnostic=False):
         ip=next((x for x in ips if x.version==4),ips[0])
         with socket.create_connection((str(ip),443),timeout=3) as sock:
             with ssl.create_default_context().wrap_socket(sock,server_hostname=host) as secure:
+                # A synchronous worker cannot serve its own recursive GET.
+                if host in ("onecallonepro.com","www.onecallonepro.com","khadija-admin.onrender.com"):
+                    return "TLS certificate verified - marketplace domain, review affiliation"
                 secure.sendall(("GET / HTTP/1.1\r\nHost: "+host+"\r\nUser-Agent: OneCallOnePro/1.0\r\nConnection: close\r\n\r\n").encode("ascii"))
                 with http.client.HTTPResponse(secure) as response:
                     response.begin()
                     if 200<=response.status<300: return "HTTPS reachable"
-                    if 300<=response.status<400: return "Redirect Â· review destination"
-                    return "HTTP "+str(response.status)+" Â· review manually"
+                    if 300<=response.status<400: return "Redirect · review destination"
+                    return "HTTP "+str(response.status)+" · review manually"
     except Exception as exc: return type(exc).__name__ if diagnostic else "Unavailable"
 
 def details(f):

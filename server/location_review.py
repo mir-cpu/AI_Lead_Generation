@@ -14,19 +14,23 @@ readers={}
 
 health="Not started"
 def load(source=ARCHIVE):
+    global health
     import maxminddb
     ROOT.mkdir(mode=0o700,parents=True,exist_ok=True)
     if not all((ROOT/f).is_file() for f in FILES):
         with tempfile.TemporaryDirectory(dir=ROOT) as folder:
             archive=Path(folder)/"geo.tgz"
             h=hashlib.sha512()
+            health="Downloading IP database"
             with urlopen(Request(source, headers={"User-Agent":"OneCallOnePro/1.0"}),timeout=45) as r,archive.open("wb") as out:
                 while chunk:=r.read(262144):
                     h.update(chunk)
                     out.write(chunk)
+                    health="Downloading IP database (%d MB)"%(out.tell()//1000000)
                     if out.tell()>150_000_000: raise ValueError()
             if h.digest()!=base64.b64decode(CHECKSUM): raise ValueError()
-            with tarfile.open(archive,"r|gz") as tar:
+            health="Extracting verified archive"
+            with tarfile.open(archive,"r|gz",bufsize=131072) as tar:
                 for item in tar:
                     if item.isfile() and item.name in ("package/"+f for f in FILES):
                         name=Path(item.name).name
@@ -64,9 +68,9 @@ def network(ip,expected):
         city=row.get("city","")
         if not city: return "Unavailable"
         label=", ".join(filter(None,[city,row.get("state1"),row.get("country_code")]))
-        if not expected: return label+" Â· ZIP comparison unavailable"
+        if not expected: return label+" · ZIP comparison unavailable"
         same=city.casefold()==expected.casefold() and row.get("state1")=="California" and row.get("country_code")=="US"
-        return label+(" Â· same city" if same else " Â· different city, check context")
+        return label+(" · same city" if same else " · different city, check context")
     except Exception: return "Unavailable"
 
 def census(street,city,area):
@@ -77,12 +81,12 @@ def census(street,city,area):
         res=conn.getresponse()
         if res.status!=200: return "Service unavailable"
         matches=json.loads(res.read(65536))["result"]["addressMatches"]
-        if not matches: return "No street range found Â· review manually"
-        if len(matches)!=1: return "Multiple possible matches Â· review manually"
+        if not matches: return "No street range found · review manually"
+        if len(matches)!=1: return "Multiple possible matches · review manually"
         parts=matches[0]["addressComponents"]
         if parts.get("zip")==area and parts.get("state")=="CA" and parts.get("city","").casefold()==city.casefold():
             return "Street range, city and ZIP match"
-        return "Address result differs Â· review manually"
+        return "Address result differs · review manually"
     except Exception: return "Service unavailable"
     finally: conn.close()
 
@@ -91,5 +95,5 @@ def assess(info,area):
     expected=next((city for city,zips in BAY_AREAS.items() if area in zips),None)
     city=info["property_city"]
     return dict(network=network(request.remote_addr,expected),
-        city=("City matches ZIP" if expected.casefold()==city.casefold() else "Check city for ZIP Â· expected "+expected) if expected else "ZIP comparison unavailable",
-        address=census(info["street"],city,area) if info.get("address_opt_in") else "No consent Â· manual review")
+        city=("City matches ZIP" if expected.casefold()==city.casefold() else "Check city for ZIP · expected "+expected) if expected else "ZIP comparison unavailable",
+        address=census(info["street"],city,area) if info.get("address_opt_in") else "No consent · manual review")
