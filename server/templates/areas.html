@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{% set companies = areas.values()|list|sum(start=[])|unique(attribute='slug')|sort(attribute='name') %}
 {% set place = city.name ~ ', CA' if city else 'your ZIP code' %}
-<title>{{ 'Roofers in ' ~ place ~ ' | Compare Services and Quotes' if city else ('Bay Area Roofing Services by City and ZIP Code' if regions else 'Roofing Companies by ZIP Code') }} | One Call One Pro</title>
-<meta name="description" content="{% if regions %}Find Bay Area roofing services by city and ZIP code{% else %}Compare roofing companies serving {{ place }}{% endif %}{% if city %} in {{ areas|join(" and ") }}{% endif %}. Check services, review profiles and request a quote.">
+<title>{{ 'Roofers in ' ~ place ~ ' | Compare Local Roofing Quotes' if city else ('Bay Area Roofing Services | Compare Local Contractors' if regions else 'Roofing Companies by ZIP Code') }} | One Call One Pro</title>
+<meta name="description" content="Compare {{ companies|length }} roofing {{ 'company' if companies|length==1 else 'companies' }} serving {{ place if city else ('the Bay Area' if regions else 'listed ZIP codes') }}{% if city %} ({{ areas|join(', ') }}){% endif %}. Select a ZIP and service, review contractor profiles and request a quote without an account.">
 <link rel="canonical" href="{{ canonical }}">
 {% if city %}
 <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"One Call One Pro","item":canonical.split('/areas/')[0] ~ "/"},{"@type":"ListItem","position":2,"name":"Service areas","item":canonical.split('/areas/')[0] ~ "/areas/"},{"@type":"ListItem","position":3,"name":city.name,"item":canonical}]}|tojson }}</script>
@@ -21,19 +22,50 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 #estimate label{display:flex;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid #dae6de}
 #estimate input{accent-color:#105b4c;flex:none;width:18px;height:18px}
 @media print{nav,header,main>section:not(#estimate),main>a,#estimate button{display:none}#estimate{margin:0}body{background:white}}
+
+.finder{display:grid;grid-template-columns:1fr 1.2fr auto;align-items:end;gap:12px;background:white;color:#143e37;border-radius:14px;padding:16px;margin:20px 0 10px}
+.finder label{font-size:15px;font-weight:700;min-width:0}
+.finder select,.finder button{display:block;margin:5px 0 0;width:100%;font:16px system-ui;min-height:48px}
+.finder button{font-weight:700;background:#a73d1c;border:0}
+.finder select{background:white;color:#143e37}
+@media(max-width:760px){.finder{grid-template-columns:1fr}header{padding:20px}main{padding:12px}h1{overflow-wrap:anywhere}}
 </style></head><body>
 <nav><a href="/"><strong>One Call One Pro</strong> · Find a roofer</a><a href="/areas/">Service areas</a><a href="/guides/">Homeowner guides</a></nav>
-<main><header><small>ROOFING DIRECTORY</small><h1>{{ 'Roofers in ' ~ place if city else ('Bay Area roofing services' if regions else 'Find roofing companies by ZIP code') }}</h1>
+<main><header><small>ROOFING DIRECTORY</small><h1>{{ 'Roofers in ' ~ place if city else ('Roofing contractors in the Bay Area' if regions else 'Find roofing companies by ZIP code') }}</h1>
 {% if city %}<a style="color:white" href="#estimate">Get the {{ city.name }} estimate checklist ↓</a>{% if city.name in ["Livermore","Pleasanton"] %} · <a style="color:white" href="#handoff">Printable handoff sheet</a>{% endif %}{% endif %}
-<p>Choose your property ZIP to compare services and request a quote. Listings show service coverage. Confirm scheduling with the company.</p></header>
+<p>{{ companies|length }} {{ 'company lists' if companies|length==1 else 'companies list' }} coverage across {{ areas|length }} ZIP {{ 'code' if areas|length==1 else 'codes' }}. Choose your property ZIP to see who offers the work you need.</p>
+<form class="finder" action="/find-roofers#results" aria-label="Find local roofing companies">
+<input type="hidden" name="utm_medium" value="local">
+<label>Property ZIP<select name="zip" required>
+{% if areas|length>1 %}<option value="">Select ZIP</option>{% endif %}
+{% for z in areas %}<option value="{{ z }}">{{ z }}{% for name,zips in regions.items() if z in zips %} · {{ name }}{% endfor %}</option>{% endfor %}
+</select></label>
+<label>Roofing service<select name="service"><option value="">All services</option>
+{% for s in services.values()|sum(start=[])|unique|sort %}<option>{{ s }}</option>{% endfor %}</select></label>
+<button class="btn">Compare roofers →</button>
+</form>
+<div role="status" id="coverage-note">No account needed. Confirm availability with the roofer.</div>
+<script>
+(()=>{
+ const f=document.querySelector('.finder'), z=f.elements.zip, s=f.elements.service;
+ const coverage={{ service_rows|tojson }};
+ function refresh(){
+   const rows=coverage[z.value];
+   for(const option of s.options)option.disabled=Boolean(rows && option.value && !rows.some(r=>r.services.includes(option.value)));
+   if(s.selectedOptions[0]?.disabled)s.value='';
+   const count=rows?.filter(r=>!s.value||r.services.includes(s.value)).length;
+   document.getElementById('coverage-note').textContent=rows ? count+(count===1?' company lists':' companies list')+' this coverage in '+z.value+'. Confirm availability with the roofer.' : 'No account needed. Confirm availability with the roofer.';
+ }
+ f.addEventListener('change',refresh);refresh();
+})();
+</script></header>
 {% if city %}
 <section aria-labelledby="local-options"><h2 id="local-options">Compare roofing companies in {{ city.name }}</h2>
 <p>Select a company to see its work and request a quote. Each ZIP below comes from the company’s published service area.</p>
-{% set companies = areas.values()|list|sum(start=[])|unique(attribute='slug')|sort(attribute='name') %}
 {% for company in companies %}
 <article><h3><a href="{{ url_for('public_landing_page',slug=company.slug) }}">{{ company.name }}</a></h3>
 <p>{% for s in company.services if s!='Other' %}{% if s in guides %}<a href="/guides/{{ guides[s] }}">{{ s }}</a>{% else %}{{ s }}{% endif %}{{ ' &middot; '|safe if not loop.last }}{% endfor %}</p>
-{% for z,rows in areas.items() if company.slug in rows|map(attribute='slug')|list %}<a class="chip" href="#zip-{{ z }}">{{ z }} →</a>{% endfor %}
+{% for z,rows in areas.items() if company.slug in rows|map(attribute='slug')|list %}<a class="chip" href="{{ url_for('public_landing_page',slug=company.slug,zip=z,utm_medium='local',_anchor='quote-form') }}">Request a quote in {{ z }} →</a>{% endfor %}
 </article>
 {% endfor %}
 </section>
@@ -110,6 +142,12 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 <a href="{{ city.url }}">{{ city.label }} ↗</a> · <a href="/areas/">All ZIP codes</a></section>
 {% else %}
 {% if regions %}
+{% if cities %}<section><h2>Compare roofing contractors by city</h2>
+{% for key,v in cities.items() %}<article>
+<h3><a href="/areas/{{ key }}">Roofers in {{ v.name }}, CA</a></h3>
+<p>{{ v.zips|join(' · ') }} &mdash; {{ v.zips.values()|sum(start=[])|map(attribute='name')|unique|join(', ') }}</p>
+<a href="/areas/{{ key }}#estimate">{{ v.name }} estimate checklist</a>
+</article>{% endfor %}</section>{% endif %}
 <section aria-labelledby="city-list"><h2 id="city-list">Find roofers serving your neighborhood</h2>
 <p>Choose the ZIP of the building that needs work. Each link goes to companies that list that ZIP. Coverage can vary by service, even within the same city.</p>
 {% for name,zips in regions.items() %}<div><strong>{{ name }}</strong>
@@ -120,22 +158,21 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 <p><strong>Comparing replacement bids?</strong> Ask each company to include removal, disposal and the price of replacing damaged decking. Compare the same roof sections across both estimates.</p>
 <p><strong>Unsure about the condition?</strong> Ask whether an inspection includes photos and a written assessment you can share with another roofer.</p></section>
 {% endif %}
-<section><h2>Local project guides</h2>{% for key,v in cities.items() %}<a class="chip" href="/areas/{{ key }}">{{ v.name }} · {{ v.zips|join(' / ') }}</a>{% else %}Choose a ZIP below.{% endfor %}</section>
 {% endif %}
 {% if city %}<section><h2>Roofing services in {{ city.name }}</h2>
 <p>For each project below, select your ZIP to see companies that list the service.</p>
 {% for s in ['Roof Repair','Roof Replacement','Roof Inspection & Maintenance','Gutters & Downspouts'] %}
 {% set matches = namespace(zips=[]) %}{% for z,opts in services.items() %}{% if s in opts %}{% set matches.zips=matches.zips+[z] %}{% endif %}{% endfor %}
-{% if matches.zips %}<div><strong>{{ s }}</strong> {% for z in matches.zips %}<a class="chip" href="{{ url_for('find_roofers',zip=z,service=s,utm_medium='organic',_anchor='results') }}">{{ z }} →</a>{% endfor %}</div>{% endif %}
+{% if matches.zips %}<div><strong>{{ s }}</strong> {% for z in matches.zips %}<a class="chip" href="{{ url_for('find_roofers',zip=z,service=s,utm_medium='local',_anchor='results') }}">{{ z }} →</a>{% endfor %}</div>{% endif %}
 {% endfor %}</section>{% endif %}
 <section><h2>Jump to your ZIP</h2>{% for z in areas %}<a class="chip" href="#zip-{{ z }}">{{ z }}</a>{% endfor %}</section>
 {% for z,rows in areas.items() %}
 <section id="zip-{{ z }}"><h2>{{ z }} · {{ rows|length }} {{ 'company' if rows|length==1 else 'companies' }}</h2>
-<form action="/find-roofers#results"><input type="hidden" name="zip" value="{{ z }}"><input type="hidden" name="utm_medium" value="organic">
+<form action="/find-roofers#results"><input type="hidden" name="zip" value="{{ z }}"><input type="hidden" name="utm_medium" value="local">
 <label>Service in {{ z }} <select name="service" required><option value="">Choose a service</option>{% for service in services[z] %}<option>{{ service }}</option>{% endfor %}</select></label>
 <button class="btn">Compare and request a match →</button></form>
 {% for row in rows %}<article><h3>{{ row.name }}</h3>{% if not city %}<p>{% for s in row.services %}{% if s in guides %}<a href="/guides/{{ guides[s] }}">{{ s }}</a>{% else %}{{ s }}{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
-<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=z,utm_medium='organic') }}">Request a quote in {{ z }} →</a></article>{% endfor %}</section>
+<a class="btn" href="{{ url_for('public_landing_page',slug=row.slug,zip=z,utm_medium='local') }}">Request a quote in {{ z }} →</a></article>{% endfor %}</section>
 {% endfor %}
 {% if city %}<section><h2>Before requesting estimates</h2>
 <p>Look up the company’s license number in the <a href="https://web.cslb.ca.gov/OnlineServices/CheckLicenseII/checklicense.aspx">California contractor license directory</a>. Compare the business name on the estimate with the license record.</p>

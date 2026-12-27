@@ -14,6 +14,26 @@ class LocalSearchTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    def test_local_quote_path(self):
+        for path in ('/areas/', '/areas/livermore'):
+            html=self.web.get(path).text
+            self.assertIn('class="finder"',html)
+            self.assertIn('value="94550"',html)
+            self.assertIn('value="local"',html)
+            self.assertNotIn('value="94551"',html)
+        self.assertIn('utm_medium=local#quote-form',html)
+        matches=self.web.get('/find-roofers?zip=94550&service=Roof+Repair&utm_medium=local')
+        self.assertIn('utm_medium=local',matches.text)
+        profile=self.web.get('/roofing/test-roofing?zip=94550&service=Roof+Repair&utm_medium=local').text
+        self.assertIn('href="/areas/livermore"',profile)
+        self.assertNotIn('/areas/pleasanton',profile)
+        self.assertIn('id="zip" value="94550"',profile)
+        self.assertIn('selected>Roof Repair',profile)
+        self.assertEqual(self.web.post('/roofing/test-roofing/events/start?utm_medium=local',
+            headers={'X-Khadija-Event':'1'}).status_code,204)
+        traffic=self.t.admin.get('/api/dashboard').json['traffic']
+        self.assertEqual(traffic[self.t.cid]['Local directory']['start'],1)
+
     def test_google_tag(self):
         self.assertNotIn("google-site-verification",self.web.get("/").text)
         html = self.web.get("/",base_url="https://khadija-admin.onrender.com").text

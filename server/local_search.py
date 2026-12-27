@@ -65,5 +65,6 @@ def register(app,d):
         regions = {name:[z for z in zips if z in areas] for name,zips in BAY_AREAS.items()
                    if not city and any(z in areas for z in zips)}
         return render_template("areas.html",regions=regions,city=city,cities=data["cities"],areas=areas,
+                               service_rows={z:[dict(services=r["services"]) for r in rows] for z,rows in areas.items()},
                                services=services,canonical=organic.origin()+"/areas/"+(slug or ""),
                                guides={v[0]:k for k,v in organic.GUIDES.items()})

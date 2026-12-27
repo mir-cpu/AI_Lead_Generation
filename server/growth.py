@@ -48,7 +48,7 @@ def partners(cid):
 
 def count(db, cid, event, version=None):
     medium = request.args.get("utm_medium","").lower()
-    source = {"cpc":"Paid search","ppc":"Paid search","organic":"Organic",
+    source = {"cpc":"Paid search","ppc":"Paid search","organic":"Organic","local":"Local directory",
               "email":"Email","referral":"Referral","social":"Social"}.get(medium,"Other / untagged")
     ref=request.args.get("partner","").lower()
     if medium=="referral" and ref in partners(cid):

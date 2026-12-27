@@ -391,6 +391,9 @@ body{background:#fcf6ec}.hero h1,.section h2{font-family:Georgia,serif;letter-sp
 <section class="section">
 
     <h2>Service Areas</h2>
+    {% if local_cities %}<p>Compare roofing estimates and check local permit resources</p>
+    {% for key,city in local_cities.items() %}<a href="/areas/{{ key }}">Roofers in {{ city }}, CA</a>{{ ' · ' if not loop.last }}{% endfor %}
+    {% endif %}
 
     {% for area in service_areas %}
         <span class="zip">{{ area }}</span>

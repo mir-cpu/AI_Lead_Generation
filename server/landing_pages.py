@@ -486,10 +486,11 @@ def register_landing_pages(app, d, current):
 
     @app.get("/roofing/<slug>")
     def public_landing_page(slug):
+        import local_search
         import organic
 
         row = d().run("""
-            SELECT c.id AS cid, v.content_json, v.id AS live_id
+            SELECT c.id AS cid, c.service_areas, v.content_json, v.id AS live_id
             FROM contractors c
             JOIN landing_pages p
                 ON p.contractor_id=c.id
@@ -509,6 +510,7 @@ def register_landing_pages(app, d, current):
         service = request.args.get("service", "")
         return render_template(
             "landing/roofing.html",
+            local_cities={k:v[0] for k,v in local_search.CITIES.items() if set(v[1]).intersection(page["service_areas"], {s.strip() for s in row["service_areas"].split(",")})},
             search_zip=area if area in page["service_areas"] else "",
             search_service=service if service in {s["name"] for s in page["services"]} else "",
             experiment=growth.experiment_enabled(row["cid"]), tracking_phone=provider_metrics.phone(row['cid']), slots=appointments.available(d(),row["cid"]), public_origin=organic.origin(), public_slug=slug,
