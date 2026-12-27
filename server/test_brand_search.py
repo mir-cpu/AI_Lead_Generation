@@ -20,6 +20,9 @@ class BrandTests(unittest.TestCase):
         schema = re.search(r'<script type="application/ld\+json">(.*?)</script>',home,re.S)
         self.assertEqual(json.loads(schema[1])['name'],'OneCallOnePro')
         self.assertIn("One Call One Pro",json.loads(schema[1])["alternateName"])
+        self.assertIn('Use One Call One Pro to compare',home.split('<form')[0])
+        self.assertIn('property="og:site_name" content="OneCallOnePro"',home)
+        self.assertIn('content="One Call One Pro helps you compare roofers',home)
         city=self.web.get("/areas/livermore").text
         self.assertIn("Compare roofing companies in Livermore",city)
         self.assertIn('href="/roofing/test-roofing"',city)

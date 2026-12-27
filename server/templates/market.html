@@ -11,11 +11,11 @@
 {% if not searched and cities %}{% set title = "OneCallOnePro Roofing Marketplace | Roofers in " ~ (cities.values()|map(attribute="name")|join(" & ")) ~ ", CA" %}{% endif %}
 <title>{{ title }}</title>
 <meta property="og:title" content="{{ title }}">
-<meta property="og:site_name" content="OneCallOnePro Roofing Marketplace">
+<meta property="og:site_name" content="OneCallOnePro">
 {% if public_root and not searched %}
 <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"WebSite","name":"OneCallOnePro","alternateName":["One Call One Pro","OneCallOnePro Roofing Marketplace"],"url":public_root ~ "/"}|tojson }}</script>
 {% endif %}
-<meta name="description" content="Compare roofers{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
+<meta name="description" content="{% if not searched %}One Call One Pro helps you compare roofers{% else %}Compare roofers{% endif %}{% if cities %} serving {{ cities.values()|map(attribute="name")|join(" and ") }} and nearby ZIP codes{% endif %}. Find roof repair and replacement services, choose a company or request a match.">
 {% if searched %}<meta name="robots" content="noindex,follow">{% endif %}
 <style>
 *{box-sizing:border-box}body{margin:0;color:#113c36;font:17px/1.55 system-ui,sans-serif;background:#faf9f4}
@@ -51,7 +51,7 @@ header .logo span{color:#aa431e}
 <div class="intro">
 <div class="pitch"><h1>One Call. <em>The Right Pro.</em></h1>
 <strong>Find trusted local professionals.</strong>
-<p>{% if cities and not searched %}Compare roofers in {% for key,city in cities.items() %}{{ " and " if loop.last and not loop.first else (", " if not loop.first else "") }}<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}. Choose who to contact.{% else %}Compare local roofers and choose who to contact for a quote.{% endif %}</p>
+<p>{% if cities and not searched %}Use One Call One Pro to compare roofers in {% for key,city in cities.items() %}{{ " and " if loop.last and not loop.first else (", " if not loop.first else "") }}<a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="/areas/{{ key }}">{{ city.name }}</a>{% endfor %}. Choose who to contact.{% elif not searched %}Use One Call One Pro to compare local roofers and request a quote.{% else %}Compare local roofers and choose who to contact for a quote.{% endif %}</p>
 <form action="/find-roofers#results" id="search" aria-label="Find a roofer">
 <select name="service" aria-label="Roofing service" id="kind"><option value="">All roofing services</option>{% for opt in options %}<option {% if service==opt or (not searched and opt==repair) %}selected{% endif %}>{{ opt }}</option>{% endfor %}</select>
 <input id="zip" aria-label="ZIP code" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required placeholder="ZIP code" value="{{ zipcode }}">
