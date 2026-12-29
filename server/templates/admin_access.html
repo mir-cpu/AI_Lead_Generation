@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Admin access | One Call One Pro</title>
+<style>
+*{box-sizing:border-box}body{background:#edf4ef;color:#153d36;font:16px/1.5 system-ui;margin:0}
+main{margin:4vh auto;padding:clamp(18px,5vw,38px);max-width:590px;background:white;border-radius:18px;box-shadow:0 15px 50px #10342912}
+h1{line-height:1.1;font-size:29px}b,a{color:#155b4a}label,summary{display:block;margin-top:14px;font-weight:600}
+input,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #96aba6;width:100%}
+button{background:#a83e1a;color:white;cursor:pointer;margin-top:16px;border:0;font-weight:bold}button:disabled{opacity:.6}
+small{color:#526964}li{overflow-wrap:anywhere;margin:12px 0}img{display:block;max-width:100%;margin:auto}code{overflow-wrap:anywhere}#status{font-weight:bold;color:#973214}summary{cursor:pointer}
+</style></head><body><main><b>One Call One Pro</b>
+{% if staff %}
+<h1>Invite an administrator</h1><a href="/admin">Back to dashboard</a>
+<p>This grants full access to homeowner details, contractors and settings. Confirm the address with the recipient first.</p>
+<form id="access"><label>Administrator email<input type="email" name="email" required maxlength="254"></label>
+<label>Your fresh authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}"></label>
+<small>Wait for a new code if you just signed in.</small>
+<button value="send">Send invitation</button><button value="revoke" style="background:#20483f">Revoke pending invitation</button></form>
+<p>To resend, enter the same address. The previous link will stop working. Revoking a link cannot remove an active account.</p>
+{% else %}
+<h1>Set up your admin account</h1>
+<form id="access" hidden>
+<b id="identity"></b>
+<label>1. Choose a password <small>12–128 characters</small><input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+<label>Repeat password<input type="password" name="confirm" autocomplete="new-password" required></label>
+<h3>2. Connect your phone</h3>Open Google Authenticator, tap + and choose Scan a QR code. Keep this page private.
+<img width="246" id="qr" alt="Private authenticator setup code">
+<details><summary>Using just your phone?</summary>Choose Enter a setup key, name it One Call One Pro and use Time based.<br><code id="key"></code></details>
+<label>3. Enter the six digits from the app<input name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label>
+<button>Activate my account</button><p>Finish within 15 minutes. If setup expires, reopen your invitation and scan the new QR code.</p></form>
+{% endif %}
+<p id="status" role="status"></p>
+{% if staff %}<h3>Recent invitations</h3><ul>{% for row in rows %}<li>{{row.email}} · {{'expired' if row.state=='pending' and row.expires<=now else row.state}}</li>{% else %}No invitations yet.{% endfor %}</ul>
+{% else %}<a href="/login" id="login" hidden>Continue to sign in</a>{% endif %}
+<script>
+const form=document.querySelector('form'),note=document.querySelector('#status');
+const headers={'Content-Type':'application/json'};
+async function post(data){
+ const res=await fetch(location.pathname,{method:'POST',headers,body:JSON.stringify(data)});
+ const result=await res.json();
+ if(!res.ok)throw Error(result.error||'Please try again.');
+ return result;
+}
+{% if staff %}
+headers['X-CSRF-Token']={{staff.csrf|tojson}};
+{% else %}
+const token=location.hash.slice(1);
+history.replaceState(null,'',location.pathname);
+let ticket;
+post({token,action:'start'}).then(data=>{
+ document.querySelector('#identity').textContent=data.email;
+ document.querySelector('#qr').src='data:image/png;base64,'+data.qr;
+ document.querySelector('#key').textContent=data.secret;
+ ticket=data.ticket;form.hidden=false;
+}).catch(e=>note.textContent=e.message);
+{% endif %}
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const data=Object.fromEntries(new FormData(form));
+ {% if staff %}
+ data.action=e.submitter.value;
+ if(!confirm((data.action==='send'?'Grant full admin access by invitation to ':'Revoke the invitation for ')+data.email+'?'))return;
+ {% else %}
+ Object.assign(data,{token,ticket});
+ {% endif %}
+ const lock=v=>form.querySelectorAll('button').forEach(b=>b.disabled=v);
+ lock(true);note.textContent='Working…';
+ try{
+  await post(data);
+  {% if staff %}
+  location.reload();
+  {% else %}
+  form.remove();note.textContent='Account activated. Wait for the next six-digit code before signing in.';
+  document.querySelector('#login').hidden=false;
+  {% endif %}
+ }catch(err){note.textContent=err.message;lock(false)}
+};
+</script></main></body></html>

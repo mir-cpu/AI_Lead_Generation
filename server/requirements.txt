@@ -5,3 +5,4 @@ psycopg[binary]>=3.1,<4
 cryptography>=46,<52
 Pillow>=12.2,<14
 maxminddb>=3.0,<4
+qrcode==8.2

@@ -10,6 +10,7 @@ import operations
 import appointments
 import dispatch
 import portal
+import admin_invites
 from business import init_business, register
 from landing_pages import (
     init_landing_pages,
@@ -65,6 +66,7 @@ def close_db(_):
 
 with app.app_context():
     init_db(d())
+    admin_invites.init(d())
     import applications, location_review
     applications.init(d())
     location_review.start()
@@ -157,6 +159,7 @@ SIGNOUT = """<button id="so" style="position:fixed;right:12px;bottom:12px;z-inde
 def current():
     return get_session(d(), request.cookies.get("sid"))
 
+admin_invites.register(app, d, current, rate_limited, totp_ok, hash_pw, audit)
 register(app, d, current)
 applications.register(app,d,current)
 register_landing_pages(app, d, current)
