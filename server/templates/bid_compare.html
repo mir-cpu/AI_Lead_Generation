@@ -1,0 +1,43 @@
+{% set liv = city.name == 'Livermore' %}
+<div id="compare-bids">
+<h2>Compare two {{ city.name }} roofing bids</h2>
+{% if liv %}
+<h3>What happens if the roofer finds damaged decking?</h3>
+<p>Ask each bidder how many sheets of roof decking the base price covers. Then ask for the installed price per extra sheet, including labor. Compare the same amount of damage in both bids.</p>
+<p><strong>Example:</strong> If three sheets need replacing and one is included, enter the cost of the two extra sheets. At an illustrative $120 each, that adds $240. Ask for photos and agree on who approves extra work before it starts.</p>
+<p>Livermore’s <a href="https://www.livermoreca.gov/home/showpublisheddocument/13541/639051305300700000#page=2">reroof inspection sheet</a> distinguishes between covering existing composition shingles and removing them. Ask which inspection the crew will schedule before covering new sheathing and who will arrange the final visit.</p>
+{% else %}
+<h3>Does the lower quote include putting solar panels back?</h3>
+<p>Ask for separate prices for removal and reinstallation. Check whether the solar installer will test the system afterward and document that it is working. If either task is missing, request a written price before comparing totals.</p>
+<p><strong>Example:</strong> A $14,000 bid plus $1,800 for solar work costs $300 more than a $15,500 bid that includes it. These figures illustrate the calculation, not local market prices.</p>
+<p>For a permitted project, ask who keeps the printed permit and job inspection card on site. Check the <a href="https://www.cityofpleasantonca.gov/our-government/community-and-economic-development/permits-forms-fees/">Pleasanton permit instructions</a> with your contractor before the crew arrives.</p>
+{% endif %}
+<p>Use dollars from your written quotes. Enter 0 for included or unnecessary work. Leave unknown costs blank. These numbers stay in your browser.</p>
+<div class="bidgrid">
+{% for bid in ['A','B'] %}
+<fieldset><legend>Bid {{ bid }}</legend>
+{% for label in ['Base quote', 'Extra decking total' if liv else 'Separate solar work', 'Other excluded costs'] %}
+<label>{{ label }} ($)<input aria-label="Bid {{ bid }} {{ label }}" type="number" inputmode="decimal" min="0" max="9999999" step="0.01" required autocomplete="off"></label>
+{% endfor %}
+<strong>Total <output>—</output></strong></fieldset>
+{% endfor %}
+</div>
+<p role="status">Fill both columns to compare totals.</p>
+<small>Compare warranties, materials and exclusions before choosing. A lower total alone does not mean equivalent work.</small>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('compare-bids');
+ const money=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+ root.addEventListener('input',()=>{
+  const totals=Array.from(root.querySelectorAll('fieldset'),group=>{
+   const fields=Array.from(group.querySelectorAll('input'));
+   const total=fields.every(f=>f.validity.valid)?fields.reduce((s,f)=>s+Math.round(f.valueAsNumber*100),0):null;
+   group.querySelector('output').textContent=total===null?'—':money(total);
+   return total;
+  });
+  const [a,b]=totals;
+  root.querySelector('[role=status]').textContent=totals.includes(null)?'Complete all costs using nonnegative amounts with up to two decimals.':a===b?'Both totals are equal.':'Bid '+(a<b?'A':'B')+' is '+money(Math.abs(a-b))+' lower for the costs entered.';
+ });
+})();
+</script>

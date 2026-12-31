@@ -29,10 +29,16 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 .finder button{font-weight:700;background:#a73d1c;border:0}
 .finder select{background:white;color:#143e37}
 @media(max-width:760px){.finder{grid-template-columns:1fr}header{padding:20px}main{padding:12px}h1{overflow-wrap:anywhere}}
+#compare-bids{border-top:1px solid #bdcec6;margin:24px 0;break-before:page}
+.bidgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px}
+.bidgrid fieldset{min-width:0;border:1px solid #aac4ba;border-radius:12px;padding:16px}
+#estimate .bidgrid label{display:block}
+#estimate .bidgrid input{display:block;width:100%;box-sizing:border-box;height:40px;font-size:16px;padding:6px;border:1px solid #859e95;border-radius:6px}
+.bidgrid legend,#compare-bids [role=status]{font-weight:700;color:#124d40}
 </style></head><body>
 <nav><a href="/"><strong>One Call One Pro</strong> · Find a roofer</a><a href="/areas/">Service areas</a><a href="/guides/">Homeowner guides</a></nav>
 <main><header><small>ROOFING DIRECTORY</small><h1>{{ 'Roofers in ' ~ place if city else ('Roofing contractors in the Bay Area' if regions else 'Find roofing companies by ZIP code') }}</h1>
-{% if city %}<a style="color:white" href="#estimate">Get the {{ city.name }} estimate checklist ↓</a>{% if city.name in ["Livermore","Pleasanton"] %} · <a style="color:white" href="#handoff">Printable handoff sheet</a>{% endif %}{% endif %}
+{% if city %}<a style="color:white" href="#estimate">Get the {{ city.name }} estimate checklist ↓</a>{% if city.name in ["Livermore","Pleasanton"] %} · <a style="color:white" href="#handoff">Printable handoff sheet</a> · <a style="color:white" href="#compare-bids">Compare bid costs</a>{% endif %}{% endif %}
 <p>{{ companies|length }} {{ 'company lists' if companies|length==1 else 'companies list' }} coverage across {{ areas|length }} ZIP {{ 'code' if areas|length==1 else 'codes' }}. Choose your property ZIP to see who offers the work you need.</p>
 <form class="finder" action="/find-roofers#results" aria-label="Find local roofing companies">
 <input type="hidden" name="utm_medium" value="local">
@@ -109,6 +115,7 @@ p{max-width:72ch}select,button{padding:12px;border:1px solid #176552;font:inheri
 
 
 {% if city.name in ['Livermore','Pleasanton'] %}
+{% include "bid_compare.html" %}
 <div id="handoff">
 {% if city.name=='Livermore' %}
 <h3>Livermore roof repair handoff sheet</h3>
